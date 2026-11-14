@@ -1478,6 +1478,7 @@ public partial class RDTMeshViewModel
             {
                 EnableAutoTangent = true,
                 RenderShadowMap = true,
+                ClayExempt = !IsObjectPreview,
             };
             Materials[name] = material;
         }
@@ -1493,7 +1494,8 @@ public partial class RDTMeshViewModel
         material.RenderNormalMap = true;
         material.RenderRoughnessMetallicMap = false;
         material.RenderEmissiveMap = false;
-        material.RenderEnvironmentMap = false;
+        // The studio, when it is on (see ApplyStudioEnvironment)
+        material.RenderEnvironmentMap = UseStudioEnvironment;
 
         var albedoColor = new SharpDX.Color4(0.5f, 0.5f, 0.5f, 1f);
         if (TryGetBaseColorScale(name, out var v4))
