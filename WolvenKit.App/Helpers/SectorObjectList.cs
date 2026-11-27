@@ -202,22 +202,6 @@ public static class SectorObjectList
 
     private static readonly ConcurrentDictionary<(Type, string), PropertyInfo?> s_properties = new();
 
-    /// <summary>
-    /// The instanceIndex of a nodeData entry. The node data can also hold legacy (game 2.3) entries, which have none.
-    /// </summary>
-    public static uint InstanceIndexOf(ICompiledNodeInstanceSetupInfo entry) =>
-        entry is worldCompiledNodeInstanceSetupInfo current ? (uint)current.InstanceIndex : NoInstance;
-
-    /// <summary>
-    /// The node flags of a nodeData entry, current or legacy (game 2.3).
-    /// </summary>
-    public static ENodeFlags NodeFlagsOf(ICompiledNodeInstanceSetupInfo entry) => entry switch
-    {
-        worldCompiledNodeInstanceSetupInfo current => (ENodeFlags)current.NodeFlags,
-        WolvenKit.RED4.Types.Legacy.V2310.worldCompiledNodeInstanceSetupInfo legacy => (ENodeFlags)legacy.NodeFlags,
-        _ => default,
-    };
-
     public static List<SectorObject> Build(worldStreamingSector sector)
     {
         var result = new List<SectorObject>();
@@ -237,19 +221,20 @@ public static class SectorObjectList
             var node = nodeIndex >= 0 && nodeIndex < sector.Nodes.Count ? sector.Nodes[nodeIndex]?.Chunk : null;
             var className = node?.GetType().Name ?? "missing node";
             var variant = VariantOf(ranges, i);
-            var flags = NodeFlagsOf(entry);
+            var flags = GetNodeFlags(entry);
 
             // only cooked nodes (and instanced meshes, cooked too) pick an inner node; occluders have an instanceIndex of 0
             var inner = -1;
             object? innerNode = null;
-            if (node is worldCookedNode && InstanceIndexOf(entry) != NoInstance)
+            var instanceIndex = GetInstanceIndex(entry);
+            if (node is worldCookedNode && instanceIndex != NoInstance)
             {
                 if (!innerCache.TryGetValue(nodeIndex, out var list))
                 {
                     innerCache[nodeIndex] = list = InnerNodes(node);
                 }
 
-                inner = (int)InstanceIndexOf(entry);
+                inner = (int)instanceIndex;
                 innerNode = list is not null && inner >= 0 && inner < list.Count ? list[inner] : null;
             }
 
@@ -552,6 +537,18 @@ public static class SectorObjectList
     /// "Static mesh" for worldCookedStaticMeshNode and worldStaticMeshNode, "AI spot" for worldAISpotNode,
     /// "Compiled community area" for worldCompiledCommunityAreaNode_Streamable.
     /// </summary>
+    private static ENodeFlags GetNodeFlags(ICompiledNodeInstanceSetupInfo entry) => entry switch
+    {
+        worldCompiledNodeInstanceSetupInfo c => (ENodeFlags)c.NodeFlags,
+        _ => 0
+    };
+
+    private static uint GetInstanceIndex(ICompiledNodeInstanceSetupInfo entry) => entry switch
+    {
+        worldCompiledNodeInstanceSetupInfo c => (uint)c.InstanceIndex,
+        _ => NoInstance
+    };
+
     internal static string GroupName(string className)
     {
         var name = className;
