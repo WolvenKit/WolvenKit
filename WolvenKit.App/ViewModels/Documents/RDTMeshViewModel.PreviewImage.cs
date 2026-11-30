@@ -9,6 +9,7 @@ using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Threading.Tasks;
 using WolvenKit.App.Services;
+using WolvenKit.App.ViewModels.Documents.Multilayer;
 
 namespace WolvenKit.App.ViewModels.Documents;
 
@@ -212,10 +213,39 @@ public partial class RDTMeshViewModel
         get => s_useStudioEnvironment;
         set
         {
-            if (SetProperty(ref s_useStudioEnvironment, value))
+            if (s_useStudioEnvironment == value)
             {
-                OnPropertyChanged(nameof(UseDynamicReflection));
-                OnPropertyChanged(nameof(StudioEnvironmentMap));
+                return;
+            }
+
+            s_useStudioEnvironment = value;
+            RegisterWireframeTab();
+            foreach (var reference in s_wireframeTabs.ToArray())
+            {
+                if (reference.TryGetTarget(out var tab))
+                {
+                    tab.OnPropertyChanged(nameof(UseStudioEnvironment));
+                    tab.OnPropertyChanged(nameof(UseDynamicReflection));
+                    tab.OnPropertyChanged(nameof(StudioEnvironmentMap));
+                    tab.ApplyStudioEnvironment();
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Multilayer materials sample the environment only while the studio is on: the scene's own
+    /// reflection is dark around a single item, and without any map Helix's shader would lose
+    /// the ambient specular it uses in its place.
+    /// </summary>
+    private void ApplyStudioEnvironment()
+    {
+        foreach (var material in Materials.Values.Concat(_decalOverlayMaterials.Values))
+        {
+            if (material is MultilayerPBRMaterial multilayer)
+            {
+                multilayer.RenderEnvironmentMap = UseStudioEnvironment;
+                multilayer.RequestRedraw();
             }
         }
     }
