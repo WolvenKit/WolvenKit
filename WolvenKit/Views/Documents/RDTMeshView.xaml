@@ -174,10 +174,12 @@
             <hx:DirectionalLight3D Tag="FollowTop" IsRendering="{Binding UseFollowLighting}" Direction="0, -1, 0" Color="#2E2E2E" />
             <!-- Flat: ambient only -->
             <!--  Inventory: placed relative to the camera (RDTMeshView.xaml.cs) - a bright key from above, a weak fill from the camera, rim from behind  -->
-            <hx:AmbientLight3D IsRendering="{Binding UseInventoryLighting}" Color="#1E1E1E" />
+            <hx:AmbientLight3D IsRendering="{Binding UseInventoryLighting}" Color="#101010" />
+            <!--  two keys from the same side: brighter than one light can be  -->
             <hx:DirectionalLight3D Tag="InventoryKey" IsRendering="{Binding UseInventoryLighting}" Direction="0, -1, 0" Color="#FFFFFF" />
-            <hx:DirectionalLight3D Tag="InventoryFill" IsRendering="{Binding UseInventoryLighting}" Direction="0, 0, 1" Color="#3C3C3C" />
-            <hx:DirectionalLight3D Tag="InventoryRim" IsRendering="{Binding UseInventoryLighting}" Direction="0, -0.5, -1" Color="#6E6E6E" />
+            <hx:DirectionalLight3D Tag="InventoryKey" IsRendering="{Binding UseInventoryLighting}" Direction="0, -1, 0" Color="#606060" />
+            <hx:DirectionalLight3D Tag="InventoryFill" IsRendering="{Binding UseInventoryLighting}" Direction="0, 0, 1" Color="#262626" />
+            <hx:DirectionalLight3D Tag="InventoryRim" IsRendering="{Binding UseInventoryLighting}" Direction="0, -0.5, -1" Color="#808080" />
 
             <hx:AmbientLight3D IsRendering="{Binding UseFlatLighting}" Color="#707070" />
 
