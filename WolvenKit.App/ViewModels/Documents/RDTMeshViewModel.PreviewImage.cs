@@ -200,6 +200,34 @@ public partial class RDTMeshViewModel
     public bool UseInventoryLighting => PreviewLighting == "Inventory";
     public bool UseFlatLighting => PreviewLighting == "Flat";
 
+    private static bool s_useStudioEnvironment;
+    private static HelixToolkit.SharpDX.Core.TextureModel? s_studioEnvironmentMap;
+
+    /// <summary>
+    /// Glossy and metal surfaces reflect a studio (see <see cref="WolvenKit.App.Helpers.StudioEnvironment"/>) instead
+    /// of the dark scene around them. Shared by all preview tabs; off by default.
+    /// </summary>
+    public bool UseStudioEnvironment
+    {
+        get => s_useStudioEnvironment;
+        set
+        {
+            if (SetProperty(ref s_useStudioEnvironment, value))
+            {
+                OnPropertyChanged(nameof(UseDynamicReflection));
+                OnPropertyChanged(nameof(StudioEnvironmentMap));
+            }
+        }
+    }
+
+    /// <summary>The reflection of the scene itself, used while the studio is off.</summary>
+    public bool UseDynamicReflection => !UseStudioEnvironment;
+
+    public HelixToolkit.SharpDX.Core.TextureModel? StudioEnvironmentMap => UseStudioEnvironment
+        ? s_studioEnvironmentMap ??= new HelixToolkit.SharpDX.Core.TextureModel(
+            new System.IO.MemoryStream(WolvenKit.App.Helpers.StudioEnvironment.GetDds()))
+        : null;
+
     /// <summary>
     /// Mesh and entity previews. The Camera, Image &amp; Icons and Shader Debug sections are made
     /// for single items; sector and block previews hide them.

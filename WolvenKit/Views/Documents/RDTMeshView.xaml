@@ -184,8 +184,12 @@
             <hx:AmbientLight3D IsRendering="{Binding UseFlatLighting}" Color="#707070" />
 
             <!-- hx:ShadowMap3D / -->
-            <hx:DynamicReflectionMap3D x:Name="hxReflection" IsDynamicScene="True">
-                <!-- hx:EnvironmentMap3D Texture="{Binding EnvironmentMap}" / -->
+            <!--  "Studio reflections": a studio generated in code for metal and glossy surfaces to reflect, not drawn as background  -->
+            <hx:EnvironmentMap3D
+                IsRendering="{Binding UseStudioEnvironment}"
+                SkipRendering="True"
+                Texture="{Binding StudioEnvironmentMap}" />
+            <hx:DynamicReflectionMap3D x:Name="hxReflection" EnableReflector="{Binding UseDynamicReflection}" IsDynamicScene="True">
                 <hx:ItemsModel3D x:Name="hxContentVisual" />
             </hx:DynamicReflectionMap3D>
 
@@ -978,6 +982,11 @@
                                       SelectionChanged="Lighting_OnSelectionChanged"
                                       ToolTip="Default: the usual work lights. Icon: like the game's inventory icons - a strong key light from the front upper left, dark shadows, a rim light for edge highlights. Icon (soft): softer, with more fill. Icon (follow camera): the Icon set turning with the camera. Inventory: a bright light from above the item with a weak fill and a rim, turning with the camera, like the game's inventory icons. Flat: ambient only, no highlights. Applies to the preview and to saved images." />
                         </Grid>
+                        <CheckBox
+                            Margin="{DynamicResource WolvenKitMarginTiny}"
+                            Content="Studio reflections"
+                            IsChecked="{Binding UseStudioEnvironment}"
+                            ToolTip="Metal and glossy surfaces reflect a photo studio (soft box overhead, strip lights at the sides) instead of the dark scene, as in the game's inventory icons. The background stays as it is. Applies to the preview and to saved images." />
                         <!-- one row, the buttons share the width -->
                         <UniformGrid Margin="{DynamicResource WolvenKitMarginTiny}" Rows="1">
                             <Button
