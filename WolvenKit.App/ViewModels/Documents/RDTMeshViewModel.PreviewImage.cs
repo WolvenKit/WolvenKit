@@ -161,10 +161,11 @@ public partial class RDTMeshViewModel
     /// Light presets of the preview (also used for saved images), shared by all preview tabs:
     /// Default = the usual work lights; Icon (soft) = key from the front upper left, weaker fill,
     /// rim and ambient, fixed in the scene; Icon (follow camera) = the same set turning with
-    /// the camera, so back and side views are lit like the front; Flat = ambient only, for
-    /// checking colors and textures without highlights.
+    /// the camera, so back and side views are lit like the front; Inventory = a bright light from
+    /// above and in front with plenty of fill, nothing in shadow, as the game's inventory icons;
+    /// Flat = ambient only, for checking colors and textures without highlights.
     /// </summary>
-    public IReadOnlyList<string> PreviewLightingPresets { get; } = ["Default", "Icon", "Icon (soft)", "Icon (follow camera)", "Flat"];
+    public IReadOnlyList<string> PreviewLightingPresets { get; } = ["Default", "Icon", "Icon (soft)", "Icon (follow camera)", "Inventory", "Flat"];
 
     private static string s_previewLighting = "Default";
 
@@ -185,6 +186,7 @@ public partial class RDTMeshViewModel
                 OnPropertyChanged(nameof(UseIconContrastLighting));
                 OnPropertyChanged(nameof(UseIconLighting));
                 OnPropertyChanged(nameof(UseFollowLighting));
+                OnPropertyChanged(nameof(UseInventoryLighting));
                 OnPropertyChanged(nameof(UseFlatLighting));
             }
         }
@@ -195,6 +197,7 @@ public partial class RDTMeshViewModel
     public bool UseIconContrastLighting => PreviewLighting == "Icon";
     public bool UseIconLighting => PreviewLighting == "Icon (soft)";
     public bool UseFollowLighting => PreviewLighting == "Icon (follow camera)";
+    public bool UseInventoryLighting => PreviewLighting == "Inventory";
     public bool UseFlatLighting => PreviewLighting == "Flat";
 
     /// <summary>

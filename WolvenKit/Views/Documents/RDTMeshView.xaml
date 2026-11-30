@@ -173,6 +173,12 @@
             <hx:DirectionalLight3D Tag="FollowRim" IsRendering="{Binding UseFollowLighting}" Direction="0, -0.5, -1" Color="#8C8C8C" />
             <hx:DirectionalLight3D Tag="FollowTop" IsRendering="{Binding UseFollowLighting}" Direction="0, -1, 0" Color="#2E2E2E" />
             <!-- Flat: ambient only -->
+            <!--  Inventory: bright key from above and a little in front, front fill and high ambient, so no side falls into shadow  -->
+            <hx:AmbientLight3D IsRendering="{Binding UseInventoryLighting}" Color="#4C4C4C" />
+            <hx:DirectionalLight3D IsRendering="{Binding UseInventoryLighting}" Direction="0, -1, 0.35" Color="#FFFFFF" />
+            <hx:DirectionalLight3D IsRendering="{Binding UseInventoryLighting}" Direction="0, -0.15, 1" Color="#707070" />
+            <hx:DirectionalLight3D IsRendering="{Binding UseInventoryLighting}" Direction="0, -0.5, -1" Color="#505050" />
+
             <hx:AmbientLight3D IsRendering="{Binding UseFlatLighting}" Color="#707070" />
 
             <!-- hx:ShadowMap3D / -->
@@ -758,7 +764,7 @@
                             <ComboBox Grid.Column="1" Margin="{DynamicResource WolvenKitMarginTiny}"
                                       ItemsSource="{Binding PreviewLightingPresets}" SelectedItem="{Binding PreviewLighting}"
                                       SelectionChanged="Lighting_OnSelectionChanged"
-                                      ToolTip="Default: the usual work lights. Icon: a strong key light from the front upper left with dark shadows. Icon (soft): softer, with more fill. Icon (follow camera): the Icon set turning with the camera. Flat: ambient only, no highlights. Kept separately from the lighting of mesh and entity previews." />
+                                      ToolTip="Default: the usual work lights. Icon: a strong key light from the front upper left with dark shadows. Icon (soft): softer, with more fill. Icon (follow camera): the Icon set turning with the camera. Inventory: a bright light from above and in front with plenty of fill, nothing in shadow, like the game's inventory icons. Flat: ambient only, no highlights. Kept separately from the lighting of mesh and entity previews." />
                         </Grid>
 
                         <!-- Adding the sectors to the project (block previews) -->
@@ -968,7 +974,7 @@
                             <ComboBox Grid.Column="1" Margin="{DynamicResource WolvenKitMarginTiny}"
                                       ItemsSource="{Binding PreviewLightingPresets}" SelectedItem="{Binding PreviewLighting}"
                                       SelectionChanged="Lighting_OnSelectionChanged"
-                                      ToolTip="Default: the usual work lights. Icon: like the game's inventory icons - a strong key light from the front upper left, dark shadows, a rim light for edge highlights. Icon (soft): softer, with more fill. Icon (follow camera): the Icon set turning with the camera. Flat: ambient only, no highlights. Applies to the preview and to saved images." />
+                                      ToolTip="Default: the usual work lights. Icon: like the game's inventory icons - a strong key light from the front upper left, dark shadows, a rim light for edge highlights. Icon (soft): softer, with more fill. Icon (follow camera): the Icon set turning with the camera. Inventory: a bright light from above and in front with plenty of fill, nothing in shadow, like the game's inventory icons. Flat: ambient only, no highlights. Applies to the preview and to saved images." />
                         </Grid>
                         <!-- one row, the buttons share the width -->
                         <UniformGrid Margin="{DynamicResource WolvenKitMarginTiny}" Rows="1">
