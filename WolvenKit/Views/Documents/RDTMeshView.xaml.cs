@@ -786,7 +786,8 @@ namespace WolvenKit.Views.Documents
         /// </summary>
         private void UpdateFollowLights()
         {
-            if (ViewModel is not { UseFollowLighting: true } vm ||
+            if (ViewModel is not { } vm ||
+                !(vm.UseFollowLighting || vm.UseInventoryLighting) ||
                 vm.Camera is not HelixToolkit.Wpf.SharpDX.ProjectionCamera camera)
             {
                 return;
@@ -827,6 +828,18 @@ namespace WolvenKit.Views.Documents
                         break;
                     case "FollowTop":
                         SetLightDirection(light, -up);
+                        break;
+
+                    // Inventory: the game's icons are lit from above the item, a little from the viewer's side,
+                    // so the top edges are bright and the sides facing the viewer get a gradient, not flat fill.
+                    case "InventoryKey":
+                        SetLightDirection(light, 0.45 * look - 1.0 * up + 0.15 * right);
+                        break;
+                    case "InventoryFill":
+                        SetLightDirection(light, look + 0.1 * up - 0.3 * right);
+                        break;
+                    case "InventoryRim":
+                        SetLightDirection(light, -look - 0.6 * up);
                         break;
                 }
             }

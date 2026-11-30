@@ -162,7 +162,7 @@ public partial class RDTMeshViewModel
     /// Default = the usual work lights; Icon (soft) = key from the front upper left, weaker fill,
     /// rim and ambient, fixed in the scene; Icon (follow camera) = the same set turning with
     /// the camera, so back and side views are lit like the front; Inventory = a bright light from
-    /// above and in front with plenty of fill, nothing in shadow, as the game's inventory icons;
+    /// above the item with a weak fill and a rim, turning with the camera, as the game's inventory icons;
     /// Flat = ambient only, for checking colors and textures without highlights.
     /// </summary>
     public IReadOnlyList<string> PreviewLightingPresets { get; } = ["Default", "Icon", "Icon (soft)", "Icon (follow camera)", "Inventory", "Flat"];
