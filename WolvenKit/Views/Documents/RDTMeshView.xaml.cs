@@ -832,8 +832,12 @@ namespace WolvenKit.Views.Documents
 
                     // Inventory: the game's icons are lit from above the item, a little from the viewer's side,
                     // so the top edges are bright and the sides facing the viewer get a gradient, not flat fill.
+                    // straight over the item along its whole length: no sideways part, which lit one end more
                     case "InventoryKey":
-                        SetLightDirection(light, 0.45 * look - 1.0 * up + 0.15 * right);
+                        SetLightDirection(light, 0.45 * look - 1.0 * up);
+                        break;
+                    case "InventorySheen":
+                        SetLightDirection(light, 1.0 * look - 0.6 * up);
                         break;
                     case "InventoryFill":
                         SetLightDirection(light, look + 0.1 * up - 0.3 * right);
