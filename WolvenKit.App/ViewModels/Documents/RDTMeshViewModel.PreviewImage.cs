@@ -168,12 +168,18 @@ public partial class RDTMeshViewModel
 
     private static string s_previewLighting = "Default";
 
+    // Sector and block previews keep their own choice: a preset picked for icons doesn't carry over to them.
+    private static string s_sectorPreviewLighting = "Default";
+
     public string PreviewLighting
     {
-        get => s_previewLighting;
+        get => IsObjectPreview ? s_previewLighting : s_sectorPreviewLighting;
         set
         {
-            if (SetProperty(ref s_previewLighting, value))
+            var changed = IsObjectPreview
+                ? SetProperty(ref s_previewLighting, value)
+                : SetProperty(ref s_sectorPreviewLighting, value);
+            if (changed)
             {
                 OnPropertyChanged(nameof(UseWorkLighting));
                 OnPropertyChanged(nameof(UseIconContrastLighting));
@@ -184,13 +190,12 @@ public partial class RDTMeshViewModel
         }
     }
 
-    // Sector / block previews have no Camera section: they keep the default lights even when
-    // another preview tab picked a preset (the preset is shared by all tabs).
-    public bool UseWorkLighting => !IsObjectPreview || PreviewLighting == "Default";
-    public bool UseIconContrastLighting => IsObjectPreview && PreviewLighting == "Icon";
-    public bool UseIconLighting => IsObjectPreview && PreviewLighting == "Icon (soft)";
-    public bool UseFollowLighting => IsObjectPreview && PreviewLighting == "Icon (follow camera)";
-    public bool UseFlatLighting => IsObjectPreview && PreviewLighting == "Flat";
+    // Mesh and entity previews share one preset (Camera section), sector and block previews another (Sector section).
+    public bool UseWorkLighting => PreviewLighting == "Default";
+    public bool UseIconContrastLighting => PreviewLighting == "Icon";
+    public bool UseIconLighting => PreviewLighting == "Icon (soft)";
+    public bool UseFollowLighting => PreviewLighting == "Icon (follow camera)";
+    public bool UseFlatLighting => PreviewLighting == "Flat";
 
     /// <summary>
     /// Mesh and entity previews. The Camera, Image &amp; Icons and Shader Debug sections are made

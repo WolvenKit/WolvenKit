@@ -748,6 +748,19 @@
                             </Grid>
                         </StackPanel>
 
+                        <!-- Lighting of sector and block previews, the presets of the Camera section -->
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Margin="{DynamicResource WolvenKitMarginTiny}" VerticalAlignment="Center" Text="Lighting:" />
+                            <ComboBox Grid.Column="1" Margin="{DynamicResource WolvenKitMarginTiny}"
+                                      ItemsSource="{Binding PreviewLightingPresets}" SelectedItem="{Binding PreviewLighting}"
+                                      SelectionChanged="Lighting_OnSelectionChanged"
+                                      ToolTip="Default: the usual work lights. Icon: a strong key light from the front upper left with dark shadows. Icon (soft): softer, with more fill. Icon (follow camera): the Icon set turning with the camera. Flat: ambient only, no highlights. Kept separately from the lighting of mesh and entity previews." />
+                        </Grid>
+
                         <!-- Adding the sectors to the project (block previews) -->
                         <Border
                             Margin="{DynamicResource WolvenKitMarginTiny}"
