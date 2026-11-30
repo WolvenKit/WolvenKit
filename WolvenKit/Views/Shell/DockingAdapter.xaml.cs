@@ -44,6 +44,12 @@ namespace WolvenKit.Views.Shell
         private bool _stateChanged;
         private bool _isLayoutLoaded;
 
+        /// <summary>
+        /// True while a layout is being restored. Suppresses any save so the transient state Syncfusion builds
+        /// mid-LoadDockState cannot overwrite the user's real layout.
+        /// </summary>
+        private bool _suppressSaveLayout;
+
         private readonly bool _debuggingLayouts = false;
 
         public DockingAdapter()
@@ -667,6 +673,11 @@ namespace WolvenKit.Views.Shell
 
         private void SaveLayout(string filePath)
         {
+            if (_suppressSaveLayout)
+            {
+                return;
+            }
+
             var tmpPath = Path.ChangeExtension(filePath, ".tmp");
             if (File.Exists(tmpPath))
             {
@@ -831,9 +842,17 @@ namespace WolvenKit.Views.Shell
                 // Now load layout
                 var isSuccess = false;
 
-                using (var reader = XmlReader.Create(filePath))
+                _suppressSaveLayout = true;
+                try
                 {
-                    isSuccess = PART_DockingManager.LoadDockState(reader);
+                    using (var reader = XmlReader.Create(filePath))
+                    {
+                        isSuccess = PART_DockingManager.LoadDockState(reader);
+                    }
+                }
+                finally
+                {
+                    ResumeSaveLayoutWhenIdle();
                 }
 
                 return isSuccess;
@@ -854,6 +873,12 @@ namespace WolvenKit.Views.Shell
         /// <summary>The current dock state as XML, e.g. to keep the layout while the color theme is re-applied.</summary>
         public string CaptureDockState()
         {
+            // a layout being loaded: its state is not the user's yet
+            if (_suppressSaveLayout)
+            {
+                return null;
+            }
+
             using var stringWriter = new StringWriter();
             using (var writer = XmlWriter.Create(stringWriter))
             {
@@ -865,6 +890,12 @@ namespace WolvenKit.Views.Shell
         /// <summary>Restores a state from <see cref="CaptureDockState"/>. The same panels must still be open.</summary>
         public void RestoreDockState(string dockState)
         {
+            if (string.IsNullOrEmpty(dockState))
+            {
+                return;
+            }
+
+            _suppressSaveLayout = true;
             try
             {
                 PART_DockingManager.BeginInit();
@@ -878,8 +909,14 @@ namespace WolvenKit.Views.Shell
             finally
             {
                 PART_DockingManager.EndInit();
+                ResumeSaveLayoutWhenIdle();
             }
         }
+
+        // once Syncfusion has finished arranging the loaded layout
+        private void ResumeSaveLayoutWhenIdle() =>
+            Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle,
+                new Action(() => _suppressSaveLayout = false));
 
         public DataTemplate FindDataTemplate(Type type, FrameworkElement element)
         {
@@ -1284,6 +1321,93 @@ namespace WolvenKit.Views.Shell
         /// <param name="sender"></param>
         /// <param name="e"></param>
         private void CollectionChanged(object sender, NotifyCollectionChangedEventArgs e)
+        {
+            // Adding or removing a document makes the DockingManager arrange its panels again, which broke
+            // layouts with panels docked as tabs of each other (they moved, the documents went elsewhere).
+            // The panels are put back where they were.
+            var documentsChange = (e.NewItems?.OfType<IDocumentViewModel>().Any() ?? false) ||
+                                  (e.OldItems?.OfType<IDocumentViewModel>().Any() ?? false);
+            var layoutBefore = documentsChange ? TryCaptureDockState() : null;
+            try
+            {
+                ApplyCollectionChange(e);
+            }
+            finally
+            {
+                if (layoutBefore is not null)
+                {
+                    Dispatcher.BeginInvoke(() => KeepPanelLayout(layoutBefore),
+                        System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                }
+            }
+        }
+
+        private string TryCaptureDockState()
+        {
+            try
+            {
+                return CaptureDockState();
+            }
+            catch (Exception ex)
+            {
+                _logger.Debug($"Layout: could not save the panel layout before a document change: {ex.Message}");
+                return null;
+            }
+        }
+
+        private void KeepPanelLayout(string layoutBefore)
+        {
+            var before = PanelPlacement(layoutBefore);
+            var after = PanelPlacement(TryCaptureDockState());
+            if (before is null || after is null)
+            {
+                return;
+            }
+
+            var moved = before.Where(p => !after.TryGetValue(p.Key, out var now) || now != p.Value)
+                .Select(p => $"{p.Key}: {p.Value} -> {(after.TryGetValue(p.Key, out var now) ? now : "gone")}")
+                .ToList();
+            if (moved.Count == 0)
+            {
+                return;
+            }
+
+            _logger.Debug($"Layout: a document change moved {moved.Count} panel(s), putting them back. {string.Join("; ", moved)}");
+            RestoreDockState(layoutBefore);
+        }
+
+        // where each panel is docked (not its size): state, side, target and tab group
+        private static Dictionary<string, string> PanelPlacement(string dockState)
+        {
+            if (string.IsNullOrEmpty(dockState))
+            {
+                return null;
+            }
+
+            try
+            {
+                var placement = new Dictionary<string, string>();
+                foreach (var param in System.Xml.Linq.XDocument.Parse(dockState).Descendants("DockingParams"))
+                {
+                    string Value(string name) => param.Element(name)?.Value ?? "";
+                    var name = Value("Name");
+                    if (name.Length == 0)
+                    {
+                        continue;
+                    }
+
+                    var group = Value("TabGroupName").Length > 0 ? " tabbed" : "";
+                    placement[name] = $"{Value("State")} {Value("SideDocked")} {Value("TargetDocked")}{group}".TrimEnd();
+                }
+                return placement;
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        private void ApplyCollectionChange(NotifyCollectionChangedEventArgs e)
         {
             // remove windows
             if (e.OldItems != null)
