@@ -36,8 +36,8 @@ namespace WolvenKit.Modkit.RED4.Animation
         /// </summary>
         private static uint SimdAlignedJointCount(animAnimationBufferSimd buf, uint padding, long bufferLength)
         {
-            var withoutExtras = (buf.NumJoints - buf.NumExtraJoints + padding) & ~padding;
-            var withExtras = (buf.NumJoints + padding) & ~padding;
+            var withoutExtras = (uint)((buf.NumJoints - buf.NumExtraJoints + padding) & ~padding);
+            var withExtras = (uint)((buf.NumJoints + padding) & ~padding);
             if (withExtras == withoutExtras)
             {
                 return withoutExtras;
