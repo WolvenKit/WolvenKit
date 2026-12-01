@@ -1,0 +1,645 @@
+﻿<UserControl
+    x:Class="WolvenKit.Views.Documents.RDTAnimationPreviewView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:documents="clr-namespace:WolvenKit.App.ViewModels.Documents;assembly=WolvenKit.App"
+    xmlns:hx="http://helix-toolkit.org/wpf/SharpDX"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
+    d:DataContext="{d:DesignInstance Type={x:Type documents:RDTAnimationPreviewViewModel}}"
+    d:DesignWidth="900"
+    d:DesignHeight="500">
+    <!-- the animations of an .anims file played on the skeleton of its rig -->
+    <Grid Background="{DynamicResource ContentBackground}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition
+                Width="280"
+                MinWidth="160" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- animation list -->
+        <DockPanel
+            Grid.Column="0"
+            Margin="{DynamicResource WolvenKitMarginSmall}">
+            <TextBox
+                x:Name="filterBox"
+                DockPanel.Dock="Top"
+                Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}"
+                ToolTip="Filter the animations by name" />
+            <StackPanel
+                DockPanel.Dock="Bottom"
+                Margin="0,8,0,0">
+                <!-- an additive animation: the animation it is played over -->
+                <StackPanel
+                    Margin="0,0,0,6"
+                    Visibility="{Binding IsAdditive, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <DockPanel>
+                        <TextBlock
+                            DockPanel.Dock="Left"
+                            Margin="0,0,6,0"
+                            VerticalAlignment="Center"
+                            Text="Base" />
+                        <ComboBox
+                            ItemsSource="{Binding BaseChoices}"
+                            SelectedItem="{Binding SelectedBase}"
+                            DisplayMemberPath="Name"
+                            ToolTip="The animation this additive one is played over (looped under it): the rig's reference pose, one of this file's normal animations, or one of another .anims file entered below" />
+                    </DockPanel>
+                    <TextBlock
+                        Margin="0,4,0,0"
+                        Text="Bases from another .anims"
+                        Foreground="{DynamicResource ContentForegroundAlt}" />
+                    <TextBox
+                        Margin="0,2,0,0"
+                        Text="{Binding BaseAnimsPath, UpdateSourceTrigger=LostFocus}"
+                        TextWrapping="Wrap"
+                        ToolTip="Another .anims file to take base animations from (its path in the project or the game, e.g. an idle of the same character); its bones and tracks are matched by name. Press Enter or leave the box to load it." />
+                    <TextBlock
+                        Margin="0,2,0,0"
+                        Text="{Binding BaseStatus}"
+                        TextWrapping="Wrap"
+                        Foreground="{DynamicResource ContentForegroundAlt}" />
+                </StackPanel>
+                <DockPanel>
+                    <TextBlock
+                        DockPanel.Dock="Left"
+                        Margin="0,0,6,0"
+                        VerticalAlignment="Center"
+                        Text="{Binding BodyLabel}" />
+                    <ComboBox
+                        ItemsSource="{Binding BodyPresets}"
+                        SelectedItem="{Binding SelectedBodyPreset}"
+                        DisplayMemberPath="Name"
+                        ToolTip="The rig's bodies: third person, or first person (own torso, neck and arms); for a vehicle, its appearances" />
+                </DockPanel>
+                <!-- the body's meshes, each can be hidden -->
+                <Expander
+                    Margin="0,4,0,0"
+                    Header="Parts"
+                    IsExpanded="False">
+                    <StackPanel Margin="0,2,0,0">
+                        <ItemsControl ItemsSource="{Binding BodyParts}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <!-- a TextBlock: as plain content, the first "_" would become an access key and vanish -->
+                                    <CheckBox
+                                        Margin="0,1"
+                                        IsChecked="{Binding IsVisible}"
+                                        IsEnabled="{Binding IsEnabled}"
+                                        ToolTip="{Binding Path}"
+                                        ToolTipService.ShowOnDisabled="True">
+                                        <TextBlock Text="{Binding Name}" />
+                                    </CheckBox>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock
+                            Margin="0,6,0,0"
+                            Text="Meshes"
+                            Foreground="{DynamicResource ContentForegroundAlt}" />
+                        <TextBox
+                            Margin="0,2,0,0"
+                            Text="{Binding BodyMeshPaths, UpdateSourceTrigger=LostFocus}"
+                            TextWrapping="Wrap"
+                            ToolTip="The body's meshes, from the project or the game, separated by ';': any meshes skinned to this rig (a vehicle's, an animal's, a mod's body...). Press Enter or leave the box to apply; empty it to go back to the rig's body." />
+                        <TextBlock
+                            Margin="0,6,0,0"
+                            Text="Props"
+                            Foreground="{DynamicResource ContentForegroundAlt}" />
+                        <CheckBox
+                            Margin="0,2,0,2"
+                            Content="Found props"
+                            IsChecked="{Binding UseFoundProps}"
+                            Visibility="{Binding HasFoundProps, Converter={StaticResource BooleanToVisibilityConverter}}"
+                            ToolTip="Show the props found for the selected animation (its equip actions, the workspots and scenes that play it, or a guess), besides the ones entered below" />
+                        <TextBlock
+                            Margin="0,0,0,2"
+                            Text="{Binding PropsSource}"
+                            TextWrapping="Wrap"
+                            Foreground="{DynamicResource ContentForegroundAlt}"
+                            ToolTip="The props of the workspots that play this file, by the ids its animations equip (found in the Wolvenkit Resources database)" />
+                        <TextBox
+                            Margin="0,2,0,0"
+                            Text="{Binding PropMeshes, UpdateSourceTrigger=LostFocus}"
+                            TextWrapping="Wrap"
+                            ToolTip="Props held or carried in the animation (a weapon, a bottle, a phone...), separated by ';', each as 'path @ bone rot X Y Z pos X Y Z' (all but the path optional). The path is a mesh or a prop's .ent (its meshes where its components put them). The prop's root goes on the bone, as a scene attaches a prop to a performer's slot (WeaponRight / WeaponLeft); rot (degrees) and pos (meters) are an offset in the game's axes, like the scene's custom offset. Without a bone: where the animation's own equip actions put the item (their slot's bone and custom offset), else WeaponRight. Shown only while held when the animation equips / unequips a workspot item. Kept for the other animations of the tab. Press Enter or leave the box to apply." />
+                        <!-- a vehicle has no deformation rig -->
+                        <StackPanel>
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsVehicle}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+                            <TextBlock
+                                Margin="0,6,0,0"
+                                Text="Deformation rig"
+                                Foreground="{DynamicResource ContentForegroundAlt}" />
+                            <TextBox
+                                Margin="0,2,0,0"
+                                Text="{Binding DeformationRigPath, UpdateSourceTrigger=LostFocus}"
+                                TextWrapping="Wrap"
+                                ToolTip="The body type's own deformation rig, or another one from the project or the game (a body mod's, a breasts rig, ...): its bones replace the own ones of the same name, and a .animgraph of the same name beside it is used as the deformation graph. Press Enter or leave the box to apply; empty it to go back to the own rig." />
+                        </StackPanel>
+                    </StackPanel>
+                </Expander>
+                <TextBlock
+                    Margin="0,2,0,0"
+                    Text="{Binding BodyStatus}"
+                    ToolTip="{Binding BodyDetails}"
+                    TextTrimming="CharacterEllipsis"
+                    Foreground="{DynamicResource ContentForegroundAlt}" />
+                <!-- the animation's float tracks at the current frame (a facial animation's face poses) -->
+                <Expander
+                    Margin="0,4,0,0"
+                    Header="Tracks"
+                    ToolTip="{Binding TracksSummary}">
+                    <Expander.Style>
+                        <Style
+                            TargetType="Expander"
+                            BasedOn="{StaticResource {x:Type Expander}}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasTracks}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Expander.Style>
+                    <StackPanel Margin="4,2,0,0">
+                        <TextBlock
+                            Text="{Binding TracksSummary}"
+                            TextWrapping="Wrap"
+                            Foreground="{DynamicResource ContentForegroundAlt}" />
+                        <TextBlock
+                            Margin="0,4,0,0"
+                            Text="Filter by name"
+                            Foreground="{DynamicResource ContentForegroundAlt}" />
+                        <TextBox
+                            Margin="0,2,0,0"
+                            Text="{Binding TrackFilter, UpdateSourceTrigger=PropertyChanged}"
+                            ToolTip="Tracks whose name has this (e.g. jaw, blink, lips): all of them listed by name, whatever their value now. Empty: the tracks with a value now, the largest first." />
+                        <ScrollViewer
+                            MaxHeight="240"
+                            Margin="0,4,0,0"
+                            VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{Binding CurrentTracks}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,1" ToolTip="{Binding Name}">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="98" />
+                                                <ColumnDefinition Width="36" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock
+                                                Grid.Column="0"
+                                                Text="{Binding Name}"
+                                                TextTrimming="CharacterEllipsis" />
+                                            <!-- the track over the whole clip, and where the current frame is on it -->
+                                            <Canvas
+                                                Grid.Column="1"
+                                                Width="90"
+                                                Height="14"
+                                                Margin="4,0"
+                                                VerticalAlignment="Center"
+                                                ClipToBounds="True">
+                                                <Path
+                                                    Data="{Binding Curve}"
+                                                    Stroke="{DynamicResource ContentForegroundAlt}"
+                                                    StrokeThickness="1" />
+                                                <Rectangle
+                                                    Canvas.Left="{Binding Playhead}"
+                                                    Width="1"
+                                                    Height="14"
+                                                    Fill="#3CC8B4" />
+                                            </Canvas>
+                                            <TextBlock
+                                                Grid.Column="2"
+                                                HorizontalAlignment="Right"
+                                                Text="{Binding Text}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </StackPanel>
+                </Expander>
+            </StackPanel>
+            <TextBlock
+                DockPanel.Dock="Bottom"
+                Margin="0,4,0,0"
+                Text="{Binding Status}"
+                ToolTip="{Binding StatusDetails}"
+                TextTrimming="CharacterEllipsis"
+                Foreground="{DynamicResource ContentForegroundAlt}" />
+            <TextBlock
+                DockPanel.Dock="Bottom"
+                Margin="0,4,0,0"
+                Text="{Binding ClipStatus}"
+                TextTrimming="CharacterEllipsis"
+                Foreground="{DynamicResource ContentForegroundAlt}" />
+            <ListBox
+                Margin="0,4,0,0"
+                ItemsSource="{Binding FilteredClips}"
+                SelectedItem="{Binding SelectedClip}"
+                VirtualizingPanel.IsVirtualizing="True"
+                VirtualizingPanel.VirtualizationMode="Recycling">
+                <ListBox.ItemTemplate>
+                    <DataTemplate DataType="{x:Type documents:AnimationPreviewClip}">
+                        <DockPanel>
+                            <TextBlock
+                                DockPanel.Dock="Right"
+                                Margin="8,0,0,0"
+                                Text="{Binding Details}"
+                                Foreground="{DynamicResource ContentForegroundAlt}" />
+                            <TextBlock
+                                Text="{Binding Name}"
+                                TextTrimming="CharacterEllipsis"
+                                ToolTip="{Binding Name}" />
+                        </DockPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </DockPanel>
+
+        <GridSplitter
+            Grid.Column="1"
+            Width="4"
+            HorizontalAlignment="Stretch"
+            ResizeBehavior="PreviousAndNext" />
+
+        <DockPanel Grid.Column="2">
+            <!-- timeline -->
+            <StackPanel
+                DockPanel.Dock="Bottom"
+                Margin="{DynamicResource WolvenKitMarginSmall}">
+                <!-- the animation's events, above the time they happen at (drawn in code: see RedrawEvents) -->
+                <Canvas
+                    x:Name="eventsCanvas"
+                    Margin="0,0,0,2"
+                    Background="Transparent"
+                    ClipToBounds="True"
+                    Visibility="Collapsed" />
+                <!-- the play range (I / O; drawn in code: see RedrawRange) -->
+                <Canvas
+                    x:Name="rangeCanvas"
+                    Height="3"
+                    Margin="0,0,0,1"
+                    ClipToBounds="True"
+                    Visibility="Collapsed" />
+                <Slider
+                    x:Name="timeSlider"
+                    Minimum="0"
+                    Maximum="{Binding Duration}"
+                    Value="{Binding Time}"
+                    IsMoveToPointEnabled="True" />
+                <DockPanel Margin="0,4,0,0">
+                    <StackPanel
+                        DockPanel.Dock="Left"
+                        Orientation="Horizontal">
+                        <Button
+                            Padding="8,2"
+                            Content="|&lt;"
+                            ToolTip="Go to the start"
+                            Command="{Binding GoToStartCommand}" />
+                        <Button
+                            Margin="{DynamicResource WolvenKitMarginTinyLeft}"
+                            Padding="8,2"
+                            Content="&lt;"
+                            ToolTip="Previous frame (A). First frame: Shift+A. Previous animation: W"
+                            Command="{Binding PreviousFrameCommand}" />
+                        <ToggleButton
+                            Margin="{DynamicResource WolvenKitMarginTinyLeft}"
+                            Padding="12,2"
+                            MinWidth="60"
+                            IsChecked="{Binding IsPlaying}"
+                            ToolTip="Play / pause (Space)">
+                            <ToggleButton.Style>
+                                <Style
+                                    TargetType="ToggleButton"
+                                    BasedOn="{StaticResource {x:Type ToggleButton}}">
+                                    <Setter Property="Content" Value="Play" />
+                                    <Style.Triggers>
+                                        <Trigger Property="IsChecked" Value="True">
+                                            <Setter Property="Content" Value="Pause" />
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ToggleButton.Style>
+                        </ToggleButton>
+                        <Button
+                            Margin="{DynamicResource WolvenKitMarginTinyLeft}"
+                            Padding="8,2"
+                            Content="&gt;"
+                            ToolTip="Next frame (D). Last frame: Shift+D. Next animation: S"
+                            Command="{Binding NextFrameCommand}" />
+                        <CheckBox
+                            Margin="12,0,0,0"
+                            VerticalAlignment="Center"
+                            Content="Loop"
+                            IsChecked="{Binding Loop}" />
+                        <CheckBox
+                            Margin="12,0,0,0"
+                            VerticalAlignment="Center"
+                            Content="{Binding BodyLabel}"
+                            IsChecked="{Binding ShowBody}"
+                            ToolTip="Show the body skinned to the skeleton (see-through while the skeleton is shown)" />
+                        <!-- only for a body with muscle bones the deformation graph moves -->
+                        <CheckBox
+                            Margin="12,0,0,0"
+                            VerticalAlignment="Center"
+                            Content="Muscles"
+                            IsChecked="{Binding ShowMuscles}"
+                            ToolTip="Move the muscle, roll and corrective bones with the game's deformation graph (work in progress); off: they follow their joint">
+                            <CheckBox.Style>
+                                <Style
+                                    TargetType="CheckBox"
+                                    BasedOn="{StaticResource {x:Type CheckBox}}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasMuscles}" Value="True">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </CheckBox.Style>
+                        </CheckBox>
+                        <!-- only for a head with a facial setup: its face moved from the pose tracks -->
+                        <CheckBox
+                            Margin="12,0,0,0"
+                            VerticalAlignment="Center"
+                            Content="Face"
+                            IsChecked="{Binding ShowFace}"
+                            ToolTip="{Binding FacialDetails}">
+                            <CheckBox.Style>
+                                <Style
+                                    TargetType="CheckBox"
+                                    BasedOn="{StaticResource {x:Type CheckBox}}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasFacialSetup}" Value="True">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </CheckBox.Style>
+                        </CheckBox>
+                        <!-- only for a vehicle whose animation graph has constraints (a motorbike's swingarm) -->
+                        <CheckBox
+                            Margin="12,0,0,0"
+                            VerticalAlignment="Center"
+                            Content="Constraints"
+                            IsChecked="{Binding ShowRigGraph}"
+                            ToolTip="{Binding RigGraphDetails}">
+                            <CheckBox.Style>
+                                <Style
+                                    TargetType="CheckBox"
+                                    BasedOn="{StaticResource {x:Type CheckBox}}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasRigGraph}" Value="True">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </CheckBox.Style>
+                        </CheckBox>
+                        <CheckBox
+                            Margin="12,0,0,0"
+                            VerticalAlignment="Center"
+                            Content="Skeleton"
+                            IsChecked="{Binding ShowSkeleton}" />
+                        <CheckBox
+                            Margin="12,0,0,0"
+                            VerticalAlignment="Center"
+                            Content="Helper bones"
+                            IsChecked="{Binding ShowHelperBones}"
+                            ToolTip="Also show the rig's helper bones (IK targets, control groups, weapon slots, trajectory), dimmed" />
+                        <CheckBox
+                            Margin="12,0,0,0"
+                            VerticalAlignment="Center"
+                            Content="Root motion"
+                            IsChecked="{Binding RootMotion}"
+                            ToolTip="Move the character with the animation's root motion. Off: it stays in place." />
+                        <TextBlock
+                            Margin="12,0,4,0"
+                            VerticalAlignment="Center"
+                            Text="Speed" />
+                        <ComboBox
+                            MinWidth="60"
+                            ItemsSource="{Binding Speeds}"
+                            SelectedItem="{Binding Speed}"
+                            ItemStringFormat="{}{0}x" />
+                    </StackPanel>
+                    <TextBlock
+                        Margin="12,0,0,0"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Center"
+                        Text="{Binding TimeLabel}" />
+                </DockPanel>
+                <!-- the event kinds shown on the timeline, and the events at the current frame -->
+                <DockPanel
+                    x:Name="eventsBar"
+                    Margin="0,4,0,0"
+                    Visibility="Collapsed">
+                    <StackPanel
+                        DockPanel.Dock="Left"
+                        Orientation="Horizontal"
+                        ToolTip="The kinds of events shown on the timeline; Q / E go to the previous / next shown event">
+                        <CheckBox VerticalAlignment="Center" IsChecked="{Binding ShowSoundEvents}">
+                            <StackPanel Orientation="Horizontal">
+                                <Rectangle Width="8" Height="8" Margin="0,0,4,0" VerticalAlignment="Center" Fill="#4FA3E0" />
+                                <TextBlock>
+                                    <Run Text="Sound" /> <Run Text="{Binding SoundEventCount, Mode=OneWay}" />
+                                </TextBlock>
+                            </StackPanel>
+                        </CheckBox>
+                        <CheckBox Margin="10,0,0,0" VerticalAlignment="Center" IsChecked="{Binding ShowEffectEvents}">
+                            <StackPanel Orientation="Horizontal">
+                                <Rectangle Width="8" Height="8" Margin="0,0,4,0" VerticalAlignment="Center" Fill="#E0A040" />
+                                <TextBlock>
+                                    <Run Text="Effect" /> <Run Text="{Binding EffectEventCount, Mode=OneWay}" />
+                                </TextBlock>
+                            </StackPanel>
+                        </CheckBox>
+                        <CheckBox Margin="10,0,0,0" VerticalAlignment="Center" IsChecked="{Binding ShowFootEvents}">
+                            <StackPanel Orientation="Horizontal">
+                                <Rectangle Width="8" Height="8" Margin="0,0,4,0" VerticalAlignment="Center" Fill="#6CC070" />
+                                <TextBlock>
+                                    <Run Text="Foot" /> <Run Text="{Binding FootEventCount, Mode=OneWay}" />
+                                </TextBlock>
+                            </StackPanel>
+                        </CheckBox>
+                        <CheckBox Margin="10,0,0,0" VerticalAlignment="Center" IsChecked="{Binding ShowOtherEvents}">
+                            <StackPanel Orientation="Horizontal">
+                                <Rectangle Width="8" Height="8" Margin="0,0,4,0" VerticalAlignment="Center" Fill="#A0A0A0" />
+                                <TextBlock>
+                                    <Run Text="Other" /> <Run Text="{Binding OtherEventCount, Mode=OneWay}" />
+                                </TextBlock>
+                            </StackPanel>
+                        </CheckBox>
+                    </StackPanel>
+                    <TextBlock
+                        x:Name="currentEventsText"
+                        Margin="16,0,0,0"
+                        VerticalAlignment="Center"
+                        Text="{Binding CurrentEvents}"
+                        ToolTip="{Binding CurrentEvents}"
+                        TextTrimming="CharacterEllipsis"
+                        Foreground="{DynamicResource ContentForegroundAlt}" />
+                </DockPanel>
+            </StackPanel>
+
+            <Grid>
+                <hx:Viewport3DX
+                    x:Name="hxViewport"
+                    Focusable="True"
+                    BackgroundColor="{DynamicResource WolvenKitViewportBackgroundColor}"
+                    Camera="{Binding Camera}"
+                    CoordinateSystemLabelForeground="{DynamicResource PrimaryTextColor}"
+                    EffectsManager="{Binding EffectsManager}"
+                    FXAALevel="Low"
+                    ShowCoordinateSystem="True"
+                    ShowViewCube="False"
+                    ZoomExtentsWhenLoaded="False">
+                    <hx:Viewport3DX.InputBindings>
+                        <MouseBinding
+                            Command="hx:ViewportCommands.Rotate"
+                            Gesture="LeftClick" />
+                        <MouseBinding
+                            Command="hx:ViewportCommands.Pan"
+                            Gesture="MiddleClick" />
+                        <MouseBinding
+                            Command="hx:ViewportCommands.Pan"
+                            Gesture="RightClick" />
+                    </hx:Viewport3DX.InputBindings>
+
+                    <hx:AmbientLight3D Color="#FFFFFF" />
+                    <hx:DirectionalLight3D
+                        Color="#B0B0B0"
+                        Direction="-0.4,-0.8,-0.6" />
+                    <hx:DirectionalLight3D
+                        Color="#505050"
+                        Direction="0.6,-0.2,0.8" />
+
+                    <hx:MeshGeometryModel3D
+                        Geometry="{Binding BodyGeometry}"
+                        Material="{Binding BodyMaterial}"
+                        IsTransparent="{Binding IsBodySeeThrough}"
+                        IsRendering="{Binding ShowBody}"
+                        CullMode="None"
+                        IsHitTestVisible="False" />
+
+                    <hx:LineGeometryModel3D
+                        Geometry="{Binding GridLines}"
+                        Color="#50808080"
+                        Thickness="1"
+                        IsHitTestVisible="False" />
+
+                    <hx:LineGeometryModel3D
+                        Geometry="{Binding HelperLines}"
+                        IsRendering="{Binding ShowSkeleton}"
+                        Color="#90607080"
+                        Thickness="1"
+                        IsHitTestVisible="False" />
+
+                    <hx:PointGeometryModel3D
+                        Geometry="{Binding HelperPoints}"
+                        IsRendering="{Binding ShowSkeleton}"
+                        Color="#FF7090B0"
+                        Size="4,4"
+                        IsHitTestVisible="False" />
+
+                    <hx:LineGeometryModel3D
+                        Geometry="{Binding BoneLines}"
+                        IsRendering="{Binding ShowSkeleton}"
+                        Color="#FFD8D8D8"
+                        Thickness="2"
+                        IsHitTestVisible="False" />
+
+                    <hx:PointGeometryModel3D
+                        Geometry="{Binding JointPoints}"
+                        IsRendering="{Binding ShowSkeleton}"
+                        Color="#FFFFA040"
+                        Size="5,5"
+                        IsHitTestVisible="False" />
+                </hx:Viewport3DX>
+
+                <!-- keyboard shortcuts, as a reminder; the "?" button shows / hides them -->
+                <ToggleButton
+                    Margin="{DynamicResource WolvenKitMarginSmall}"
+                    Width="22"
+                    Height="22"
+                    Padding="0"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Top"
+                    Content="?"
+                    FontWeight="SemiBold"
+                    IsChecked="{Binding ShowShortcuts}"
+                    Focusable="False"
+                    ToolTip="Show / hide the keyboard shortcuts" />
+                <Border
+                    Margin="8,34,8,8"
+                    Padding="8,6"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Top"
+                    Background="#80000000"
+                    CornerRadius="3"
+                    IsHitTestVisible="False"
+                    Opacity="0.85"
+                    Visibility="{Binding ShowShortcuts, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <Grid>
+                        <Grid.Resources>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="FontSize" Value="11" />
+                                <Setter Property="Foreground" Value="#FFD0D0D0" />
+                                <Setter Property="Margin" Value="0,1" />
+                            </Style>
+                        </Grid.Resources>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition />
+                            <RowDefinition />
+                            <RowDefinition />
+                            <RowDefinition />
+                            <RowDefinition />
+                            <RowDefinition />
+                            <RowDefinition />
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Row="0" Grid.Column="0" FontWeight="SemiBold" Text="Space" />
+                        <TextBlock Grid.Row="0" Grid.Column="1" Margin="10,1,0,1" Text="play / pause" />
+                        <TextBlock Grid.Row="1" Grid.Column="0" FontWeight="SemiBold" Text="A / D" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Margin="10,1,0,1" Text="previous / next frame (pose)" />
+                        <TextBlock Grid.Row="2" Grid.Column="0" FontWeight="SemiBold" Text="Shift+A / D" />
+                        <TextBlock Grid.Row="2" Grid.Column="1" Margin="10,1,0,1" Text="first / last frame" />
+                        <TextBlock Grid.Row="3" Grid.Column="0" FontWeight="SemiBold" Text="W / S" />
+                        <TextBlock Grid.Row="3" Grid.Column="1" Margin="10,1,0,1" Text="previous / next animation" />
+                        <TextBlock Grid.Row="4" Grid.Column="0" FontWeight="SemiBold" Text="I / O" />
+                        <TextBlock Grid.Row="4" Grid.Column="1" Margin="10,1,0,1" Text="play range start / end here" />
+                        <TextBlock Grid.Row="5" Grid.Column="0" FontWeight="SemiBold" Text="Shift+I / O" />
+                        <TextBlock Grid.Row="5" Grid.Column="1" Margin="10,1,0,1" Text="clear the range's start / end" />
+                        <TextBlock Grid.Row="6" Grid.Column="0" FontWeight="SemiBold" Text="Q / E" />
+                        <TextBlock Grid.Row="6" Grid.Column="1" Margin="10,1,0,1" Text="previous / next event" />
+                    </Grid>
+                </Border>
+
+                <TextBlock
+                    Margin="{DynamicResource WolvenKitMarginSmall}"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Text="Decoding animations..."
+                    Visibility="{Binding IsBusy, Converter={StaticResource BooleanToVisibilityConverter}}" />
+            </Grid>
+        </DockPanel>
+    </Grid>
+</UserControl>
