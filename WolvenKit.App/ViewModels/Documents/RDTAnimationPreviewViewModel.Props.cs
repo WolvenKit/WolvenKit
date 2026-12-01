@@ -1,0 +1,645 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using CommunityToolkit.Mvvm.ComponentModel;
+using WolvenKit.RED4.Types;
+using NMatrix = System.Numerics.Matrix4x4;
+using NQuaternion = System.Numerics.Quaternion;
+using NVector3 = System.Numerics.Vector3;
+
+namespace WolvenKit.App.ViewModels.Documents;
+
+/// <summary>
+/// A workspot item event of a clip: an equip (held, on the slot's bone with the action's custom offset) or an unequip.
+/// </summary>
+public sealed record AnimationPropChange(double Time, bool Held, string? Bone, NMatrix Offset, string? ItemId = null,
+    string? ItemRecord = null);
+
+/// <summary>
+/// Props held or carried in the animation (a weapon, a bottle, a phone...), entered as "path @ bone rot X Y Z pos X Y Z".
+/// The path is a mesh, or a prop's .ent: its meshes where its components put them (its slots, on its own rig's bones at
+/// rest). The prop's root goes on the bone, as a scene attaches a prop to a performer's slot (AttachPropToPerformer:
+/// WeaponRight / WeaponLeft, the slot on the bone of the same name); rot (degrees) and pos (meters) are a custom offset in
+/// the game's axes, as the scene's customOffsetRot / customOffsetPos. Without a bone, where the clip's own equip
+/// actions put the item (their slot's bone, with their custom offset; a copy per slot, shown while that slot holds it),
+/// else the right hand's weapon slot. Kept for the other animations and bodies of the tab.
+/// </summary>
+public partial class RDTAnimationPreviewViewModel
+{
+    /// <summary>The bones a prop goes on without one entered, the first the rig has.</summary>
+    private static readonly string[] s_propBones = ["WeaponRight", "RightHand", "r_hand", "Hand_R"];
+
+    /// <summary>"path @ bone rot X Y Z pos X Y Z; path; ..."</summary>
+    [ObservableProperty] private string _propMeshes = "";
+
+    partial void OnPropMeshesChanged(string value)
+    {
+        // an entered prop takes the found ones' place on its bone
+        UpdatePropsSource();
+        _ = BuildBodyAsync();
+    }
+
+    /// <summary>The slots the body's props were placed for (the clip's equip slots then), to build again on a change.</summary>
+    private string _builtPropSlots = "";
+
+    /// <summary>The clip's equip slots: bone and offset, each once, in their order in the clip.</summary>
+    private static List<(string Bone, NMatrix Offset)> PropSlotsOf(AnimationPreviewClip? clip)
+    {
+        var slots = new List<(string Bone, NMatrix Offset)>();
+        foreach (var change in clip?.PropChanges ?? [])
+        {
+            if (change is { Held: true, Bone: { } bone } && !slots.Any(s => s.Bone == bone && s.Offset.Equals(change.Offset)))
+            {
+                slots.Add((bone, change.Offset));
+            }
+        }
+
+        return slots;
+    }
+
+    private static string KeyOf(List<(string Bone, NMatrix Offset)> slots) =>
+        string.Join("|", slots.Select(s => $"{s.Bone}:{s.Offset}"));
+
+    /// <summary>Another clip: the props built again when it equips them on other slots.</summary>
+    private void UpdatePropSlots()
+    {
+        UpdatePropsSource();
+        if (PropsKey() != _builtPropSlots)
+        {
+            _ = BuildBodyAsync();
+        }
+    }
+
+    /// <summary>What the props were built for: the clip's equip slots and the found props held in it.</summary>
+    private string PropsKey() =>
+        KeyOf(PropSlotsOf(SelectedClip)) + "#" + string.Join("|", FoundPropsFor(SelectedClip).Select(p => p.Entry)) +
+        // timed props (found, or entered in their place): their windows are the clip's own
+        (_foundProps.Any(p => p.Windows is not null) ? "#" + SelectedClip?.Name : "");
+
+    /// <summary>The entered props' meshes, placed on their bones, and the entries that could not be used.</summary>
+    private (List<(CMesh Mesh, bool IsFeet, (int Joint, NMatrix Local)[] Placements)> Props, List<int> Groups, List<string> Missing)
+        PropMeshesFor(IReadOnlyDictionary<string, int> jointIndices)
+    {
+        var props = new List<(CMesh, bool, (int, NMatrix)[])>();
+        var groups = new List<int>();
+        var missing = new List<string>();
+        var defaultBone = s_propBones.FirstOrDefault(jointIndices.ContainsKey);
+        var slots = PropSlotsOf(SelectedClip);
+        _builtPropSlots = PropsKey();
+
+        // the ones entered, then the ones found for this animation (with when they are held in it, if known)
+        var clipName = SelectedClip?.Name ?? "";
+        var windowsOf = new Dictionary<string, List<(double From, double To)>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var found in FoundPropsFor(SelectedClip))
+        {
+            if (found.Windows?.TryGetValue(clipName, out var windows) == true)
+            {
+                windowsOf.TryAdd(found.Entry, windows);
+            }
+        }
+
+        // an entered prop that stands in for found ones (one's own bottle for a scene's can) is held when they were
+        var entered = PropMeshes.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+        foreach (var entry in entered)
+        {
+            var replaced = FoundPropsReplacedBy(entry, SelectedClip).ToList();
+            if (replaced.Count > 0 && replaced.All(r => r.Windows?.ContainsKey(clipName) == true))
+            {
+                windowsOf.TryAdd(entry, [.. replaced.SelectMany(r => r.Windows![clipName]).OrderBy(w => w.From)]);
+            }
+        }
+
+        var entries = entered
+            .Concat(FoundPropsFor(SelectedClip).Select(p => p.Entry))
+            .Distinct(StringComparer.OrdinalIgnoreCase);
+        _propWindows = [];
+        foreach (var entry in entries)
+        {
+            if (!TryParseProp(entry, null, out var path, out var bone, out var offset))
+            {
+                missing.Add($"{entry} (rot / pos take three numbers)");
+                continue;
+            }
+
+            if (path.Length == 0)
+            {
+                continue;
+            }
+
+            // where it goes: the bone entered; else each of the clip's equip slots; else the default bone
+            var name = System.IO.Path.GetFileName(path);
+            var targets = new List<(int Joint, NMatrix Offset, int Group)>();
+            if (bone is not null)
+            {
+                if (jointIndices.TryGetValue(bone, out var joint))
+                {
+                    targets.Add((joint, offset, -1));
+                }
+            }
+            else if (slots.Count > 0)
+            {
+                for (var i = 0; i < slots.Count; i++)
+                {
+                    if (jointIndices.TryGetValue(slots[i].Bone, out var joint))
+                    {
+                        targets.Add((joint, offset * slots[i].Offset, i));
+                    }
+                }
+            }
+            else if (defaultBone is not null && jointIndices.TryGetValue(defaultBone, out var joint))
+            {
+                targets.Add((joint, offset, -1));
+            }
+
+            if (targets.Count == 0)
+            {
+                var wanted = bone ?? (slots.Count > 0 ? string.Join(" / ", slots.Select(s => s.Bone)) : defaultBone);
+                missing.Add($"{name} (no bone {wanted ?? "for it"})");
+                continue;
+            }
+
+            List<(CMesh Mesh, NMatrix[] Locals)> placed;
+            var (file, look) = SplitLook(path);
+            if (file.EndsWith(".ent", StringComparison.OrdinalIgnoreCase) || file.EndsWith(".app", StringComparison.OrdinalIgnoreCase))
+            {
+                placed = file.EndsWith(".ent", StringComparison.OrdinalIgnoreCase)
+                    ? PropEntityMeshes(file, look)
+                    : PropAppearanceMeshes(file, look);
+                if (placed.Count == 0)
+                {
+                    missing.Add($"{name} (no meshes found in it)");
+                }
+            }
+            else if (FindMesh(path).Mesh is { } single)
+            {
+                placed = [(single, [NMatrix.Identity])];
+            }
+            else
+            {
+                missing.Add(name);
+                continue;
+            }
+
+            // timed in this animation (a scene's attach / detach): its own group, shown in its windows
+            if (windowsOf.TryGetValue(entry, out var timed))
+            {
+                _propWindows.Add(timed);
+                targets = [.. targets.Select(t => (t.Joint, t.Offset, TimedGroup + _propWindows.Count - 1))];
+            }
+
+            foreach (var (joint, at, group) in targets)
+            {
+                foreach (var (mesh, locals) in placed)
+                {
+                    props.Add((mesh, false, locals.Select(l => (joint, l * at)).ToArray()));
+                    groups.Add(group);
+                }
+            }
+        }
+
+        return (props, groups, missing);
+    }
+
+    /// <summary>"path @ bone rot X Y Z pos X Y Z" (all but the path optional); false for a malformed rot / pos.</summary>
+    private static bool TryParseProp(string entry, string? defaultBone, out string path, out string? bone, out NMatrix offset)
+    {
+        offset = NMatrix.Identity;
+
+        // the path, then the rest: after '@', or from " rot " / " pos " when no bone is written
+        var at = entry.LastIndexOf('@');
+        string head;
+        string tail;
+        if (at >= 0)
+        {
+            head = entry[..at];
+            tail = entry[(at + 1)..];
+        }
+        else
+        {
+            var start = new[] { " rot ", " pos " }
+                .Select(k => entry.IndexOf(k, StringComparison.OrdinalIgnoreCase))
+                .Where(i => i >= 0)
+                .DefaultIfEmpty(entry.Length)
+                .Min();
+            head = entry[..start];
+            tail = entry[start..];
+        }
+
+        path = head.Trim().Trim('"');
+        var tokens = tail.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var index = 0;
+        bone = defaultBone;
+        if (tokens.Length > 0 && !IsKeyword(tokens[0]))
+        {
+            bone = tokens[0];
+            index = 1;
+        }
+
+        var rotation = NVector3.Zero;
+        var position = NVector3.Zero;
+        while (index < tokens.Length)
+        {
+            if (!IsKeyword(tokens[index]) || index + 3 >= tokens.Length ||
+                !TryNumber(tokens[index + 1], out var x) || !TryNumber(tokens[index + 2], out var y) ||
+                !TryNumber(tokens[index + 3], out var z))
+            {
+                return false;
+            }
+
+            if (tokens[index].Equals("rot", StringComparison.OrdinalIgnoreCase))
+            {
+                rotation = new NVector3(x, y, z);
+            }
+            else
+            {
+                position = new NVector3(x, y, z);
+            }
+
+            index += 4;
+        }
+
+        // the game's X / Y / Z axes are the preview's X / -Z / Y; turned about X, then Y, then Z
+        const float toRadians = MathF.PI / 180f;
+        var turn = NQuaternion.CreateFromAxisAngle(NVector3.UnitX, rotation.X * toRadians) *
+                   NQuaternion.CreateFromAxisAngle(-NVector3.UnitZ, rotation.Y * toRadians) *
+                   NQuaternion.CreateFromAxisAngle(NVector3.UnitY, rotation.Z * toRadians);
+        offset = NMatrix.CreateFromQuaternion(NQuaternion.Normalize(turn)) *
+                 NMatrix.CreateTranslation(position.X, position.Z, -position.Y);
+        return true;
+
+        static bool IsKeyword(string token) =>
+            token.Equals("rot", StringComparison.OrdinalIgnoreCase) || token.Equals("pos", StringComparison.OrdinalIgnoreCase);
+
+        static bool TryNumber(string token, out float value) =>
+            float.TryParse(token.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+    }
+
+    /// <summary>"path#look": the file and the appearance asked for (a weapon's .app: w_..._grad.app#panam).</summary>
+    private static (string File, string? Look) SplitLook(string path)
+    {
+        var hash = path.LastIndexOf('#');
+        return hash > 0 && hash < path.Length - 1 ? (path[..hash], path[(hash + 1)..]) : (path.TrimEnd('#'), null);
+    }
+
+    /// <summary>A prop .ent's meshes, each where its components put it relative to the entity's root.</summary>
+    private List<(CMesh Mesh, NMatrix[] Locals)> PropEntityMeshes(string entityPath, string? look = null)
+    {
+        if (ReadEntity(entityPath) is not { } entity)
+        {
+            return [];
+        }
+
+        // its own components, and its appearance's (an item's mesh is in its .app)
+        var components = EntityComponents(entity);
+        components.AddRange(DefaultAppearanceComponents(entity, look));
+        return PropMeshesOf(components, EntitySlotComponents(entity));
+    }
+
+    /// <summary>
+    /// A look of an .app (a weapon's: every part of it already in each appearance, the receiver, barrel, magazine and
+    /// scope on their own rigs), else its default one.
+    /// </summary>
+    private List<(CMesh Mesh, NMatrix[] Locals)> PropAppearanceMeshes(string appPath, string? look)
+    {
+        if (Parent.GetFileFromDepotPathOrCache(appPath)?.RootChunk is not appearanceAppearanceResource app ||
+            AppearanceNamed(app, look) is not { } definition)
+        {
+            return [];
+        }
+
+        return PropMeshesOf(AppearanceComponents(definition, new Dictionary<string, List<entIComponent>>(StringComparer.OrdinalIgnoreCase)), []);
+    }
+
+    /// <summary>
+    /// An .app's appearance of that name, or (tag:Panam_Grad) with one of those visual tags, as an item's visualTags pick
+    /// it; else its default one, else its first.
+    /// </summary>
+    private static appearanceAppearanceDefinition? AppearanceNamed(appearanceAppearanceResource app, string? name)
+    {
+        var definitions = app.Appearances.Select(h => h.Chunk).OfType<appearanceAppearanceDefinition>().ToList();
+        return (TagsOf(name) is { } tags ? definitions.FirstOrDefault(d => HasTag(d, tags)) : null) ??
+               definitions.FirstOrDefault(d => string.Equals(d.Name.GetResolvedText(), name, StringComparison.OrdinalIgnoreCase)) ??
+               definitions.FirstOrDefault(d => d.Name.GetResolvedText() == "default") ??
+               definitions.FirstOrDefault();
+    }
+
+    /// <summary>The visual tags of a look written tag:A+B, else null (a look by name).</summary>
+    private static string[]? TagsOf(string? look) =>
+        look is not null && look.StartsWith("tag:", StringComparison.OrdinalIgnoreCase)
+            ? look[4..].Split('+', StringSplitOptions.RemoveEmptyEntries)
+            : null;
+
+    private static bool HasTag(appearanceAppearanceDefinition definition, string[] tags) =>
+        definition.VisualTags.Tags.Any(t => tags.Contains(t.GetResolvedText(), StringComparer.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// The meshes of a prop's components, each where they put it relative to its root; without the shadow casters
+    /// (..._shadow.mesh) and the meshes hidden by default (a weapon's spare magazine: its visibility parameter
+    /// showMagazineReload is 0 until a reload).
+    /// </summary>
+    private List<(CMesh Mesh, NMatrix[] Locals)> PropMeshesOf(List<entIComponent> components, List<entIComponent> slots)
+    {
+        var result = new List<(CMesh, NMatrix[])>();
+        var hiddenParameters = components.OfType<entAnimatedComponent>()
+            .SelectMany(a => a.AnimParameters)
+            .Where(p => (float)p.DefaultValue == 0f)
+            .Select(p => p.ParameterName.GetResolvedText())
+            .OfType<string>()
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        components = components
+            .Where(c => !(c is IRedMeshComponent meshComponent &&
+                          meshComponent.Mesh.DepotPath.GetResolvedText() is { } meshPath &&
+                          meshPath.EndsWith("_shadow.mesh", StringComparison.OrdinalIgnoreCase)) &&
+                        !(c is entSkinnedMeshComponent skinned &&
+                          skinned.VisibilityAnimationParam.GetResolvedText() is { Length: > 0 } parameter &&
+                          hiddenParameters.Contains(parameter)))
+            .ToList();
+
+        var rest = new Dictionary<string, NMatrix>(StringComparer.OrdinalIgnoreCase);
+        foreach (var animated in components.OfType<entAnimatedComponent>())
+        {
+            if (Parent.GetFileFromDepotPathOrCache(animated.Rig.DepotPath)?.RootChunk is animRig rig)
+            {
+                AddRestBones(rig, rest);
+            }
+        }
+
+        // a skinned mesh sits where the part its rig belongs to is put (a weapon's magazine, scope...)
+        var partOffsets = PartOffsets(components);
+        var skinnedAt = new Dictionary<string, NMatrix>(StringComparer.OrdinalIgnoreCase);
+        foreach (var skinned in components.OfType<entSkinnedMeshComponent>())
+        {
+            if (skinned.Mesh.DepotPath.GetResolvedText() is { } meshPath &&
+                skinned.Skinning?.Chunk?.BindName.GetResolvedText() is { } part &&
+                partOffsets.TryGetValue(part, out var offset))
+            {
+                skinnedAt.TryAdd(meshPath, offset);
+            }
+        }
+
+        var (meshes, placements) = AppearanceMeshes(components, slots, [], rest);
+        foreach (var path in meshes)
+        {
+            if (FindMesh(path).Mesh is { } mesh)
+            {
+                result.Add((mesh, placements.TryGetValue(path, out var at)
+                    ? at.Select(p => p.Local).ToArray()
+                    : [skinnedAt.GetValueOrDefault(path, NMatrix.Identity)]));
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Where each animated component (a part of a weapon: Receiver, Barrel, Magazine, Scope) is put, relative to the
+    /// entity's root: a part's rig starts at its plug bone (mag_plug), which goes on the slot bone of that name in the
+    /// rig of the part it is bound to (the barrel's mag_slot), as the parts' meshes sit around their own rig's root.
+    /// </summary>
+    private Dictionary<string, NMatrix> PartOffsets(List<entIComponent> components)
+    {
+        var animated = new Dictionary<string, entAnimatedComponent>(StringComparer.OrdinalIgnoreCase);
+        foreach (var component in components.OfType<entAnimatedComponent>())
+        {
+            if (component.Name.GetResolvedText() is { Length: > 0 } name)
+            {
+                animated.TryAdd(name, component);
+            }
+        }
+
+        var rigs = new Dictionary<string, (string? Root, Dictionary<string, NMatrix> Bones)>(StringComparer.OrdinalIgnoreCase);
+        (string? Root, Dictionary<string, NMatrix> Bones) RigOf(entAnimatedComponent component)
+        {
+            var name = component.Name.GetResolvedText() ?? "";
+            if (!rigs.TryGetValue(name, out var rig))
+            {
+                var rest = new Dictionary<string, NMatrix>(StringComparer.OrdinalIgnoreCase);
+                string? root = null;
+                if (Parent.GetFileFromDepotPathOrCache(component.Rig.DepotPath)?.RootChunk is animRig file)
+                {
+                    AddRestBones(file, rest);
+                    root = file.BoneNames.Count > 0 ? file.BoneNames[0].GetResolvedText() : null;
+                }
+
+                rigs[name] = rig = (root, rest);
+            }
+
+            return rig;
+        }
+
+        var offsets = new Dictionary<string, NMatrix>(StringComparer.OrdinalIgnoreCase);
+        NMatrix OffsetOf(entAnimatedComponent component, int depth)
+        {
+            var name = component.Name.GetResolvedText() ?? "";
+            if (offsets.TryGetValue(name, out var known))
+            {
+                return known;
+            }
+
+            var offset = NMatrix.Identity;
+            if (depth < 16 &&
+                component.ParentTransform?.Chunk is entHardTransformBinding binding &&
+                binding.BindName.GetResolvedText() is { } parentName &&
+                animated.TryGetValue(parentName, out var parent) &&
+                !ReferenceEquals(parent, component))
+            {
+                var onSlot = NMatrix.Identity;
+                if (RigOf(component).Root is { } root &&
+                    root.EndsWith("_plug", StringComparison.OrdinalIgnoreCase) &&
+                    RigOf(parent).Bones.TryGetValue(root[..^"_plug".Length] + "_slot", out var slot))
+                {
+                    onSlot = slot;
+                }
+
+                offset = onSlot * OffsetOf(parent, depth + 1);
+            }
+
+            offsets[name] = offset;
+            return offset;
+        }
+
+        foreach (var component in animated.Values)
+        {
+            OffsetOf(component, 0);
+        }
+
+        return offsets;
+    }
+
+    /// <summary>The components of the entity's appearance asked for, else its default one (else its first), from its .app.</summary>
+    private List<entIComponent> DefaultAppearanceComponents(entEntityTemplate entity, string? look = null)
+    {
+        appearanceAppearanceDefinition? Definition(entTemplateAppearance appearance) =>
+            Parent.GetFileFromDepotPathOrCache(appearance.AppearanceResource.DepotPath)?.RootChunk is appearanceAppearanceResource app
+                ? AppearanceNamed(app, appearance.AppearanceName.GetResolvedText())
+                : null;
+
+        // the look asked for: (tag:...) the appearance whose .app definition has the tag, or one of that name;
+        // else the default one, else the first
+        appearanceAppearanceDefinition? definition = null;
+        if (TagsOf(look) is { } tags)
+        {
+            definition = entity.Appearances.Select(Definition).FirstOrDefault(d => d is not null && HasTag(d, tags));
+        }
+
+        if (definition is null)
+        {
+            var appearance = entity.Appearances.FirstOrDefault(a => string.Equals(a.Name.GetResolvedText(), look, StringComparison.OrdinalIgnoreCase)) ??
+                             entity.Appearances.FirstOrDefault(a => a.Name.GetResolvedText() == entity.DefaultAppearance.GetResolvedText()) ??
+                             entity.Appearances.FirstOrDefault();
+            definition = appearance is null ? null : Definition(appearance);
+        }
+
+        return definition is null
+            ? []
+            : AppearanceComponents(definition, new Dictionary<string, List<entIComponent>>(StringComparer.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// When the clip's workspot item events (animAnimEvent_WorkspotItem) equip or unequip an item: the props are shown
+    /// only while held.
+    /// </summary>
+    private static IReadOnlyList<AnimationPropChange> PropChangesOf(animEventsContainer? container)
+    {
+        if (container is null)
+        {
+            return [];
+        }
+
+        var changes = new List<AnimationPropChange>();
+        foreach (var item in container.Events.Select(h => h.Chunk).OfType<animAnimEvent_WorkspotItem>())
+        {
+            var time = (uint)item.StartFrame / FramesPerSecond;
+            foreach (var action in item.Actions.Select(h => h.Chunk))
+            {
+                var change = action switch
+                {
+                    workEquipPropToSlotAction a => new AnimationPropChange(time, true, SlotBone(a.ItemSlot),
+                        (Enums.workPropAttachMethod)a.AttachMethod == Enums.workPropAttachMethod.Custom
+                            ? OffsetOf(a.CustomOffsetPos, a.CustomOffsetRot)
+                            : NMatrix.Identity,
+                        a.ItemId.GetResolvedText()),
+                    workEquipItemToSlotAction a => new AnimationPropChange(time, true, SlotBone(a.ItemSlot), NMatrix.Identity,
+                        ItemRecord: Record(a.Item)),
+                    workEquipInventoryWeaponAction a => new AnimationPropChange(time, true, SlotBone(a.FallbackSlot), NMatrix.Identity,
+                        ItemRecord: Record(a.FallbackItem)),
+                    workUnequipPropAction or workUnequipItemAction or workUnequipFromSlotAction =>
+                        new AnimationPropChange(time, false, null, NMatrix.Identity),
+                    _ => null,
+                };
+                if (change is not null)
+                {
+                    changes.Add(change);
+                }
+            }
+        }
+
+        return [.. changes.OrderBy(c => c.Time)];
+    }
+
+    private static string? Record(TweakDBID record) => record.GetResolvedText() is { Length: > 0 } text && text != "None" ? text : null;
+
+    /// <summary>A slot's bone: AttachmentSlots.WeaponRight -> WeaponRight (a character's slots sit on bones so named).</summary>
+    private static string? SlotBone(TweakDBID slot) => SlotBone(slot.GetResolvedText());
+
+    /// <summary>A slot's bone from its name (a TweakDB slot, or a scene's slot name).</summary>
+    private static string? SlotBone(string? text)
+    {
+        if (string.IsNullOrEmpty(text) || text == "None")
+        {
+            return null;
+        }
+
+        var dot = text.LastIndexOf('.');
+        return dot >= 0 ? text[(dot + 1)..] : text;
+    }
+
+    /// <summary>A custom offset (the game's axes) as a local transform in the preview's.</summary>
+    private static NMatrix OffsetOf(Vector3 position, Quaternion rotation)
+    {
+        var q = new NQuaternion(rotation.I, rotation.K, -rotation.J, rotation.R);
+        q = q.LengthSquared() > 1e-8f ? NQuaternion.Normalize(q) : NQuaternion.Identity;
+        return NMatrix.CreateFromQuaternion(q) * NMatrix.CreateTranslation(position.X, position.Z, -position.Y);
+    }
+
+    /// <summary>
+    /// Whether the props are held at the time: as the last equip / unequip before it says; before the first one, the
+    /// opposite of it (held until an unequip, not held until an equip); always without such events.
+    /// </summary>
+    /// <summary>Held or not, and on which of the clip's equip slots (an index of <see cref="PropSlotsOf"/>).</summary>
+    private (bool Held, int Slot) PropStateAt(double time)
+    {
+        if (SelectedClip is not { PropChanges: { Count: > 0 } changes })
+        {
+            return (true, 0);
+        }
+
+        var slots = PropSlotsOf(SelectedClip);
+        var held = !changes[0].Held;
+        var slot = 0;
+        foreach (var change in changes)
+        {
+            if (change.Time > time + 1e-6)
+            {
+                break;
+            }
+
+            held = change.Held;
+            if (change is { Held: true, Bone: { } bone })
+            {
+                slot = Math.Max(0, slots.FindIndex(s => s.Bone == bone && s.Offset.Equals(change.Offset)));
+            }
+        }
+
+        return (held, slot);
+    }
+
+    /// <summary>The first group of props timed by a scene (their windows in <see cref="_propWindows"/>).</summary>
+    private const int TimedGroup = 1000;
+
+    /// <summary>The windows of the props timed in the selected animation, by their group.</summary>
+    private List<List<(double From, double To)>> _propWindows = [];
+
+    /// <summary>
+    /// Whether a prop placement shows now: a timed one in its windows; else while held, and for a copy per slot, while
+    /// that slot holds it.
+    /// </summary>
+    private Func<int, bool> PropShownAt(double time)
+    {
+        var (held, slot) = PropStateAt(time);
+        IReadOnlyList<int> groups = _body?.PropGroups ?? [];
+        var windows = _propWindows;
+        return index =>
+        {
+            var group = index < groups.Count ? groups[index] : -1;
+            if (group >= TimedGroup)
+            {
+                return group - TimedGroup < windows.Count &&
+                       windows[group - TimedGroup].Any(w => time >= w.From - 1e-6 && time < w.To);
+            }
+
+            return held && (group < 0 || group == slot);
+        };
+    }
+
+    /// <summary>Where a rig's bones are at rest, relative to its root, in the preview's axes.</summary>
+    private static void AddRestBones(animRig rig, Dictionary<string, NMatrix> rest)
+    {
+        var world = new NMatrix[rig.BoneTransforms.Count];
+        for (var i = 0; i < world.Length; i++)
+        {
+            var t = rig.BoneTransforms[i];
+            var q = new NQuaternion(t.Rotation.I, t.Rotation.K, -t.Rotation.J, t.Rotation.R);
+            q = q.LengthSquared() > 1e-8f ? NQuaternion.Normalize(q) : NQuaternion.Identity;
+            var local = NMatrix.CreateFromQuaternion(q) *
+                        NMatrix.CreateTranslation(t.Translation.X, t.Translation.Z, -t.Translation.Y);
+            var parent = i < rig.BoneParentIndexes.Count ? (int)rig.BoneParentIndexes[i] : -1;
+            world[i] = parent >= 0 && parent < i ? local * world[parent] : local;
+            if (i < rig.BoneNames.Count && rig.BoneNames[i].GetResolvedText() is { Length: > 0 } name)
+            {
+                rest.TryAdd(name, world[i]);
+            }
+        }
+    }
+}
