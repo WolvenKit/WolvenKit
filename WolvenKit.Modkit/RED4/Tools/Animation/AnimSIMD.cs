@@ -29,6 +29,53 @@ namespace WolvenKit.Modkit.RED4.Animation
 
     internal class SIMD
     {
+        /// <summary>
+        /// The joint count the buffer's per-joint blocks (rotations, scales) are aligned to. Game files count the extra
+        /// joints too (e.g. 153 joints with 1 extra are stored as 156); buffers written by WolvenKit's encoder leave them
+        /// out (152). The one whose layout fills the buffer exactly is used; without a match, the one without the extras.
+        /// </summary>
+        private static uint SimdAlignedJointCount(animAnimationBufferSimd buf, uint padding, long bufferLength)
+        {
+            var withoutExtras = (buf.NumJoints - buf.NumExtraJoints + padding) & ~padding;
+            var withExtras = (buf.NumJoints + padding) & ~padding;
+            if (withExtras == withoutExtras)
+            {
+                return withoutExtras;
+            }
+
+            static bool Fills(long expected, long length) => length >= expected && length - expected < 16;
+
+            return !Fills(ExpectedSize(buf, withoutExtras), bufferLength) && Fills(ExpectedSize(buf, withExtras), bufferLength)
+                ? withExtras
+                : withoutExtras;
+        }
+
+        /// <summary>The buffer's size for a joint alignment, as read below (without trailing padding).</summary>
+        private static long ExpectedSize(animAnimationBufferSimd buf, uint aligned)
+        {
+            long frames = buf.NumFrames;
+            long size;
+            if (buf.QuantizationBits != 0)
+            {
+                var floats = ((frames * aligned * 3) + 3) & ~3L;
+                size = ((floats * buf.QuantizationBits / 8) + 15) & ~15L;
+            }
+            else
+            {
+                size = frames * aligned * 16;
+            }
+
+            size += frames * buf.NumTranslationsToEvalAlignedToSimd * 12;
+            size += buf.IsScaleConstant ? 16 : frames * aligned * 12;
+            if (buf.NumTracks > 0)
+            {
+                size += buf.IsTrackConstant ? 4 : frames * ((buf.NumTracks + 3L) & ~3L) * 4;
+            }
+
+            size += (buf.NumTranslationsToCopy * 14L) + (buf.NumTranslationsToEvalAlignedToSimd * 2L);
+            return size;
+        }
+
         internal static void DecodeSimdAnimationData(out AnimationBufferData result, ref ModelRoot model, ref animAnimationBufferSimd animBufSimd, ref List<MemoryStream> animDataBuffers, string animName, animAnimation animAnimDes, ILoggerService _loggerService)
         {
             MemoryStream deferredBuffer;
@@ -57,7 +104,7 @@ namespace WolvenKit.Modkit.RED4.Animation
 
             var simdBlockWidth = 4; // 128 bits
             var simdBlockPadding = (uint)simdBlockWidth - 1U;
-            var numJointsSimdAligned = (animBufSimd.NumJoints - animBufSimd.NumExtraJoints + simdBlockPadding) & (~simdBlockPadding);
+            var numJointsSimdAligned = SimdAlignedJointCount(animBufSimd, simdBlockPadding, deferredBuffer.Length);
 
             uint frameCount = animBufSimd.NumFrames;
             float frameTime = animBufSimd.Duration / (frameCount - 1);
