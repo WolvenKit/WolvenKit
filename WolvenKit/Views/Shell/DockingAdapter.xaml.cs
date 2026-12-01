@@ -1365,7 +1365,7 @@ namespace WolvenKit.Views.Shell
             }
 
             var moved = before.Where(p => !after.TryGetValue(p.Key, out var now) || now != p.Value)
-                .Select(p => $"{p.Key}: {p.Value} -> {(after.TryGetValue(p.Key, out var now) ? now : "gone")}")
+                .Select(p => $"{p.Key}: '{p.Value}' -> '{(after.TryGetValue(p.Key, out var now) ? now : "gone")}'")
                 .ToList();
             if (moved.Count == 0)
             {
@@ -1389,7 +1389,8 @@ namespace WolvenKit.Views.Shell
                 var placement = new Dictionary<string, string>();
                 foreach (var param in System.Xml.Linq.XDocument.Parse(dockState).Descendants("DockingParams"))
                 {
-                    string Value(string name) => param.Element(name)?.Value ?? "";
+                    // trimmed: the same placement can be saved with or without whitespace around a value
+                    string Value(string name) => param.Element(name)?.Value.Trim() ?? "";
                     var name = Value("Name");
                     if (name.Length == 0)
                     {
@@ -1397,7 +1398,9 @@ namespace WolvenKit.Views.Shell
                     }
 
                     var group = Value("TabGroupName").Length > 0 ? " tabbed" : "";
-                    placement[name] = $"{Value("State")} {Value("SideDocked")} {Value("TargetDocked")}{group}".TrimEnd();
+                    // empty parts left out, so that "Dock Top" never differs from "Dock  Top"
+                    placement[name] = string.Join(" ",
+                        new[] { Value("State"), Value("SideDocked"), Value("TargetDocked") }.Where(v => v.Length > 0)) + group;
                 }
                 return placement;
             }
