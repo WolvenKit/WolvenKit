@@ -295,6 +295,8 @@ namespace WolvenKit.Modkit.RED4
                         SimdQuantizationBits = bufferData.SimdQuantizationBits,
                     },
                     AnimEvents = SerializeAnimEvents(anim.Chunk),
+                    AdditionalTracks = AdditionalData.ToSerializable(animAnimDes.AdditionalTracks),
+                    AdditionalTransforms = AdditionalData.ToSerializable(animAnimDes.AdditionalTransforms),
                 };
 
                 // -.-
@@ -390,6 +392,7 @@ namespace WolvenKit.Modkit.RED4
                 RootMotions = 0,
                 RootTransformsStripped = 0,
                 SIMDs = 0,
+                StaticPosesWithoutTracks = 0,
             };
 
             var newAnimSetEntries = new CArray<CHandle<animAnimSetEntry>>();
@@ -522,6 +525,17 @@ namespace WolvenKit.Modkit.RED4
                 var jointsCountActual = Convert.ToUInt16(numJoints - numExtraJoints);
                 var numTracks = Convert.ToUInt16(rig.ReferenceTracks?.Length ?? 0);
                 var numExtraTracks = extras.NumExtraTracks;
+
+                // A static pose (one frame, or two as Blender exports them) without any track key: no float tracks at
+                // all. With the rig's count every track would be written as 0, and the pose would override what the
+                // game drives through them (photo mode's look at jitters). Animations keep the rig's tracks.
+                var isStaticPose = incomingAnim.Duration <= 1.5 / FramesPerDurationSecond;
+                if (isStaticPose && (extras.TrackKeys?.Count ?? 0) == 0 && (extras.ConstTrackKeys?.Count ?? 0) == 0 && numTracks > 0)
+                {
+                    numTracks = 0;
+                    numExtraTracks = 0;
+                    stats = stats with { StaticPosesWithoutTracks = stats.StaticPosesWithoutTracks + 1 };
+                }
                 var tracksCountActual = Convert.ToUInt16(numTracks - numExtraTracks);
 
                 // Have all the raw data in hand now, let's mangle it into CR2W
@@ -614,6 +628,16 @@ namespace WolvenKit.Modkit.RED4
                     newAnimDesc.Tags = (redTagList)oldAnimDesc.Tags.DeepCopy();
                 }
 
+                // Schema 6 carries them in the glTF: always take those (also when empty). Older schemas keep the above.
+                if (extras.AdditionalTracks is { } additionalTracks)
+                {
+                    newAnimDesc.AdditionalTracks = AdditionalData.FromSerializable(additionalTracks);
+                }
+                if (extras.AdditionalTransforms is { } additionalTransforms)
+                {
+                    newAnimDesc.AdditionalTransforms = AdditionalData.FromSerializable(additionalTransforms);
+                }
+
                 var newAnim = new animAnimSetEntry()
                 {
                     Animation = new(newAnimDesc),
@@ -673,6 +697,10 @@ namespace WolvenKit.Modkit.RED4
             if (stats.RootMotions > 0)
             {
                 _loggerService.Info($"{gltfFileName}: Root Motion: {stats.RootMotions} animations with Root Motion extracted.");
+            }
+            if (stats.StaticPosesWithoutTracks > 0)
+            {
+                _loggerService.Info($"{gltfFileName}: Tracks: {stats.StaticPosesWithoutTracks} static poses without track keys written with no float tracks (numTracks 0).");
             }
 
             _loggerService.Success($"{gltfFileName}: total: {newAnimSetEntries.Count} animations ({updatedAnims.Count} updated, {newAnimsImported.Count} new, {originalAnimsNotInImport.Count} originals kept)");
