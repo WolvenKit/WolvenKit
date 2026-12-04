@@ -1353,7 +1353,7 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
             AppearanceName = meshApp,
             Matrix = matrix,
             Materials = appMaterials,
-            IsEnabled = enabled && !IsProxyMesh(depotPath, chunkMaterialNames),
+            IsEnabled = enabled && component is not entAppearanceProxyMeshComponent && !IsProxyMesh(depotPath, chunkMaterialNames),
             BindName = bindName,
             SlotName = slotName,
             SkinName = skinName,
@@ -1370,13 +1370,15 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
 
     /// <summary>
     /// A simplified stand-in of the whole character or vehicle (distance / appearance proxy):
-    /// a "proxy" mesh file, or a mesh whose materials are only the proxy's generic Body, Hair,
-    /// Glass, Lights. Hidden like AppearanceProxyMesh: drawn, it doubles the real meshes.
+    /// a "proxy" mesh file or one in a proxy folder (base\vehicles\appearances\standard\proxy\...), or a mesh
+    /// whose materials are only the proxy's generic Body, Hair, Glass, Lights. Hidden like AppearanceProxyMesh
+    /// components (whatever their mesh is called): drawn, it doubles the real meshes.
     /// </summary>
     private static bool IsProxyMesh(ResourcePath depotPath, List<string> chunkMaterialNames)
     {
-        var file = Path.GetFileNameWithoutExtension(depotPath.GetResolvedText() ?? string.Empty);
-        if (file.Contains("proxy", StringComparison.OrdinalIgnoreCase))
+        var path = depotPath.GetResolvedText() ?? string.Empty;
+        if (Path.GetFileNameWithoutExtension(path).Contains("proxy", StringComparison.OrdinalIgnoreCase) ||
+            path.Contains(@"\proxy\", StringComparison.OrdinalIgnoreCase))
         {
             return true;
         }
