@@ -1,0 +1,6 @@
+changes:
+    - type: "fixed"
+      packages: ["App", "CLI", "Nuget Packages"]
+      pr-number: 3311
+      author: "Ametis81"
+      description: "Root motion keys keep their timing through a glTF export / import round trip; imported clips get the game's 30 fps frame count"
