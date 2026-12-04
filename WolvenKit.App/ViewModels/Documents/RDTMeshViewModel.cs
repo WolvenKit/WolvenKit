@@ -12465,7 +12465,11 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
                              templatePath.StartsWith("base\\materials\\", StringComparison.Ordinal) ||
                              templatePath.StartsWith("base\\fx\\", StringComparison.Ordinal);
 
-        if (file.Contains("skin", StringComparison.Ordinal))
+        // skin, skin_blendable, skin_morph, blackwall_blendable_skin; not ver_skinned_mov (destructible palms and
+        // plants, vertex-animated). A mod's template: any name with "skin".
+        if (isGameTemplate
+                ? file is "skin" or "blackwall_blendable_skin" || file.StartsWith("skin_", StringComparison.Ordinal)
+                : file.Contains("skin", StringComparison.Ordinal))
             return MaterialKind.Skin;
 
         if (file is "hair" or "hair_blendable" or "blackwall_blendable_hair")
