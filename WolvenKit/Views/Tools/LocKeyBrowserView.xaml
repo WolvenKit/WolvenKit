@@ -26,7 +26,7 @@
             Grid.Row="0"
             Margin="{DynamicResource WolvenKitMarginTiny}"
             Padding="{DynamicResource WolvenKitMarginTiny}"
-            Style="{StaticResource SearchBarPlus}"
+            Style="{StaticResource SearchBarStyle}"
             hc:InfoElement.Placeholder="Search all localisation keys"
             hc:InfoElement.ShowClearButton="True"
             hc:TitleElement.Title="Search for localisation:"

@@ -2791,6 +2791,13 @@
                 BasedOn="{StaticResource SearchBarButtonStyle}"
                 TargetType="Button" />
         </Style.Resources>
+
+        <!-- the theme's accent while typing, not HandyControl's blue (PrimaryBrush) -->
+        <Style.Triggers>
+            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                <Setter Property="BorderBrush" Value="{DynamicResource WolvenKitAccent}" />
+            </Trigger>
+        </Style.Triggers>
     </Style>
 
     <!-- Quest Node Header Brushes -->
