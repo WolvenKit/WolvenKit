@@ -1,0 +1,6 @@
+changes:
+    - type: "added"
+      packages: ["App"]
+      pr-number: 3330
+      author: "Ametis81"
+      description: "Animation preview: a tab for .anims files that plays their animations on the rig's skeleton and a body, with muscles from the deformation graph"
