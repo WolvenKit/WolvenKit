@@ -230,31 +230,20 @@ public static class CommonFunctions
     private static readonly char[] s_digitChars = { '0', '1', '2', '3', '4', '5', '6', '7', '8', '9' };
 
     /// <summary>
-    /// One-channel textures of the game besides _r / _m: hair cap masks (hh_052_wa__clair_cap_mask), roughness,
-    /// metalness, ambient occlusion, height, opacity and alpha. Not "_masks", which are
-    /// packed color masks (vehicle_visual_customization_color_masks).
-    /// </summary>
-    private static readonly string[] s_grayscaleSuffixes =
-    [
-        "_mask", "_rough", "_roughness", "_metalness", "_ao", "_height", "_opacity", "_alpha"
-    ];
-
-    /// <summary>
     /// Tries to guess the texture's type from its name by using CDPR's naming conventions
     /// </summary>
     /// <param name="fileName">Name of file without extension</param>
     /// <returns>the GpuWrapApieTextureGroup</returns>
     public static GpuWrapApieTextureGroup GetTextureGroupFromFileName(string fileName)
     {
-        //remove trailing digits - filenames like _n01.xbm - and compare in lower case (Jacket_N.png)
-        fileName = fileName.TrimEnd(s_digitChars).ToLowerInvariant();
+        //remove trailing digits - filenames like _n01.xbm
+        fileName = fileName.TrimEnd(s_digitChars);
 
         return fileName switch
         {
-            _ when fileName.EndsWith("_n") || fileName.EndsWith("nm") || fileName.EndsWith("_nrm") || fileName.Contains("normal") =>
+            _ when fileName.EndsWith("_n") || fileName.EndsWith("nm") || fileName.Contains("normal") =>
                 GpuWrapApieTextureGroup.TEXG_Generic_Normal,
-            _ when fileName.EndsWith("_r") || fileName.EndsWith("_m") || fileName.EndsWith("_rm") ||
-                   s_grayscaleSuffixes.Any(fileName.EndsWith) =>
+            _ when fileName.EndsWith("_r") || fileName.EndsWith("_m") || fileName.EndsWith("rm") =>
                 GpuWrapApieTextureGroup.TEXG_Generic_Grayscale,
             _ when fileName.EndsWith("_data") => GpuWrapApieTextureGroup.TEXG_Generic_Data,
             _ when fileName.EndsWith("_lut") => GpuWrapApieTextureGroup.TEXG_Generic_LUT,
@@ -273,10 +262,8 @@ public static class CommonFunctions
         //remove trailing digits - filenames like _n01.xbm - and convert to lower case
         fileName = fileName.TrimEnd(s_digitChars).ToLower();
 
-        // normal maps and one-channel textures: premultiplying would change their values (a decal's normal map,
-        // t0_000_mba_cyber__full_decal_n01, has "decal" in its name too)
-        if (GetTextureGroupFromFileName(fileName) is GpuWrapApieTextureGroup.TEXG_Generic_Normal
-            or GpuWrapApieTextureGroup.TEXG_Generic_Grayscale)
+        // corresponds to greyscale textures - roughness and maps
+        if (fileName.EndsWith("_r") || fileName.EndsWith("_m"))
         {
             return false;
         }
