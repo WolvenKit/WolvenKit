@@ -288,7 +288,8 @@ public partial class AppViewModel : ObservableObject/*, IAppViewModel*/
     private void UpdateDocumentPathHints()
     {
         var documents = DockedViews.OfType<DocumentViewModel>().ToList();
-        var hints = DocumentPathHints.Compute(documents.Select(d => (string?)d.FilePath).ToList());
+        var hints = DocumentPathHints.Compute(documents.Select(d => (string?)d.FilePath).ToList(),
+            _projectManager.ActiveProject?.ModDirectory);
         for (var i = 0; i < documents.Count; i++)
         {
             documents[i].PathHint = hints[i];
