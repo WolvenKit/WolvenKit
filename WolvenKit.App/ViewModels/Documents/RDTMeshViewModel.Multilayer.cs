@@ -1044,14 +1044,11 @@ public partial class RDTMeshViewModel
             return false;
         }
 
-        // ---- GlobalNormal (off when the material sets UseGlobalNormal to 0) ----
+        // ---- GlobalNormal (off when the material sets UseGlobalNormal to 0; a vehicle's BakedNormal) ----
         var globalIdx = -1f;
         var globalIntensity = 1f;
         float gScaleU = 1f, gScaleV = 1f, gBiasU = 0f, gBiasV = 0f;
-        if (UsesGlobalNormal(dictionary) &&
-            dictionary.TryGetValue("GlobalNormal", out var gObj) &&
-            gObj is CResourceReference<ITexture> gRef &&
-            gRef.DepotPath != ResourcePath.Empty)
+        if (GlobalNormalOf(material, dictionary) is { } gRef)
         {
             var g = await GetMultilayerTexture(gRef.DepotPath, channel: -1, context: $"{materialLabel}, GlobalNormal");
             if (g?.Texture != null)
@@ -1552,4 +1549,27 @@ public partial class RDTMeshViewModel
     /// </summary>
     private static bool UsesGlobalNormal(Dictionary<string, object> dictionary) =>
         !dictionary.TryGetValue("UseGlobalNormal", out var use) || ReadFloat(use) > 0.5f;
+
+    /// <summary>
+    /// The normal map a multilayer material puts over its layers: its GlobalNormal; on a vehicle
+    /// (vehicle_destr_blendshape) its BakedNormal, the panels' detail, as the Blender add-on does, and never its
+    /// GlobalNormal: there that is the damage dents (vehicles_destruction_01_n.xbm, the template's default), which
+    /// the game shows only where the vehicle is hit. Null when there is none or the material switches it off.
+    /// </summary>
+    private CResourceReference<ITexture>? GlobalNormalOf(Material? material, Dictionary<string, object> dictionary)
+    {
+        if (!UsesGlobalNormal(dictionary))
+        {
+            return null;
+        }
+
+        var key = GetTemplateFileName(material).Equals("vehicle_destr_blendshape", StringComparison.OrdinalIgnoreCase)
+            ? "BakedNormal"
+            : "GlobalNormal";
+        return dictionary.TryGetValue(key, out var value) &&
+               value is CResourceReference<ITexture> reference &&
+               reference.DepotPath != ResourcePath.Empty
+            ? reference
+            : null;
+    }
 }

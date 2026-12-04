@@ -5518,10 +5518,7 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
                 //   x, y = rg * 2 - 1, z = sqrt(max(0, 1 - x² - y²));
                 //   n = normalize(x * I, y * I, (z - 1) * I + 1), I = GlobalNormalIntensity;
                 //   n.xy is added to the layer normal before Z is rebuilt.
-                if (UsesGlobalNormal(dictionary) &&
-                    dictionary.TryGetValue("GlobalNormal", out var gNormObj) &&
-                    gNormObj is CResourceReference<ITexture> gNormRef &&
-                    gNormRef.DepotPath != ResourcePath.Empty)
+                if (GlobalNormalOf(material, dictionary) is { } gNormRef)
                 {
                     Bitmap? gBmp = null;
                     try
