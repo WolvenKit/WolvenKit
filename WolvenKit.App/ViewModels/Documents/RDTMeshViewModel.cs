@@ -12458,11 +12458,12 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
         var file = Path.GetFileNameWithoutExtension(templatePath);
         name ??= string.Empty;
 
-        // Game templates: engine\materials\, base\materials\, base\fx\.
+        // Game templates: engine\materials\, base\materials\, base\fx\, ep1\fx\ (blackwall_objects).
         // Anything else (custom/mod templates) falls back to the old heuristics.
         var isGameTemplate = templatePath.StartsWith("engine\\", StringComparison.Ordinal) ||
                              templatePath.StartsWith("base\\materials\\", StringComparison.Ordinal) ||
-                             templatePath.StartsWith("base\\fx\\", StringComparison.Ordinal);
+                             templatePath.StartsWith("base\\fx\\", StringComparison.Ordinal) ||
+                             templatePath.StartsWith("ep1\\fx\\", StringComparison.Ordinal);
 
         // skin, skin_blendable, skin_morph, blackwall_blendable_skin; not ver_skinned_mov (destructible palms and
         // plants, vertex-animated). A mod's template: any name with "skin".
