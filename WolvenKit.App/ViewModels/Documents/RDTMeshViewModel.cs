@@ -5252,10 +5252,7 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
                 //   x, y = rg * 2 - 1, z = sqrt(max(0, 1 - x² - y²));
                 //   n = normalize(x * I, y * I, (z - 1) * I + 1), I = GlobalNormalIntensity;
                 //   n.xy is added to the layer normal before Z is rebuilt.
-                if (UsesGlobalNormal(dictionary) &&
-                    dictionary.TryGetValue("GlobalNormal", out var gNormObj) &&
-                    gNormObj is CResourceReference<ITexture> gNormRef &&
-                    gNormRef.DepotPath != ResourcePath.Empty)
+                if (GlobalNormalOf(material, dictionary) is { } gNormRef)
                 {
                     Bitmap? gBmp = null;
                     try
@@ -11476,7 +11473,11 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
                              templatePath.StartsWith("base\\materials\\", StringComparison.Ordinal) ||
                              templatePath.StartsWith("base\\fx\\", StringComparison.Ordinal);
 
-        if (file.Contains("skin", StringComparison.Ordinal))
+        // skin, skin_blendable, skin_morph, blackwall_blendable_skin; not ver_skinned_mov (destructible palms and
+        // plants, vertex-animated). A mod's template: any name with "skin".
+        if (isGameTemplate
+                ? file is "skin" or "blackwall_blendable_skin" || file.StartsWith("skin_", StringComparison.Ordinal)
+                : file.Contains("skin", StringComparison.Ordinal))
             return MaterialKind.Skin;
 
         if (file is "hair" or "hair_blendable" or "blackwall_blendable_hair")
