@@ -550,14 +550,10 @@
     </Style>
 
     <!--
-        Global style for nested syncfusion combobox, e.g. in ChunkMask editor.
-        Doesn't work for base dropdown background yet
+        No global ComboBoxAdv style here: one BasedOn {StaticResource {x:Type syncfusion:ComboBoxAdv}} took the
+        control's default (light) style as it was when this file loaded, before SfSkinManager added its own; the first
+        ComboBoxAdv shown (the Tweak Browser's GroupTags) then came out white, the later ones in the theme.
     -->
-    <Style
-        BasedOn="{StaticResource {x:Type syncfusion:ComboBoxAdv}}"
-        TargetType="{x:Type syncfusion:ComboBoxAdv}">
-        <Setter Property="Background" Value="{DynamicResource BackgroundColor_Control}" />
-    </Style>
 
     <!-- Give all textboxes the same background -->
     <Style
