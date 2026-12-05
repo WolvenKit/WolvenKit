@@ -42,8 +42,9 @@ SamplerState mlSampler : register(s10);
 cbuffer cbSurfaceExtra : register(b12)
 {
     float4 sxSpecTint;   // rgb specular tint, w: 1 = use it
-    float4 sxGlass;      // x: edge tint exponent (0 = off), y: vertex colour tint amount
+    float4 sxGlass;      // x: edge tint exponent (0 = off), y: vertex colour tint amount, z: 1 = light zones
     float4 sxGlassBack;  // x: 1 = back faces are glass backs, y: back reflection power, z: back opacity
+    float4 sxZone[4];    // light zones: the glow (rgb) of zones 0..3
 };
 
 cbuffer cbMultilayer : register(b11)
@@ -513,7 +514,14 @@ float4 pbrMain(MLVSOutput vsOut, bool isFront : SV_IsFrontFace) : SV_Target
     }
     color.rgb *= s;
     float3 emissive = vMaterialEmissive.rgb;
-    if (bHasEmissiveMap)
+    if (sxGlass.z > 0.5)
+    {
+        // Light zones (vehicle_lights / lights_interactive): the vertex colour's red picks one of four zones, the
+        // emissive map's red masks where it glows.
+        const int zone = (int)min(floor(input.c.r * 4 + 0.001), 3);
+        emissive = sxZone[zone].rgb * (bHasEmissiveMap ? texEmissiveMap.Sample(samplerSurface, input.t).r : 1);
+    }
+    else if (bHasEmissiveMap)
     {
         emissive *= texEmissiveMap.Sample(samplerSurface, input.t).rgb;
     }
