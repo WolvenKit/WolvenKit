@@ -43,12 +43,12 @@ namespace WolvenKit.Views.Shell
             // Under Wine (Proton) a layered window (AllowsTransparency) doesn't show the child windows the 3D previews
             // render into in swap chain mode, so they stay black (#2996), and some builds (GE-Proton11-16) don't show
             // the window at all: there it is a plain window, on the theme's background instead of a transparent one.
-            if (WolvenKit.Helpers.WineHelper.IsWine)
+            if (WolvenKit.App.Helpers.WineHelper.IsWine)
             {
                 SetCurrentValue(AllowsTransparencyProperty, false);
                 SetResourceReference(BackgroundProperty, "ContentBackground");
                 Locator.Current.GetService<WolvenKit.Core.Interfaces.ILoggerService>()?.Info(
-                    "Running under Wine / Proton: the main window is not transparent and 3D previews render to their own window (swap chain)");
+                    "Running under Wine / Proton: the main window is not transparent, so 3D previews in swap chain mode show");
             }
 
             ViewModel = viewModel ?? Locator.Current.GetService<AppViewModel>();

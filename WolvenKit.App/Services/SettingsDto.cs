@@ -16,7 +16,7 @@ public class SettingsDto : ISettingsDto
     /// <summary>
     /// Current version of SettingsDTO.
     /// </summary>
-    private const int s_currentSettingsVersion = 4;
+    private const int s_currentSettingsVersion = 5;
 
     public bool IsDirty;
 
@@ -272,6 +272,9 @@ public class SettingsDto : ISettingsDto
             return;
         }
 
+        // 0: written by a new SettingsManager (no settings file before), which set its own defaults (Load)
+        var fromVersion = SettingsVersion;
+
         if (string.IsNullOrWhiteSpace(CP77ExecutablePath))
         {
             CP77LaunchCommand = CP77ExecutablePath;
@@ -293,6 +296,17 @@ public class SettingsDto : ISettingsDto
             }
 
             SettingsVersion = 4;
+        }
+
+        if (SettingsVersion < 5)
+        {
+            // Under Wine / Proton 3D previews only show in swap chain mode (#2996): on once, can be turned off
+            if (fromVersion > 0 && WolvenKit.App.Helpers.WineHelper.IsWine)
+            {
+                UseSwapChainRendering = true;
+            }
+
+            SettingsVersion = 5;
         }
 
         SettingsVersion = s_currentSettingsVersion;

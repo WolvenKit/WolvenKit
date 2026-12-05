@@ -119,11 +119,11 @@ public class WolvenKitViewport3DX : Viewport3DX
                 : Visibility.Visible);
 
     /// <summary>
-    /// Render to its own window: when the setting says so, and always under Wine, where the D3D11 to D3D9Ex image
-    /// interop leaves the view black without an error (#2996); the main window isn't layered there, so the view's
-    /// own window shows (MainView).
+    /// Render to its own window when the setting says so. Under Wine the D3D11 to D3D9Ex image interop leaves the view
+    /// black without an error (#2996), so the setting is turned on there once (SettingsManager / SettingsDto), and the
+    /// main window isn't layered, so the view's own window shows (MainView).
     /// </summary>
-    private bool WantsSwapChain => IsWine || _settings?.UseSwapChainRendering == true;
+    private bool WantsSwapChain => _settings?.UseSwapChainRendering == true;
 
     /// <summary>Whether Direct3D renders here: false after a render error (Helix removed its host).</summary>
     public bool CanRender => RenderContext is not null;
@@ -136,6 +136,53 @@ public class WolvenKitViewport3DX : Viewport3DX
         }
 
         base.OnPreviewMouseDown(e);
+    }
+
+    /// <summary>Where the mouse last moved while a button was down, in the view; null after the button is let go.</summary>
+    private Point? _lastDragPoint;
+
+    private int _skippedJumps;
+    private bool _jumpLogged;
+
+    /// <summary>A move this far from the last one, in one step, isn't the mouse but a wrong position.</summary>
+    private const double JumpDistance = 250;
+
+    /// <summary>
+    /// In swap chain mode the mouse reaches the view through Helix's own window. Under Wine a move then now and then
+    /// comes with a position far from the cursor (another window's coordinates, it seems), and orbiting turns the camera
+    /// by that jump and back: the preview spins wildly (#2996). Such a single move during a drag is left out; a few in
+    /// a row are taken as the mouse really being there.
+    /// </summary>
+    protected override void OnPreviewMouseMove(MouseEventArgs e)
+    {
+        if (!EnableSwapChainRendering ||
+            e.LeftButton != MouseButtonState.Pressed && e.RightButton != MouseButtonState.Pressed &&
+            e.MiddleButton != MouseButtonState.Pressed)
+        {
+            _lastDragPoint = null;
+            _skippedJumps = 0;
+            base.OnPreviewMouseMove(e);
+            return;
+        }
+
+        var point = e.GetPosition(this);
+        if (_lastDragPoint is { } last && (point - last).Length > JumpDistance && _skippedJumps < 3)
+        {
+            _skippedJumps++;
+            if (!_jumpLogged)
+            {
+                _jumpLogged = true;
+                Locator.Current.GetService<ILoggerService>()?.Debug(
+                    $"3D preview: a mouse move {(point - last).Length:0} px away from the last one was left out (swap chain)");
+            }
+
+            e.Handled = true;
+            return;
+        }
+
+        _lastDragPoint = point;
+        _skippedJumps = 0;
+        base.OnPreviewMouseMove(e);
     }
 
     protected override void OnMouseMove(MouseEventArgs e)
@@ -179,7 +226,7 @@ public class WolvenKitViewport3DX : Viewport3DX
         "Running under Wine / Proton: install Microsoft's shader compiler into the prefix " +
         "(protontricks <appid> d3dcompiler_47) and use DXVK.";
 
-    private static bool IsWine => WolvenKit.Helpers.WineHelper.IsWine;
+    private static bool IsWine => WolvenKit.App.Helpers.WineHelper.IsWine;
 
     /// <summary>
     /// Once per mode (and again after the setting changes), after a frame rendered: the adapter and Direct3D level,

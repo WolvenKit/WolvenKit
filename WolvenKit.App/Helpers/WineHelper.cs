@@ -2,7 +2,7 @@
 
 using System;
 
-namespace WolvenKit.Helpers;
+namespace WolvenKit.App.Helpers;
 
 /// <summary>Whether WolvenKit runs under Wine (Proton included), for the few places that work around it.</summary>
 public static class WineHelper
