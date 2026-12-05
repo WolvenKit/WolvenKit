@@ -26,7 +26,9 @@
                     File Information tabs. Own template with theme resources: the Syncfusion tab template
                     captures its colors when it is loaded, so it would keep the old theme after a switch.
                 -->
-                <ControlTemplate x:Key="WolvenKitInfoTabTemplate" TargetType="{x:Type syncfusion:TabItemExt}">
+                <ControlTemplate
+                    x:Key="WolvenKitInfoTabTemplate"
+                    TargetType="{x:Type syncfusion:TabItemExt}">
                     <Border
                         x:Name="TabBorder"
                         Padding="{DynamicResource WolvenKitMarginTinyHorizontal}"
@@ -36,9 +38,9 @@
                             x:Name="TabText"
                             HorizontalAlignment="Center"
                             VerticalAlignment="Center"
-                            Style="{x:Null}"
-                            FontSize="{TemplateBinding FontSize}"
                             Foreground="{DynamicResource ContentForeground}"
+                            FontSize="{TemplateBinding FontSize}"
+                            Style="{x:Null}"
                             Text="{TemplateBinding Header}" />
                     </Border>
 
@@ -65,11 +67,11 @@
                     x:Key="WolvenKitTabItemStyle"
                     BasedOn="{StaticResource SyncfusionTabItemExtStyle}"
                     TargetType="{x:Type syncfusion:TabItemExt}">
+                    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
                     <Setter Property="FontSize" Value="{DynamicResource WolvenKitFontSubTitle}" />
                     <Setter Property="Height" Value="{DynamicResource WolvenKitTabHeight}" />
-                    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
                     <Setter Property="Template" Value="{StaticResource WolvenKitInfoTabTemplate}" />
-                    <!--  the Syncfusion base style swaps in its own template per state; our triggers come after its triggers  -->
+                    <!-- the Syncfusion base style swaps in its own template per state; our triggers come after its triggers -->
                     <Style.Triggers>
                         <Trigger Property="TabStripPlacement" Value="Top">
                             <Setter Property="Template" Value="{StaticResource WolvenKitInfoTabTemplate}" />
@@ -295,11 +297,11 @@
                         </Style>
 
                         <Style TargetType="TextBox">
-                            <Setter Property="Margin" Value="{DynamicResource WolvenKitMarginTinyLeft}" />
-                            <!--  file information values: theme field colors  -->
+                            <!-- file information values: theme field colors -->
                             <Setter Property="Background" Value="{DynamicResource BackgroundColor_Control}" />
-                            <Setter Property="Foreground" Value="{DynamicResource ContentForeground}" />
                             <Setter Property="CaretBrush" Value="{DynamicResource ContentForeground}" />
+                            <Setter Property="Foreground" Value="{DynamicResource ContentForeground}" />
+                            <Setter Property="Margin" Value="{DynamicResource WolvenKitMarginTinyLeft}" />
                         </Style>
                     </Grid.Resources>
 

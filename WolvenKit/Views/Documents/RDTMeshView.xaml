@@ -112,7 +112,9 @@
                 <Style TargetType="hx:Viewport3DX">
                     <Setter Property="OITRenderMode" Value="DepthPeeling" />
                     <Style.Triggers>
-                        <DataTrigger Binding="{Binding IsObjectPreview}" Value="False">
+                        <DataTrigger
+                            Binding="{Binding IsObjectPreview}"
+                            Value="False">
                             <Setter Property="OITRenderMode" Value="SinglePassWeighted" />
                         </DataTrigger>
                     </Style.Triggers>
@@ -152,44 +154,117 @@
                 Direction="-1, 0, 0"
                 Color="White" />
 
-            <!-- Icon: like the game's inventory icons - one strong key from the viewer's upper left, little fill and ambient
-                 so the shadows stay dark, a bright rim from behind for the edge highlights on metal -->
-            <hx:AmbientLight3D IsRendering="{Binding UseIconContrastLighting}" Color="#121212" />
-            <hx:DirectionalLight3D IsRendering="{Binding UseIconContrastLighting}" Direction="-0.5, -0.7, 1" Color="#FFFFFF" />
-            <hx:DirectionalLight3D IsRendering="{Binding UseIconContrastLighting}" Direction="1, -0.2, 0.6" Color="#2A2A2A" />
-            <hx:DirectionalLight3D IsRendering="{Binding UseIconContrastLighting}" Direction="0, -0.5, -1" Color="#8C8C8C" />
-            <hx:DirectionalLight3D IsRendering="{Binding UseIconContrastLighting}" Direction="0, -1, 0" Color="#2E2E2E" />
-            <!-- Lighting presets (Camera section). Icon (soft): soft key from the viewer's upper left when looking at the
-                 front (-Z), weaker fill from the right, rim from behind, a little from above and ambient -->
-            <hx:AmbientLight3D IsRendering="{Binding UseIconLighting}" Color="#383838" />
-            <hx:DirectionalLight3D IsRendering="{Binding UseIconLighting}" Direction="-0.5, -0.6, 1" Color="#E0E0E0" />
-            <hx:DirectionalLight3D IsRendering="{Binding UseIconLighting}" Direction="1, -0.2, 0.6" Color="#6A6A6A" />
-            <hx:DirectionalLight3D IsRendering="{Binding UseIconLighting}" Direction="0, -0.5, -1" Color="#8A8A8A" />
-            <hx:DirectionalLight3D IsRendering="{Binding UseIconLighting}" Direction="0, -1, 0" Color="#505050" />
+            <!--
+                Icon: like the game's inventory icons - one strong key from the viewer's upper left, little fill and ambient
+                so the shadows stay dark, a bright rim from behind for the edge highlights on metal
+            -->
+            <hx:AmbientLight3D
+                IsRendering="{Binding UseIconContrastLighting}"
+                Color="#121212" />
+            <hx:DirectionalLight3D
+                IsRendering="{Binding UseIconContrastLighting}"
+                Direction="-0.5, -0.7, 1"
+                Color="#FFFFFF" />
+            <hx:DirectionalLight3D
+                IsRendering="{Binding UseIconContrastLighting}"
+                Direction="1, -0.2, 0.6"
+                Color="#2A2A2A" />
+            <hx:DirectionalLight3D
+                IsRendering="{Binding UseIconContrastLighting}"
+                Direction="0, -0.5, -1"
+                Color="#8C8C8C" />
+            <hx:DirectionalLight3D
+                IsRendering="{Binding UseIconContrastLighting}"
+                Direction="0, -1, 0"
+                Color="#2E2E2E" />
+            <!--
+                Lighting presets (Camera section). Icon (soft): soft key from the viewer's upper left when looking at the
+                front (-Z), weaker fill from the right, rim from behind, a little from above and ambient
+            -->
+            <hx:AmbientLight3D
+                IsRendering="{Binding UseIconLighting}"
+                Color="#383838" />
+            <hx:DirectionalLight3D
+                IsRendering="{Binding UseIconLighting}"
+                Direction="-0.5, -0.6, 1"
+                Color="#E0E0E0" />
+            <hx:DirectionalLight3D
+                IsRendering="{Binding UseIconLighting}"
+                Direction="1, -0.2, 0.6"
+                Color="#6A6A6A" />
+            <hx:DirectionalLight3D
+                IsRendering="{Binding UseIconLighting}"
+                Direction="0, -0.5, -1"
+                Color="#8A8A8A" />
+            <hx:DirectionalLight3D
+                IsRendering="{Binding UseIconLighting}"
+                Direction="0, -1, 0"
+                Color="#505050" />
             <!-- Icon (follow camera): the Icon set, directions set from the camera in code-behind -->
-            <hx:AmbientLight3D IsRendering="{Binding UseFollowLighting}" Color="#121212" />
-            <hx:DirectionalLight3D Tag="FollowKey" IsRendering="{Binding UseFollowLighting}" Direction="-0.5, -0.7, 1" Color="#FFFFFF" />
-            <hx:DirectionalLight3D Tag="FollowFill" IsRendering="{Binding UseFollowLighting}" Direction="1, -0.2, 0.6" Color="#2A2A2A" />
-            <hx:DirectionalLight3D Tag="FollowRim" IsRendering="{Binding UseFollowLighting}" Direction="0, -0.5, -1" Color="#8C8C8C" />
-            <hx:DirectionalLight3D Tag="FollowTop" IsRendering="{Binding UseFollowLighting}" Direction="0, -1, 0" Color="#2E2E2E" />
+            <hx:AmbientLight3D
+                IsRendering="{Binding UseFollowLighting}"
+                Color="#121212" />
+            <hx:DirectionalLight3D
+                Tag="FollowKey"
+                IsRendering="{Binding UseFollowLighting}"
+                Direction="-0.5, -0.7, 1"
+                Color="#FFFFFF" />
+            <hx:DirectionalLight3D
+                Tag="FollowFill"
+                IsRendering="{Binding UseFollowLighting}"
+                Direction="1, -0.2, 0.6"
+                Color="#2A2A2A" />
+            <hx:DirectionalLight3D
+                Tag="FollowRim"
+                IsRendering="{Binding UseFollowLighting}"
+                Direction="0, -0.5, -1"
+                Color="#8C8C8C" />
+            <hx:DirectionalLight3D
+                Tag="FollowTop"
+                IsRendering="{Binding UseFollowLighting}"
+                Direction="0, -1, 0"
+                Color="#2E2E2E" />
             <!-- Flat: ambient only -->
-            <!--  Inventory: placed relative to the camera (RDTMeshView.xaml.cs) - a bright key from above, a weak fill from the camera, rim from behind  -->
-            <hx:AmbientLight3D IsRendering="{Binding UseInventoryLighting}" Color="#101010" />
-            <!--  key from above, and a second one from above the camera that puts the sheen on the faces turned to the viewer  -->
-            <hx:DirectionalLight3D Tag="InventoryKey" IsRendering="{Binding UseInventoryLighting}" Direction="0, -1, 0" Color="#FFFFFF" />
-            <hx:DirectionalLight3D Tag="InventorySheen" IsRendering="{Binding UseInventoryLighting}" Direction="0, -1, 0" Color="#606060" />
-            <hx:DirectionalLight3D Tag="InventoryFill" IsRendering="{Binding UseInventoryLighting}" Direction="0, 0, 1" Color="#262626" />
-            <hx:DirectionalLight3D Tag="InventoryRim" IsRendering="{Binding UseInventoryLighting}" Direction="0, -0.5, -1" Color="#808080" />
+            <!-- Inventory: placed relative to the camera (RDTMeshView.xaml.cs) - a bright key from above, a weak fill from the camera, rim from behind -->
+            <hx:AmbientLight3D
+                IsRendering="{Binding UseInventoryLighting}"
+                Color="#101010" />
+            <!-- key from above, and a second one from above the camera that puts the sheen on the faces turned to the viewer -->
+            <hx:DirectionalLight3D
+                Tag="InventoryKey"
+                IsRendering="{Binding UseInventoryLighting}"
+                Direction="0, -1, 0"
+                Color="#FFFFFF" />
+            <hx:DirectionalLight3D
+                Tag="InventorySheen"
+                IsRendering="{Binding UseInventoryLighting}"
+                Direction="0, -1, 0"
+                Color="#606060" />
+            <hx:DirectionalLight3D
+                Tag="InventoryFill"
+                IsRendering="{Binding UseInventoryLighting}"
+                Direction="0, 0, 1"
+                Color="#262626" />
+            <hx:DirectionalLight3D
+                Tag="InventoryRim"
+                IsRendering="{Binding UseInventoryLighting}"
+                Direction="0, -0.5, -1"
+                Color="#808080" />
 
-            <hx:AmbientLight3D IsRendering="{Binding UseFlatLighting}" Color="#707070" />
+            <hx:AmbientLight3D
+                IsRendering="{Binding UseFlatLighting}"
+                Color="#707070" />
 
             <!-- hx:ShadowMap3D / -->
-            <!--  "Studio reflections": a studio generated in code for metal and glossy surfaces to reflect, not drawn as background  -->
+            <!-- "Studio reflections": a studio generated in code for metal and glossy surfaces to reflect, not drawn as background -->
             <hx:EnvironmentMap3D
                 IsRendering="{Binding UseStudioEnvironment}"
                 SkipRendering="True"
                 Texture="{Binding StudioEnvironmentMap}" />
-            <hx:DynamicReflectionMap3D x:Name="hxReflection" EnableReflector="{Binding UseDynamicReflection}" IsDynamicScene="True">
+            <hx:DynamicReflectionMap3D
+                x:Name="hxReflection"
+                EnableReflector="{Binding UseDynamicReflection}"
+                IsDynamicScene="True">
                 <hx:ItemsModel3D x:Name="hxContentVisual" />
             </hx:DynamicReflectionMap3D>
 
@@ -210,9 +285,11 @@
             </others:WolvenKitViewport3DX.ContextMenu>
         </others:WolvenKitViewport3DX>
 
-        <!-- View switches on the viewport (mesh / entity previews): shading Material / Clay, and
-             wireframe Off / Over shaded / Wireframe only, one click each; "Over shaded" also gets
-             an opacity slider -->
+        <!--
+            View switches on the viewport (mesh / entity previews): shading Material / Clay, and
+            wireframe Off / Over shaded / Wireframe only, one click each; "Over shaded" also gets
+            an opacity slider
+        -->
         <Border
             Grid.Row="0"
             Grid.Column="0"
@@ -222,13 +299,14 @@
             Background="#99121212"
             BorderBrush="#40FFFFFF"
             BorderThickness="1"
-            Visibility="{Binding IsObjectPreview, Converter={StaticResource VisibilityConverter}}">
+            Visibility="{Binding IsObjectPreview,
+                                 Converter={StaticResource VisibilityConverter}}">
             <StackPanel Orientation="Horizontal">
                 <Button
                     Padding="6,2"
                     Background="Transparent"
-                    BorderThickness="0,0,1,0"
                     BorderBrush="#40FFFFFF"
+                    BorderThickness="0,0,1,0"
                     Foreground="#DDFFFFFF"
                     FontSize="11"
                     Cursor="Hand"
@@ -259,26 +337,33 @@
                     Width="90"
                     Margin="4,0,6,0"
                     VerticalAlignment="Center"
+                    Visibility="{Binding IsWireframeOverlay,
+                                         Converter={StaticResource VisibilityConverter}}"
                     Minimum="0.05"
                     Maximum="1"
                     SmallChange="0.05"
                     LargeChange="0.2"
                     Focusable="False"
-                    Value="{Binding WireframeOpacity, Mode=TwoWay}"
-                    Visibility="{Binding IsWireframeOverlay, Converter={StaticResource VisibilityConverter}}"
-                    ToolTip="Opacity of the wireframe edges" />
+                    ToolTip="Opacity of the wireframe edges"
+                    Value="{Binding WireframeOpacity,
+                                    Mode=TwoWay}" />
                 <ComboBox
                     Width="92"
                     Margin="0,2,4,2"
                     VerticalAlignment="Center"
+                    Visibility="{Binding IsWireframeOverlay,
+                                         Converter={StaticResource VisibilityConverter}}"
                     Focusable="False"
-                    ItemsSource="{Binding WireframeColors, Mode=OneWay}"
-                    SelectedItem="{Binding WireframeColor, Mode=TwoWay}"
-                    Visibility="{Binding IsWireframeOverlay, Converter={StaticResource VisibilityConverter}}"
+                    ItemsSource="{Binding WireframeColors,
+                                          Mode=OneWay}"
+                    SelectedItem="{Binding WireframeColor,
+                                           Mode=TwoWay}"
                     ToolTip="Color of the wireframe edges (Auto: light over the materials, dark over clay)">
                     <ComboBox.ItemTemplate>
                         <DataTemplate>
-                            <StackPanel Orientation="Horizontal" ToolTip="{Binding Name}">
+                            <StackPanel
+                                Orientation="Horizontal"
+                                ToolTip="{Binding Name}">
                                 <Border
                                     Width="14"
                                     Height="14"
@@ -286,7 +371,9 @@
                                     Background="{Binding Swatch}"
                                     BorderBrush="#80FFFFFF"
                                     BorderThickness="1" />
-                                <TextBlock VerticalAlignment="Center" Text="{Binding Name}" />
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    Text="{Binding Name}" />
                             </StackPanel>
                         </DataTemplate>
                     </ComboBox.ItemTemplate>
@@ -294,13 +381,16 @@
             </StackPanel>
         </Border>
 
-        <!-- Cover while saving images: hides the resizing and appearance switching; the capture
-             reads the render buffer, so the cover is not in the images -->
+        <!--
+            Cover while saving images: hides the resizing and appearance switching; the capture
+            reads the render buffer, so the cover is not in the images
+        -->
         <Border
             Grid.Row="0"
             Grid.Column="0"
             Background="{DynamicResource ContentBackground}"
-            Visibility="{Binding IsSavingImage, Converter={StaticResource VisibilityConverter}}">
+            Visibility="{Binding IsSavingImage,
+                                 Converter={StaticResource VisibilityConverter}}">
             <StackPanel
                 MinWidth="260"
                 HorizontalAlignment="Center"
@@ -323,7 +413,8 @@
                     Margin="0,10,0,0"
                     Padding="12,2"
                     HorizontalAlignment="Center"
-                    Visibility="{Binding IsSavingImageBatch, Converter={StaticResource VisibilityConverter}}"
+                    Visibility="{Binding IsSavingImageBatch,
+                                         Converter={StaticResource VisibilityConverter}}"
                     Click="CancelSavingImages_OnClick"
                     Content="Cancel" />
             </StackPanel>
@@ -339,26 +430,31 @@
             VerticalAlignment="Bottom"
             Background="#C0121212"
             CornerRadius="4"
-            IsHitTestVisible="False"
-            Visibility="{Binding IsMaterialsProgressVisible, Converter={StaticResource VisibilityConverter}}">
+            Visibility="{Binding IsMaterialsProgressVisible,
+                                 Converter={StaticResource VisibilityConverter}}"
+            IsHitTestVisible="False">
             <TextBlock
                 Foreground="White"
                 FontSize="13"
                 Text="{Binding MaterialsProgressText}">
                 <!-- Slow pulse while the notice is up, so it reads as work in progress -->
                 <TextBlock.Style>
-                    <Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="TextBlock">
+                    <Style
+                        BasedOn="{StaticResource {x:Type TextBlock}}"
+                        TargetType="TextBlock">
                         <Style.Triggers>
-                            <DataTrigger Binding="{Binding IsMaterialsProgressVisible}" Value="True">
+                            <DataTrigger
+                                Binding="{Binding IsMaterialsProgressVisible}"
+                                Value="True">
                                 <DataTrigger.EnterActions>
                                     <BeginStoryboard x:Name="ProgressNoticePulse">
                                         <Storyboard RepeatBehavior="Forever">
                                             <DoubleAnimation
+                                                AutoReverse="True"
                                                 Storyboard.TargetProperty="Opacity"
                                                 From="1"
                                                 To="0.45"
-                                                Duration="0:0:0.9"
-                                                AutoReverse="True">
+                                                Duration="0:0:0.9">
                                                 <DoubleAnimation.EasingFunction>
                                                     <SineEase EasingMode="EaseInOut" />
                                                 </DoubleAnimation.EasingFunction>
@@ -391,8 +487,9 @@
             VerticalAlignment="Center"
             Background="#C0121212"
             CornerRadius="4"
-            IsHitTestVisible="False"
-            Visibility="{Binding IsSectorLoading, Converter={StaticResource VisibilityConverter}}">
+            Visibility="{Binding IsSectorLoading,
+                                 Converter={StaticResource VisibilityConverter}}"
+            IsHitTestVisible="False">
             <TextBlock
                 Foreground="White"
                 FontSize="14"
@@ -413,875 +510,1018 @@
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <!-- The settings scroll once they need more than 60 % of the height (set in code
-                 behind), so the node tree below always keeps room -->
+            <!--
+                The settings scroll once they need more than 60 % of the height (set in code
+                behind), so the node tree below always keeps room
+            -->
             <ScrollViewer
                 x:Name="SidePanelScroll"
                 Grid.Row="0"
                 Grid.Column="0"
                 HorizontalScrollBarVisibility="Disabled"
                 VerticalScrollBarVisibility="Auto">
-            <StackPanel
-                Width="Auto"
-                IsEnabled="{Binding IsLoaded}"
-                Grid.IsSharedSizeScope="True"
-                Orientation="Vertical">
-                <!-- Appearance (not in sectors: one appearance there, variants have their own picker) -->
-                <Grid Visibility="{Binding IsObjectPreview, Converter={StaticResource VisibilityConverter}}">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition SharedSizeGroup="ColumnHeader" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
+                <StackPanel
+                    Width="Auto"
+                    IsEnabled="{Binding IsLoaded}"
+                    Grid.IsSharedSizeScope="True"
+                    Orientation="Vertical">
+                    <!-- Appearance (not in sectors: one appearance there, variants have their own picker) -->
+                    <Grid Visibility="{Binding IsObjectPreview, Converter={StaticResource VisibilityConverter}}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition SharedSizeGroup="ColumnHeader" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
 
-                    <Border
-                        Grid.Row="0"
-                        Grid.Column="0"
-                        BorderBrush="{DynamicResource BorderAlt}"
-                        BorderThickness="0,0,1,1" />
-
-                    <TextBlock
-                        Grid.Row="0"
-                        Grid.Column="0"
-                        Margin="{DynamicResource WolvenKitMarginTinyHorizontal}"
-                        Padding="{DynamicResource WolvenKitMarginTinyVertical}"
-                        VerticalAlignment="Center"
-                        Text="Appearance: " />
-
-                    <Border
-                        Grid.Row="0"
-                        Grid.Column="1"
-                        BorderBrush="{DynamicResource BorderAlt}"
-                        BorderThickness="0,0,0,1" />
-
-                    <ComboBox
-                        Grid.Row="0"
-                        Grid.Column="1"
-                        Padding="{DynamicResource WolvenKitMarginTinyHorizontal}"
-                        DisplayMemberPath="Name"
-                        ItemsSource="{Binding Appearances,
-                                              Mode=OneWay}"
-                        SelectedItem="{Binding SelectedAppearance,
-                                               Mode=TwoWay,
-                                               UpdateSourceTrigger=PropertyChanged}" />
-
-                    <Border
-                        Grid.Row="0"
-                        Grid.Column="2"
-                        BorderBrush="{DynamicResource BorderAlt}"
-                        BorderThickness="0,0,0,1" />
-
-                    <Button
-                        Grid.Row="0"
-                        Grid.Column="2"
-                        Margin="{DynamicResource WolvenKitMarginTinyHorizontal}"
-                        Padding="{DynamicResource WolvenKitMarginTiny}"
-                        IsEnabled="{Binding IsAppearanceSelected}"
-                        Command="{Binding CopyAppearanceNameCommand}"
-                        ToolTip="Copy appearance name">
-                        <templates:IconBox
-                            IconPack="Material"
-                            Kind="ContentCopy"
-                            Margin="0"
-                            Size="{DynamicResource WolvenKitIconMicro}"
-                            Foreground="{DynamicResource ContentForeground}" />
-                    </Button>
-                </Grid>
-
-                <!-- Level of Detail -->
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition SharedSizeGroup="ColumnHeader" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-
-                    <Border
-                        Grid.Row="0"
-                        Grid.Column="0"
-                        BorderBrush="{DynamicResource BorderAlt}"
-                        BorderThickness="0,0,1,1" />
-
-                    <TextBlock
-                        Grid.Row="0"
-                        Grid.Column="0"
-                        Margin="{DynamicResource WolvenKitMarginTinyHorizontal}"
-                        Padding="{DynamicResource WolvenKitMarginTinyVertical}"
-                        VerticalAlignment="Center"
-                        Text="Level of Detail: " />
-
-                    <Border
-                        Grid.Row="0"
-                        Grid.Column="1"
-                        BorderBrush="{DynamicResource BorderAlt}"
-                        BorderThickness="0,0,0,1" />
-
-                    <ComboBox
-                        Grid.Row="0"
-                        Grid.Column="1"
-                        Padding="{DynamicResource WolvenKitMarginSmallHorizontal}"
-                        ItemsSource="{Binding LodLevels,
-                                              Mode=OneWay}"
-                        SelectedItem="{Binding SelectedLod,
-                                               Mode=TwoWay,
-                                               UpdateSourceTrigger=PropertyChanged}" />
-                </Grid>
-
-                <!-- Selection -->
-                <Grid Visibility="{Binding PanelVisibility.ShowSelectionPanel, Converter={StaticResource VisibilityConverter}}">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition SharedSizeGroup="ColumnHeader" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-
-                    <Border
-                        Grid.Row="0"
-                        Grid.Column="0"
-                        BorderBrush="{DynamicResource BorderAlt}"
-                        BorderThickness="0,0,1,1" />
-
-                    <TextBlock
-                        Grid.Row="0"
-                        Grid.Column="0"
-                        Margin="{DynamicResource WolvenKitMarginTinyHorizontal}"
-                        Padding="{DynamicResource WolvenKitMarginTinyVertical}"
-                        VerticalAlignment="Center"
-                        Text="Selection: " />
-
-                    <Border
-                        Grid.Row="0"
-                        Grid.Column="1"
-                        BorderBrush="{DynamicResource BorderAlt}"
-                        BorderThickness="0,0,0,1" />
-
-                    <StackPanel
-                        Grid.Row="0"
-                        Grid.Column="1"
-                        Margin="{DynamicResource WolvenKitMarginTinyLeft}"
-                        VerticalAlignment="Center"
-                        Visibility="{Binding CurrentSelection.IsValid,
-                                             Converter={StaticResource VisibilityConverter}}"
-                        Orientation="Horizontal">
-                        <templates:IconBox
-                            IconPack="Codicons"
-                            Kind="SymbolClass"
-                            Margin="0"
-                            Size="{DynamicResource WolvenKitIconMicro}"
-                            Foreground="{DynamicResource ContentForeground}" />
+                        <Border
+                            Grid.Row="0"
+                            Grid.Column="0"
+                            BorderBrush="{DynamicResource BorderAlt}"
+                            BorderThickness="0,0,1,1" />
 
                         <TextBlock
+                            Grid.Row="0"
+                            Grid.Column="0"
+                            Margin="{DynamicResource WolvenKitMarginTinyHorizontal}"
+                            Padding="{DynamicResource WolvenKitMarginTinyVertical}"
+                            VerticalAlignment="Center"
+                            Text="Appearance: " />
+
+                        <Border
+                            Grid.Row="0"
+                            Grid.Column="1"
+                            BorderBrush="{DynamicResource BorderAlt}"
+                            BorderThickness="0,0,0,1" />
+
+                        <ComboBox
+                            Grid.Row="0"
+                            Grid.Column="1"
+                            Padding="{DynamicResource WolvenKitMarginTinyHorizontal}"
+                            DisplayMemberPath="Name"
+                            ItemsSource="{Binding Appearances,
+                                                  Mode=OneWay}"
+                            SelectedItem="{Binding SelectedAppearance,
+                                                   Mode=TwoWay,
+                                                   UpdateSourceTrigger=PropertyChanged}" />
+
+                        <Border
+                            Grid.Row="0"
+                            Grid.Column="2"
+                            BorderBrush="{DynamicResource BorderAlt}"
+                            BorderThickness="0,0,0,1" />
+
+                        <Button
+                            Grid.Row="0"
+                            Grid.Column="2"
+                            Margin="{DynamicResource WolvenKitMarginTinyHorizontal}"
+                            Padding="{DynamicResource WolvenKitMarginTiny}"
+                            IsEnabled="{Binding IsAppearanceSelected}"
+                            Command="{Binding CopyAppearanceNameCommand}"
+                            ToolTip="Copy appearance name">
+                            <templates:IconBox
+                                IconPack="Material"
+                                Kind="ContentCopy"
+                                Margin="0"
+                                Size="{DynamicResource WolvenKitIconMicro}"
+                                Foreground="{DynamicResource ContentForeground}" />
+                        </Button>
+                    </Grid>
+
+                    <!-- Level of Detail -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition SharedSizeGroup="ColumnHeader" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <Border
+                            Grid.Row="0"
+                            Grid.Column="0"
+                            BorderBrush="{DynamicResource BorderAlt}"
+                            BorderThickness="0,0,1,1" />
+
+                        <TextBlock
+                            Grid.Row="0"
+                            Grid.Column="0"
+                            Margin="{DynamicResource WolvenKitMarginTinyHorizontal}"
+                            Padding="{DynamicResource WolvenKitMarginTinyVertical}"
+                            VerticalAlignment="Center"
+                            Text="Level of Detail: " />
+
+                        <Border
+                            Grid.Row="0"
+                            Grid.Column="1"
+                            BorderBrush="{DynamicResource BorderAlt}"
+                            BorderThickness="0,0,0,1" />
+
+                        <ComboBox
+                            Grid.Row="0"
+                            Grid.Column="1"
+                            Padding="{DynamicResource WolvenKitMarginSmallHorizontal}"
+                            ItemsSource="{Binding LodLevels,
+                                                  Mode=OneWay}"
+                            SelectedItem="{Binding SelectedLod,
+                                                   Mode=TwoWay,
+                                                   UpdateSourceTrigger=PropertyChanged}" />
+                    </Grid>
+
+                    <!-- Selection -->
+                    <Grid Visibility="{Binding PanelVisibility.ShowSelectionPanel, Converter={StaticResource VisibilityConverter}}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition SharedSizeGroup="ColumnHeader" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <Border
+                            Grid.Row="0"
+                            Grid.Column="0"
+                            BorderBrush="{DynamicResource BorderAlt}"
+                            BorderThickness="0,0,1,1" />
+
+                        <TextBlock
+                            Grid.Row="0"
+                            Grid.Column="0"
+                            Margin="{DynamicResource WolvenKitMarginTinyHorizontal}"
+                            Padding="{DynamicResource WolvenKitMarginTinyVertical}"
+                            VerticalAlignment="Center"
+                            Text="Selection: " />
+
+                        <Border
+                            Grid.Row="0"
+                            Grid.Column="1"
+                            BorderBrush="{DynamicResource BorderAlt}"
+                            BorderThickness="0,0,0,1" />
+
+                        <StackPanel
+                            Grid.Row="0"
+                            Grid.Column="1"
                             Margin="{DynamicResource WolvenKitMarginTinyLeft}"
                             VerticalAlignment="Center"
-                            Foreground="{DynamicResource WolvenKitTan}"
-                            Text="worldNodeData" />
-
-                        <TextBlock
-                            Margin="{DynamicResource WolvenKitMarginTinyLeft}"
-                            Text="{Binding CurrentSelection.WorldNodeIndex,
-                                           Mode=OneWay,
-                                           UpdateSourceTrigger=PropertyChanged}" />
-
-                        <TextBlock
-                            Margin="{DynamicResource WolvenKitMarginTinyLeft}"
-                            Text="{Binding CurrentSelection.Name,
-                                           Mode=OneWay,
-                                           UpdateSourceTrigger=PropertyChanged}" />
-                    </StackPanel>
-                </Grid>
-
-                <!-- Sector / block previews: coordinate search, collisions, adding sectors -->
-                <Expander
-                    Margin="{DynamicResource WolvenKitMarginTiny}"
-                    Header="Sector"
-                    Visibility="{Binding PanelVisibility.ShowSearchPanel, Converter={StaticResource VisibilityConverter}}"
-                    IsExpanded="{Binding IsSectorSectionExpanded}">
-                    <StackPanel Orientation="Vertical">
-                        <!-- Variants: which node ranges show, like the appearance of a mesh or an entity -->
-                        <Grid Visibility="{Binding HasSectorVariants, Converter={StaticResource VisibilityConverter}}">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition />
-                            </Grid.ColumnDefinitions>
+                            Visibility="{Binding CurrentSelection.IsValid,
+                                                 Converter={StaticResource VisibilityConverter}}"
+                            Orientation="Horizontal">
+                            <templates:IconBox
+                                IconPack="Codicons"
+                                Kind="SymbolClass"
+                                Margin="0"
+                                Size="{DynamicResource WolvenKitIconMicro}"
+                                Foreground="{DynamicResource ContentForeground}" />
 
                             <TextBlock
-                                Grid.Column="0"
-                                Margin="{DynamicResource WolvenKitMarginTiny}"
+                                Margin="{DynamicResource WolvenKitMarginTinyLeft}"
                                 VerticalAlignment="Center"
-                                Text="Variant:" />
-                            <ComboBox
-                                Grid.Column="1"
+                                Foreground="{DynamicResource WolvenKitTan}"
+                                Text="worldNodeData" />
+
+                            <TextBlock
+                                Margin="{DynamicResource WolvenKitMarginTinyLeft}"
+                                Text="{Binding CurrentSelection.WorldNodeIndex,
+                                               Mode=OneWay,
+                                               UpdateSourceTrigger=PropertyChanged}" />
+
+                            <TextBlock
+                                Margin="{DynamicResource WolvenKitMarginTinyLeft}"
+                                Text="{Binding CurrentSelection.Name,
+                                               Mode=OneWay,
+                                               UpdateSourceTrigger=PropertyChanged}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Sector / block previews: coordinate search, collisions, adding sectors -->
+                    <Expander
+                        Margin="{DynamicResource WolvenKitMarginTiny}"
+                        Visibility="{Binding PanelVisibility.ShowSearchPanel,
+                                             Converter={StaticResource VisibilityConverter}}"
+                        Header="Sector"
+                        IsExpanded="{Binding IsSectorSectionExpanded}">
+                        <StackPanel Orientation="Vertical">
+                            <!-- Variants: which node ranges show, like the appearance of a mesh or an entity -->
+                            <Grid Visibility="{Binding HasSectorVariants, Converter={StaticResource VisibilityConverter}}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition />
+                                </Grid.ColumnDefinitions>
+
+                                <TextBlock
+                                    Grid.Column="0"
+                                    Margin="{DynamicResource WolvenKitMarginTiny}"
+                                    VerticalAlignment="Center"
+                                    Text="Variant:" />
+                                <ComboBox
+                                    Grid.Column="1"
+                                    Margin="{DynamicResource WolvenKitMarginTiny}"
+                                    Padding="{DynamicResource WolvenKitMarginTinyHorizontal}"
+                                    DisplayMemberPath="Name"
+                                    ItemsSource="{Binding SectorVariants,
+                                                          Mode=OneWay}"
+                                    SelectedItem="{Binding SelectedSectorVariant,
+                                                           Mode=TwoWay,
+                                                           UpdateSourceTrigger=PropertyChanged}"
+                                    ToolTip="Sector variants are node sets a quest switches on and off (intact / destroyed, decorations...). Nodes that are always loaded always show." />
+                            </Grid>
+
+                            <!-- What shows: one box per kind, two columns ("Color areas by type" only with the areas) -->
+                            <UniformGrid Columns="2">
+                                <!-- Proxy meshes: low detail stand-ins for content of other sectors -->
+                                <CheckBox
+                                    Margin="{DynamicResource WolvenKitMarginTiny}"
+                                    IsChecked="{Binding ShowSectorProxies}"
+                                    Content="Show proxy meshes"
+                                    ToolTip="Proxy meshes are low detail stand-ins the game shows from far away instead of the real content. Off: hidden, so they don't cover the real meshes." />
+
+                                <!-- Foliage: grass, bushes, trees; can be thousands of instances -->
+                                <CheckBox
+                                    Margin="{DynamicResource WolvenKitMarginTiny}"
+                                    IsChecked="{Binding ShowSectorFoliage}"
+                                    Content="Show foliage"
+                                    ToolTip="Grass, bushes and trees (foliage nodes). Turn off to see the ground and the meshes under them, or when a sector with a lot of foliage is slow to move around." />
+
+                                <!-- Area volumes (triggers, light channels, GI spaces...): quick switch for all of them -->
+                                <CheckBox
+                                    Margin="{DynamicResource WolvenKitMarginTiny}"
+                                    IsChecked="{Binding ShowSectorAreas}"
+                                    Content="Show areas"
+                                    ToolTip="Area volumes: triggers, interiors, ambient (sound), light channel and GI areas, world boundaries... Off: all hidden; single areas can still be switched in the tree." />
+
+                                <!-- Area volumes colored by kind (trigger, light channel, GI space...) or all plain; shown with the areas -->
+                                <CheckBox
+                                    Margin="{DynamicResource WolvenKitMarginTiny}"
+                                    Visibility="{Binding ShowSectorAreas,
+                                                         Converter={StaticResource VisibilityConverter}}"
+                                    IsChecked="{Binding ColorSectorAreas}"
+                                    Content="Color areas by type"
+                                    ToolTip="On: triggers orange, kill triggers red, world boundaries crimson, light channels purple, GI spaces teal, ambient (sound) areas blue, interiors light blue; other areas in the color the node carries. Off: all areas faint white. The Material column of an area's volume row names its kind." />
+
+                                <!-- Collision nodes -->
+                                <CheckBox
+                                    Margin="{DynamicResource WolvenKitMarginTiny}"
+                                    Visibility="{Binding PanelVisibility.ShowToggleCollision,
+                                                         Converter={StaticResource VisibilityConverter}}"
+                                    IsChecked="{Binding ShowCollision}"
+                                    Content="Show collision"
+                                    ToolTip="Collision nodes (the shapes the game uses for physics). Off: hidden." />
+                            </UniformGrid>
+
+                            <Border
                                 Margin="{DynamicResource WolvenKitMarginTiny}"
-                                Padding="{DynamicResource WolvenKitMarginTinyHorizontal}"
-                                DisplayMemberPath="Name"
-                                ItemsSource="{Binding SectorVariants,
-                                                      Mode=OneWay}"
-                                SelectedItem="{Binding SelectedSectorVariant,
-                                                       Mode=TwoWay,
-                                                       UpdateSourceTrigger=PropertyChanged}"
-                                ToolTip="Sector variants are node sets a quest switches on and off (intact / destroyed, decorations...). Nodes that are always loaded always show." />
-                        </Grid>
+                                BorderBrush="{DynamicResource BorderAlt}"
+                                BorderThickness="0,0,0,1" />
 
-                        <!-- What shows: one box per kind, two columns ("Color areas by type" only with the areas) -->
-                        <UniformGrid Columns="2">
-                            <!-- Proxy meshes: low detail stand-ins for content of other sectors -->
-                            <CheckBox
+                            <!-- Search Coordinate -->
+                            <StackPanel Orientation="Vertical">
+                                <TextBlock
+                                    Margin="{DynamicResource WolvenKitMarginTiny}"
+                                    VerticalAlignment="Center"
+                                    Text="Search Coordinate:" />
+
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition />
+                                        <RowDefinition Height="{DynamicResource WolvenKitColumnTiny}" />
+                                        <RowDefinition />
+                                        <RowDefinition Height="{DynamicResource WolvenKitColumnTiny}" />
+                                        <RowDefinition />
+                                    </Grid.RowDefinitions>
+
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" SharedSizeGroup="TextBlock" />
+                                        <ColumnDefinition />
+                                    </Grid.ColumnDefinitions>
+
+                                    <TextBlock
+                                        Grid.Row="0"
+                                        Grid.Column="0"
+                                        Margin="{DynamicResource WolvenKitMarginTinyHorizontal}"
+                                        VerticalAlignment="Center"
+                                        Text="X: " />
+                                    <editors:RedFloatEditor
+                                        Grid.Row="0"
+                                        Grid.Column="1"
+                                        Margin="{DynamicResource WolvenKitMarginTinyRight}"
+                                        RedNumber="{Binding SearchPoint.X,
+                                                            Mode=TwoWay,
+                                                            UpdateSourceTrigger=PropertyChanged}" />
+
+                                    <TextBlock
+                                        Grid.Row="2"
+                                        Grid.Column="0"
+                                        Margin="{DynamicResource WolvenKitMarginTinyHorizontal}"
+                                        VerticalAlignment="Center"
+                                        Text="Y: " />
+                                    <editors:RedFloatEditor
+                                        Grid.Row="2"
+                                        Grid.Column="1"
+                                        Margin="{DynamicResource WolvenKitMarginTinyRight}"
+                                        RedNumber="{Binding SearchPoint.Y,
+                                                            Mode=TwoWay,
+                                                            UpdateSourceTrigger=PropertyChanged}" />
+
+                                    <TextBlock
+                                        Grid.Row="4"
+                                        Grid.Column="0"
+                                        Margin="{DynamicResource WolvenKitMarginTinyHorizontal}"
+                                        VerticalAlignment="Center"
+                                        Text="Z: " />
+
+                                    <editors:RedFloatEditor
+                                        Grid.Row="4"
+                                        Grid.Column="1"
+                                        Margin="{DynamicResource WolvenKitMarginTinyRight}"
+                                        RedNumber="{Binding SearchPoint.Z,
+                                                            Mode=TwoWay,
+                                                            UpdateSourceTrigger=PropertyChanged}" />
+                                </Grid>
+
+                                <Grid Margin="{DynamicResource WolvenKitMarginTinyTop}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition />
+                                        <ColumnDefinition />
+                                    </Grid.ColumnDefinitions>
+
+                                    <Border
+                                        Grid.Row="0"
+                                        Grid.Column="0"
+                                        Grid.ColumnSpan="2"
+                                        BorderBrush="{DynamicResource BorderAlt}"
+                                        BorderThickness="0,0,0,1" />
+
+                                    <Button
+                                        Grid.Row="0"
+                                        Grid.Column="0"
+                                        Margin="{DynamicResource WolvenKitMarginTiny}"
+                                        Padding="{DynamicResource WolvenKitMarginTiny}"
+                                        HorizontalAlignment="Stretch"
+                                        Command="{Binding SearchForPointCommand}"
+                                        Content="Search for Coordinate" />
+
+                                    <Button
+                                        Grid.Row="0"
+                                        Grid.Column="1"
+                                        Margin="{DynamicResource WolvenKitMarginTiny}"
+                                        Padding="{DynamicResource WolvenKitMarginTiny}"
+                                        HorizontalAlignment="Stretch"
+                                        Command="{Binding ClearSearchCommand}"
+                                        Content="Clear Search" />
+                                </Grid>
+                            </StackPanel>
+
+                            <!-- Lighting of sector and block previews, the presets of the Camera section -->
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    Grid.Column="0"
+                                    Margin="{DynamicResource WolvenKitMarginTiny}"
+                                    VerticalAlignment="Center"
+                                    Text="Lighting:" />
+                                <ComboBox
+                                    Grid.Column="1"
+                                    Margin="{DynamicResource WolvenKitMarginTiny}"
+                                    ItemsSource="{Binding PreviewLightingPresets}"
+                                    SelectedItem="{Binding PreviewLighting}"
+                                    SelectionChanged="Lighting_OnSelectionChanged"
+                                    ToolTip="Default: the usual work lights. Icon: a strong key light from the front upper left with dark shadows. Icon (soft): softer, with more fill. Icon (follow camera): the Icon set turning with the camera. Inventory: a bright light from above the item with a weak fill and a rim, turning with the camera, like the game's inventory icons. Flat: ambient only, no highlights. Kept separately from the lighting of mesh and entity previews." />
+                            </Grid>
+
+                            <!-- Adding the sectors to the project (block previews) -->
+                            <Border
                                 Margin="{DynamicResource WolvenKitMarginTiny}"
-                                IsChecked="{Binding ShowSectorProxies}"
-                                Content="Show proxy meshes"
-                                ToolTip="Proxy meshes are low detail stand-ins the game shows from far away instead of the real content. Off: hidden, so they don't cover the real meshes." />
-
-                            <!-- Foliage: grass, bushes, trees; can be thousands of instances -->
-                            <CheckBox
+                                BorderBrush="{DynamicResource BorderAlt}"
+                                BorderThickness="0,0,0,1"
+                                Visibility="{Binding PanelVisibility.ShowAddSectors,
+                                                     Converter={StaticResource VisibilityConverter}}" />
+                            <Button
                                 Margin="{DynamicResource WolvenKitMarginTiny}"
-                                IsChecked="{Binding ShowSectorFoliage}"
-                                Content="Show foliage"
-                                ToolTip="Grass, bushes and trees (foliage nodes). Turn off to see the ground and the meshes under them, or when a sector with a lot of foliage is slow to move around." />
+                                Padding="{DynamicResource WolvenKitMarginTiny}"
+                                HorizontalAlignment="Stretch"
+                                Visibility="{Binding PanelVisibility.ShowAddSectors,
+                                                     Converter={StaticResource VisibilityConverter}}"
+                                Command="{Binding AddSectorsToProjectCommand}"
+                                Content="Add Sectors to Project"
+                                ToolTip="Adds the selected sectors to the project" />
+                        </StackPanel>
+                    </Expander>
 
-                            <!-- Area volumes (triggers, light channels, GI spaces...): quick switch for all of them -->
-                            <CheckBox
-                                Margin="{DynamicResource WolvenKitMarginTiny}"
-                                IsChecked="{Binding ShowSectorAreas}"
-                                Content="Show areas"
-                                ToolTip="Area volumes: triggers, interiors, ambient (sound), light channel and GI areas, world boundaries... Off: all hidden; single areas can still be switched in the tree." />
-
-                            <!-- Area volumes colored by kind (trigger, light channel, GI space...) or all plain; shown with the areas -->
-                            <CheckBox
-                                Margin="{DynamicResource WolvenKitMarginTiny}"
-                                Visibility="{Binding ShowSectorAreas, Converter={StaticResource VisibilityConverter}}"
-                                IsChecked="{Binding ColorSectorAreas}"
-                                Content="Color areas by type"
-                                ToolTip="On: triggers orange, kill triggers red, world boundaries crimson, light channels purple, GI spaces teal, ambient (sound) areas blue, interiors light blue; other areas in the color the node carries. Off: all areas faint white. The Material column of an area's volume row names its kind." />
-
-                            <!-- Collision nodes -->
-                            <CheckBox
-                                Margin="{DynamicResource WolvenKitMarginTiny}"
-                                Visibility="{Binding PanelVisibility.ShowToggleCollision, Converter={StaticResource VisibilityConverter}}"
-                                IsChecked="{Binding ShowCollision}"
-                                Content="Show collision"
-                                ToolTip="Collision nodes (the shapes the game uses for physics). Off: hidden." />
-                        </UniformGrid>
-
-                        <Border Margin="{DynamicResource WolvenKitMarginTiny}" BorderBrush="{DynamicResource BorderAlt}" BorderThickness="0,0,0,1" />
-
-                        <!-- Search Coordinate -->
+                    <!-- A weapon's entity: its parts from the weapon records that use it (RDTMeshViewModel.Weapon.cs) -->
+                    <Expander
+                        Margin="{DynamicResource WolvenKitMarginTiny}"
+                        Visibility="{Binding IsWeapon,
+                                             Converter={StaticResource VisibilityConverter}}"
+                        Header="Weapon"
+                        IsExpanded="{Binding IsWeaponSectionExpanded}">
                         <StackPanel Orientation="Vertical">
                             <TextBlock
                                 Margin="{DynamicResource WolvenKitMarginTiny}"
-                                VerticalAlignment="Center"
-                                Text="Search Coordinate:" />
+                                Visibility="{Binding HasWeaponStatus,
+                                                     Converter={StaticResource VisibilityConverter}}"
+                                Opacity="0.7"
+                                TextWrapping="Wrap"
+                                Text="{Binding WeaponStatus}" />
 
-                            <Grid>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition />
-                                    <RowDefinition Height="{DynamicResource WolvenKitColumnTiny}" />
-                                    <RowDefinition />
-                                    <RowDefinition Height="{DynamicResource WolvenKitColumnTiny}" />
-                                    <RowDefinition />
-                                </Grid.RowDefinitions>
-
+                            <!-- The weapon record: which parts the weapon has -->
+                            <Grid Visibility="{Binding HasWeaponPresets, Converter={StaticResource VisibilityConverter}}">
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" SharedSizeGroup="TextBlock" />
-                                    <ColumnDefinition />
+                                    <ColumnDefinition SharedSizeGroup="ColumnHeader" />
+                                    <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-
                                 <TextBlock
-                                    Grid.Row="0"
                                     Grid.Column="0"
                                     Margin="{DynamicResource WolvenKitMarginTinyHorizontal}"
                                     VerticalAlignment="Center"
-                                    Text="X: " />
-                                <editors:RedFloatEditor
-                                    Grid.Row="0"
+                                    Text="Record: " />
+                                <ComboBox
                                     Grid.Column="1"
-                                    Margin="{DynamicResource WolvenKitMarginTinyRight}"
-                                    RedNumber="{Binding SearchPoint.X,
-                                                        Mode=TwoWay,
-                                                        UpdateSourceTrigger=PropertyChanged}" />
-
-                                <TextBlock
-                                    Grid.Row="2"
-                                    Grid.Column="0"
-                                    Margin="{DynamicResource WolvenKitMarginTinyHorizontal}"
-                                    VerticalAlignment="Center"
-                                    Text="Y: " />
-                                <editors:RedFloatEditor
-                                    Grid.Row="2"
-                                    Grid.Column="1"
-                                    Margin="{DynamicResource WolvenKitMarginTinyRight}"
-                                    RedNumber="{Binding SearchPoint.Y,
-                                                        Mode=TwoWay,
-                                                        UpdateSourceTrigger=PropertyChanged}" />
-
-                                <TextBlock
-                                    Grid.Row="4"
-                                    Grid.Column="0"
-                                    Margin="{DynamicResource WolvenKitMarginTinyHorizontal}"
-                                    VerticalAlignment="Center"
-                                    Text="Z: " />
-
-                                <editors:RedFloatEditor
-                                    Grid.Row="4"
-                                    Grid.Column="1"
-                                    Margin="{DynamicResource WolvenKitMarginTinyRight}"
-                                    RedNumber="{Binding SearchPoint.Z,
-                                                        Mode=TwoWay,
-                                                        UpdateSourceTrigger=PropertyChanged}" />
+                                    Margin="{DynamicResource WolvenKitMarginTiny}"
+                                    Padding="{DynamicResource WolvenKitMarginTinyHorizontal}"
+                                    ItemsSource="{Binding WeaponPresets,
+                                                          Mode=OneWay}"
+                                    SelectedItem="{Binding SelectedWeaponPreset,
+                                                           Mode=TwoWay,
+                                                           UpdateSourceTrigger=PropertyChanged}"
+                                    ToolTip="The weapon records (TweakDB) that use this entity. Each one puts its own parts into the slots; the iconic ones often have their own. The look of the parts is the Appearance above." />
                             </Grid>
 
-                            <Grid Margin="{DynamicResource WolvenKitMarginTinyTop}">
+                            <!-- One row per slot: shown or not, and which part -->
+                            <ItemsControl ItemsSource="{Binding WeaponSlots}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition SharedSizeGroup="ColumnHeader" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <CheckBox
+                                                Grid.Column="0"
+                                                Margin="{DynamicResource WolvenKitMarginTiny}"
+                                                VerticalAlignment="Center"
+                                                IsChecked="{Binding IsEnabled}"
+                                                Content="{Binding Name}"
+                                                ToolTip="Show this slot's part" />
+                                            <ComboBox
+                                                Grid.Column="1"
+                                                Margin="{DynamicResource WolvenKitMarginTiny}"
+                                                Padding="{DynamicResource WolvenKitMarginTinyHorizontal}"
+                                                DisplayMemberPath="Label"
+                                                ItemsSource="{Binding Options,
+                                                                      Mode=OneWay}"
+                                                SelectedItem="{Binding SelectedOption,
+                                                                       Mode=TwoWay,
+                                                                       UpdateSourceTrigger=PropertyChanged}"
+                                                ToolTip="The parts that can go into this slot (the record's own first)" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Expander>
+
+                    <!-- Sections; their expanded state is kept for the session (see RDTMeshViewModel.PreviewImage.cs) -->
+                    <Expander
+                        Margin="{DynamicResource WolvenKitMarginTiny}"
+                        IsExpanded="{Binding IsMaterialsSectionExpanded}">
+                        <!-- "experimental" in the header instead of a banner: the note stays, without looking like an error -->
+                        <Expander.Header>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Materials" />
+                                <TextBlock
+                                    Margin="6,0,0,0"
+                                    Opacity="0.6"
+                                    FontStyle="Italic"
+                                    Text="(experimental ⓘ)"
+                                    ToolTip="The material preview is experimental and may be incorrect in some cases." />
+                            </StackPanel>
+                        </Expander.Header>
+                        <StackPanel Orientation="Vertical">
+                            <!-- Load/Generate Materials -->
+                            <Grid>
+                                <!--
+                                    Generate Materials: click = generate, Ctrl + click = clear cache and regenerate
+                                    (the label says so while Ctrl is held). The arrow opens the same choices as a
+                                    menu: click it, or press and drag onto an entry and release.
+                                -->
+                                <Grid
+                                    Grid.Row="0"
+                                    Grid.Column="0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <Button
+                                        Grid.Column="0"
+                                        Margin="{DynamicResource WolvenKitMarginTiny}"
+                                        Padding="{DynamicResource WolvenKitMarginTiny}"
+                                        Foreground="{DynamicResource WolvenKitActionText}"
+                                        IsEnabled="{Binding IsLoadingMaterials,
+                                                            Converter={StaticResource InvertBooleanConverter}}"
+                                        Command="{Binding LoadMaterialsCommand}"
+                                        ToolTip="Generate the material previews. Hold Ctrl to clear the cache and regenerate everything (or use the arrow menu).">
+                                        <!--
+                                            The label is the content, not a Button.Style: a button with its own style loses the skin
+                                            (gray background) and the app-wide TextBlock style would override its yellow text.
+                                        -->
+                                        <TextBlock>
+                                            <TextBlock.Style>
+                                                <Style TargetType="{x:Type TextBlock}">
+                                                    <Setter Property="Text" Value="Generate Materials" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger
+                                                            Binding="{Binding IsCtrlKeyPressed}"
+                                                            Value="True">
+                                                            <Setter Property="Text" Value="Clear Cache and Regenerate" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </Button>
+
+                                    <Button
+                                        x:Name="GenerateMaterialsMenuButton"
+                                        Grid.Column="1"
+                                        Margin="0,4,4,4"
+                                        Padding="6,0"
+                                        Foreground="{DynamicResource WolvenKitActionText}"
+                                        IsEnabled="{Binding IsLoadingMaterials,
+                                                            Converter={StaticResource InvertBooleanConverter}}"
+                                        Content="&#x25BE;"
+                                        ToolTip="More options"
+                                        PreviewMouseLeftButtonDown="GenerateMaterialsMenuButton_OnPreviewMouseLeftButtonDown">
+                                        <Button.ContextMenu>
+                                            <ContextMenu>
+                                                <MenuItem
+                                                    Header="Generate Materials"
+                                                    Command="{Binding LoadMaterialsCommand}" />
+                                                <MenuItem
+                                                    Header="Clear Cache and Regenerate"
+                                                    Command="{Binding RegenerateMaterialsCommand}" />
+                                                <Separator />
+                                                <MenuItem
+                                                    Header="Generate on Appearance Switch"
+                                                    IsCheckable="True"
+                                                    IsChecked="{Binding GenerateOnAppearanceSwitch}"
+                                                    StaysOpenOnClick="True"
+                                                    ToolTip="After Generate Materials, also generate the materials of each appearance you switch to. Off: a newly selected appearance stays as it is until Generate is pressed; appearances already generated keep their materials." />
+                                            </ContextMenu>
+                                        </Button.ContextMenu>
+                                    </Button>
+
+                                    <CheckBox
+                                        Grid.Column="2"
+                                        Margin="2,4,6,4"
+                                        VerticalAlignment="Center"
+                                        IsChecked="{Binding LiveMaterialUpdate}"
+                                        ToolTip="Live update: after Generate Materials, follow edits. Changing the mesh's materials in this document, or saving its .mi / .mlsetup / .mlmask / .mltemplate / .xbm / .hp files in the project, updates the preview. Only the changed materials are rebuilt."
+                                        Content="Live" />
+
+                                    <CheckBox
+                                        Grid.Column="3"
+                                        Margin="2,4,6,4"
+                                        VerticalAlignment="Center"
+                                        Visibility="{Binding IsObjectPreview,
+                                                             Converter={StaticResource VisibilityConverter}}"
+                                        IsChecked="{Binding BlendDecalsIntoSurfaces}"
+                                        ToolTip="Blend decals into the surface under them, as the game does: color, normal and roughness / metalness of mesh decals are baked into the skin or material they lie on, which is then lit as one surface. Off: decals are drawn as their own meshes (faster, but lit differently). Decals on multilayer materials are always drawn on their own for now."
+                                        Content="Blend decals" />
+                                </Grid>
+                            </Grid>
+                        </StackPanel>
+                    </Expander>
+
+                    <Expander
+                        Margin="{DynamicResource WolvenKitMarginTiny}"
+                        Header="Shader Debug"
+                        IsExpanded="{Binding IsDebugSectionExpanded}">
+                        <StackPanel Orientation="Vertical">
+                            <!-- Multilayer shader debug view (temporary, for comparing with the bake / Blender) -->
+                            <Grid Visibility="{Binding UseMultilayerShader, Converter={StaticResource VisibilityConverter}}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition />
                                     <ColumnDefinition />
                                 </Grid.ColumnDefinitions>
-
-                                <Border
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <ComboBox
                                     Grid.Row="0"
                                     Grid.Column="0"
                                     Grid.ColumnSpan="2"
-                                    BorderBrush="{DynamicResource BorderAlt}"
-                                    BorderThickness="0,0,0,1" />
-
-                                <Button
-                                    Grid.Row="0"
+                                    Margin="{DynamicResource WolvenKitMarginTiny}"
+                                    SelectedIndex="{Binding MultilayerDebugMode}"
+                                    ToolTip="View of the selected multilayer material: shaded, single channels, which layer covers where (Layer coverage), a layer's mask with microblend (Layer mask) or how often its textures repeat (Layer tiling)">
+                                    <ComboBoxItem Content="Shaded" />
+                                    <ComboBoxItem Content="Albedo (unlit)" />
+                                    <ComboBoxItem Content="Roughness" />
+                                    <ComboBoxItem Content="Metalness" />
+                                    <ComboBoxItem Content="Normal (tangent)" />
+                                    <ComboBoxItem Content="Layer coverage" />
+                                    <ComboBoxItem Content="Layer mask" />
+                                    <ComboBoxItem Content="Layer tiling" />
+                                </ComboBox>
+                                <!-- Solo: pick a multilayer material (also follows the tree selection) and one of its layers -->
+                                <ComboBox
+                                    Grid.Row="1"
                                     Grid.Column="0"
                                     Margin="{DynamicResource WolvenKitMarginTiny}"
-                                    Padding="{DynamicResource WolvenKitMarginTiny}"
-                                    HorizontalAlignment="Stretch"
-                                    Command="{Binding SearchForPointCommand}"
-                                    Content="Search for Coordinate" />
-
-                                <Button
-                                    Grid.Row="0"
+                                    IsEnabled="{Binding IsMultilayerDebugPickerEnabled}"
+                                    ItemsSource="{Binding MultilayerDebugMaterials}"
+                                    SelectedItem="{Binding SelectedMultilayerDebugMaterial}"
+                                    DisplayMemberPath="Label"
+                                    ToolTip="Multilayer material the debug view applies to (selecting a submesh in the tree picks its material; sectors also offer All materials)" />
+                                <ComboBox
+                                    Grid.Row="1"
                                     Grid.Column="1"
                                     Margin="{DynamicResource WolvenKitMarginTiny}"
-                                    Padding="{DynamicResource WolvenKitMarginTiny}"
-                                    HorizontalAlignment="Stretch"
-                                    Command="{Binding ClearSearchCommand}"
-                                    Content="Clear Search" />
+                                    IsEnabled="{Binding IsMultilayerDebugPickerEnabled}"
+                                    ItemsSource="{Binding MultilayerDebugLayers}"
+                                    SelectedItem="{Binding SelectedMultilayerDebugLayer}"
+                                    DisplayMemberPath="Label"
+                                    ToolTip="Show one layer of the selected material (mlsetup layer number and template); other materials keep their normal look" />
                             </Grid>
                         </StackPanel>
+                    </Expander>
 
-                        <!-- Lighting of sector and block previews, the presets of the Camera section -->
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Margin="{DynamicResource WolvenKitMarginTiny}" VerticalAlignment="Center" Text="Lighting:" />
-                            <ComboBox Grid.Column="1" Margin="{DynamicResource WolvenKitMarginTiny}"
-                                      ItemsSource="{Binding PreviewLightingPresets}" SelectedItem="{Binding PreviewLighting}"
-                                      SelectionChanged="Lighting_OnSelectionChanged"
-                                      ToolTip="Default: the usual work lights. Icon: a strong key light from the front upper left with dark shadows. Icon (soft): softer, with more fill. Icon (follow camera): the Icon set turning with the camera. Inventory: a bright light from above the item with a weak fill and a rim, turning with the camera, like the game's inventory icons. Flat: ambient only, no highlights. Kept separately from the lighting of mesh and entity previews." />
-                        </Grid>
-
-                        <!-- Adding the sectors to the project (block previews) -->
-                        <Border
-                            Margin="{DynamicResource WolvenKitMarginTiny}"
-                            BorderBrush="{DynamicResource BorderAlt}"
-                            BorderThickness="0,0,0,1"
-                            Visibility="{Binding PanelVisibility.ShowAddSectors, Converter={StaticResource VisibilityConverter}}" />
-                        <Button
-                            Margin="{DynamicResource WolvenKitMarginTiny}"
-                            Padding="{DynamicResource WolvenKitMarginTiny}"
-                            HorizontalAlignment="Stretch"
-                            Visibility="{Binding PanelVisibility.ShowAddSectors, Converter={StaticResource VisibilityConverter}}"
-                            Command="{Binding AddSectorsToProjectCommand}"
-                            Content="Add Sectors to Project"
-                            ToolTip="Adds the selected sectors to the project" />
-                    </StackPanel>
-                </Expander>
-
-                <!-- A weapon's entity: its parts from the weapon records that use it (RDTMeshViewModel.Weapon.cs) -->
-                <Expander
-                    Margin="{DynamicResource WolvenKitMarginTiny}"
-                    Header="Weapon"
-                    Visibility="{Binding IsWeapon, Converter={StaticResource VisibilityConverter}}"
-                    IsExpanded="{Binding IsWeaponSectionExpanded}">
-                    <StackPanel Orientation="Vertical">
-                        <TextBlock
-                            Margin="{DynamicResource WolvenKitMarginTiny}"
-                            Opacity="0.7"
-                            TextWrapping="Wrap"
-                            Visibility="{Binding HasWeaponStatus, Converter={StaticResource VisibilityConverter}}"
-                            Text="{Binding WeaponStatus}" />
-
-                        <!-- The weapon record: which parts the weapon has -->
-                        <Grid Visibility="{Binding HasWeaponPresets, Converter={StaticResource VisibilityConverter}}">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition SharedSizeGroup="ColumnHeader" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock
-                                Grid.Column="0"
-                                Margin="{DynamicResource WolvenKitMarginTinyHorizontal}"
-                                VerticalAlignment="Center"
-                                Text="Record: " />
-                            <ComboBox
-                                Grid.Column="1"
-                                Margin="{DynamicResource WolvenKitMarginTiny}"
-                                Padding="{DynamicResource WolvenKitMarginTinyHorizontal}"
-                                ItemsSource="{Binding WeaponPresets, Mode=OneWay}"
-                                SelectedItem="{Binding SelectedWeaponPreset, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                ToolTip="The weapon records (TweakDB) that use this entity. Each one puts its own parts into the slots; the iconic ones often have their own. The look of the parts is the Appearance above." />
-                        </Grid>
-
-                        <!-- One row per slot: shown or not, and which part -->
-                        <ItemsControl ItemsSource="{Binding WeaponSlots}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition SharedSizeGroup="ColumnHeader" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <CheckBox
-                                            Grid.Column="0"
-                                            Margin="{DynamicResource WolvenKitMarginTiny}"
-                                            VerticalAlignment="Center"
-                                            IsChecked="{Binding IsEnabled}"
-                                            Content="{Binding Name}"
-                                            ToolTip="Show this slot's part" />
-                                        <ComboBox
-                                            Grid.Column="1"
-                                            Margin="{DynamicResource WolvenKitMarginTiny}"
-                                            Padding="{DynamicResource WolvenKitMarginTinyHorizontal}"
-                                            DisplayMemberPath="Label"
-                                            ItemsSource="{Binding Options, Mode=OneWay}"
-                                            SelectedItem="{Binding SelectedOption, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                            ToolTip="The parts that can go into this slot (the record's own first)" />
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-                </Expander>
-
-                <!-- Sections; their expanded state is kept for the session (see RDTMeshViewModel.PreviewImage.cs) -->
-                <Expander
-                    Margin="{DynamicResource WolvenKitMarginTiny}"
-                    IsExpanded="{Binding IsMaterialsSectionExpanded}">
-                    <!-- "experimental" in the header instead of a banner: the note stays, without looking like an error -->
-                    <Expander.Header>
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="Materials" />
-                            <TextBlock
-                                Margin="6,0,0,0"
-                                Opacity="0.6"
-                                FontStyle="Italic"
-                                Text="(experimental ⓘ)"
-                                ToolTip="The material preview is experimental and may be incorrect in some cases." />
-                        </StackPanel>
-                    </Expander.Header>
-                    <StackPanel Orientation="Vertical">
-                        <!-- Load/Generate Materials -->
-                        <Grid>
-                            <!--
-                                Generate Materials: click = generate, Ctrl + click = clear cache and regenerate
-                                (the label says so while Ctrl is held). The arrow opens the same choices as a
-                                menu: click it, or press and drag onto an entry and release.
-                            -->
-                            <Grid Grid.Row="0" Grid.Column="0">
+                    <Expander
+                        Margin="{DynamicResource WolvenKitMarginTiny}"
+                        Visibility="{Binding IsObjectPreview,
+                                             Converter={StaticResource VisibilityConverter}}"
+                        Header="Camera"
+                        IsExpanded="{Binding IsCameraSectionExpanded}">
+                        <StackPanel
+                            Grid.IsSharedSizeScope="True"
+                            Orientation="Vertical">
+                            <Grid>
                                 <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="CameraLabel" />
                                     <ColumnDefinition />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-
-                                <Button
+                                <TextBlock
                                     Grid.Column="0"
                                     Margin="{DynamicResource WolvenKitMarginTiny}"
-                                    Padding="{DynamicResource WolvenKitMarginTiny}"
-                                    Foreground="{DynamicResource WolvenKitActionText}"
-                                    IsEnabled="{Binding IsLoadingMaterials,
-                                                        Converter={StaticResource InvertBooleanConverter}}"
-                                    Command="{Binding LoadMaterialsCommand}"
-                                    ToolTip="Generate the material previews. Hold Ctrl to clear the cache and regenerate everything (or use the arrow menu).">
-                                    <!--
-                                        The label is the content, not a Button.Style: a button with its own style loses the skin
-                                        (gray background) and the app-wide TextBlock style would override its yellow text.
-                                    -->
-                                    <TextBlock>
-                                        <TextBlock.Style>
-                                            <Style TargetType="{x:Type TextBlock}">
-                                                <Setter Property="Text" Value="Generate Materials" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsCtrlKeyPressed}" Value="True">
-                                                        <Setter Property="Text" Value="Clear Cache and Regenerate" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </TextBlock.Style>
-                                    </TextBlock>
-                                </Button>
-
-                                <Button
-                                    x:Name="GenerateMaterialsMenuButton"
+                                    VerticalAlignment="Center"
+                                    Text="Projection" />
+                                <ComboBox
                                     Grid.Column="1"
-                                    Margin="0,4,4,4"
-                                    Padding="6,0"
-                                    Foreground="{DynamicResource WolvenKitActionText}"
-                                    IsEnabled="{Binding IsLoadingMaterials,
-                                                        Converter={StaticResource InvertBooleanConverter}}"
-                                    Content="&#x25BE;"
-                                    ToolTip="More options"
-                                    PreviewMouseLeftButtonDown="GenerateMaterialsMenuButton_OnPreviewMouseLeftButtonDown">
-                                    <Button.ContextMenu>
-                                        <ContextMenu>
-                                            <MenuItem Header="Generate Materials" Command="{Binding LoadMaterialsCommand}" />
-                                            <MenuItem Header="Clear Cache and Regenerate" Command="{Binding RegenerateMaterialsCommand}" />
-                                            <Separator />
-                                            <MenuItem
-                                                Header="Generate on Appearance Switch"
-                                                IsCheckable="True"
-                                                IsChecked="{Binding GenerateOnAppearanceSwitch}"
-                                                StaysOpenOnClick="True"
-                                                ToolTip="After Generate Materials, also generate the materials of each appearance you switch to. Off: a newly selected appearance stays as it is until Generate is pressed; appearances already generated keep their materials." />
-                                        </ContextMenu>
-                                    </Button.ContextMenu>
-                                </Button>
+                                    Margin="{DynamicResource WolvenKitMarginTiny}"
+                                    ItemsSource="{Binding PreviewCameraOptions}"
+                                    SelectedItem="{Binding PreviewCamera}"
+                                    DisplayMemberPath="Label"
+                                    SelectionChanged="PreviewCamera_OnSelectionChanged"
+                                    ToolTip="Camera projection. A narrow field of view or orthographic removes perspective distortion, so icons of different items line up." />
+                            </Grid>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="CameraLabel" />
+                                    <ColumnDefinition />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    Grid.Column="0"
+                                    Margin="{DynamicResource WolvenKitMarginTiny}"
+                                    VerticalAlignment="Center"
+                                    Text="Lighting" />
+                                <ComboBox
+                                    Grid.Column="1"
+                                    Margin="{DynamicResource WolvenKitMarginTiny}"
+                                    ItemsSource="{Binding PreviewLightingPresets}"
+                                    SelectedItem="{Binding PreviewLighting}"
+                                    SelectionChanged="Lighting_OnSelectionChanged"
+                                    ToolTip="Default: the usual work lights. Icon: like the game's inventory icons - a strong key light from the front upper left, dark shadows, a rim light for edge highlights. Icon (soft): softer, with more fill. Icon (follow camera): the Icon set turning with the camera. Inventory: a bright light from above the item with a weak fill and a rim, turning with the camera, like the game's inventory icons. Flat: ambient only, no highlights. Applies to the preview and to saved images." />
+                            </Grid>
+                            <CheckBox
+                                Margin="{DynamicResource WolvenKitMarginTiny}"
+                                Content="Studio reflections"
+                                IsChecked="{Binding UseStudioEnvironment}"
+                                ToolTip="Metal and glossy surfaces reflect a photo studio (soft box overhead, strip lights at the sides) instead of the dark scene, as in the game's inventory icons. The background stays as it is. Applies to the preview and to saved images." />
+                            <!-- one row, the buttons share the width -->
+                            <UniformGrid
+                                Margin="{DynamicResource WolvenKitMarginTiny}"
+                                Rows="1">
+                                <Button
+                                    Margin="1"
+                                    Padding="4,2"
+                                    Tag="Front"
+                                    Click="StandardView_OnClick"
+                                    ToolTip="Look at the front and frame the object"
+                                    Content="Front" />
+                                <Button
+                                    Margin="1"
+                                    Padding="4,2"
+                                    Tag="Back"
+                                    Click="StandardView_OnClick"
+                                    ToolTip="Look at the back and frame the object"
+                                    Content="Back" />
+                                <Button
+                                    Margin="1"
+                                    Padding="4,2"
+                                    Tag="Left"
+                                    Click="StandardView_OnClick"
+                                    ToolTip="Look from the left and frame the object"
+                                    Content="Left" />
+                                <Button
+                                    Margin="1"
+                                    Padding="4,2"
+                                    Tag="Right"
+                                    Click="StandardView_OnClick"
+                                    ToolTip="Look from the right and frame the object"
+                                    Content="Right" />
+                                <Button
+                                    Margin="1"
+                                    Padding="4,2"
+                                    Tag="Top"
+                                    Click="StandardView_OnClick"
+                                    ToolTip="Look from above and frame the object"
+                                    Content="Top" />
+                                <Button
+                                    x:Name="ThreeQuarterButton"
+                                    MinWidth="52"
+                                    Margin="1"
+                                    Padding="4,2"
+                                    Tag="ThreeQuarter"
+                                    Click="StandardView_OnClick"
+                                    ToolTip="Three-quarter view, slightly from above. Click again to go around: front-right (FR), front-left (FL), back-left (BL), back-right (BR)"
+                                    Content="3/4" />
+                            </UniformGrid>
+                            <!-- Camera presets: a saved view, relative to the object, with projection and lighting -->
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="CameraLabel" />
+                                    <ColumnDefinition />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    Grid.Column="0"
+                                    Margin="{DynamicResource WolvenKitMarginTiny}"
+                                    VerticalAlignment="Center"
+                                    Text="Preset" />
+                                <ComboBox
+                                    Grid.Column="1"
+                                    Margin="{DynamicResource WolvenKitMarginTiny}"
+                                    ItemsSource="{Binding CameraPresets}"
+                                    SelectedItem="{Binding SelectedCameraPreset}"
+                                    DisplayMemberPath="Name"
+                                    ToolTip="Saved camera views. A preset keeps the angle, the distance and framing (relative to the object's size, so it suits any item), the projection and the lighting. Shared by all preview tabs." />
+                            </Grid>
+                            <!-- one row, the buttons share the width -->
+                            <UniformGrid
+                                Margin="{DynamicResource WolvenKitMarginTiny}"
+                                Rows="1">
+                                <Button
+                                    Margin="1"
+                                    Padding="4,2"
+                                    IsEnabled="{Binding HasSelectedCameraPreset}"
+                                    Click="ApplyCameraPreset_OnClick"
+                                    ToolTip="Put the camera where the selected preset says, scaled to the object shown"
+                                    Content="Apply" />
+                                <Button
+                                    Margin="1"
+                                    Padding="4,2"
+                                    Click="SaveCameraPreset_OnClick"
+                                    ToolTip="Save the current view (angle, distance, framing, projection, lighting) as a preset; a name already used replaces that preset"
+                                    Content="Save..." />
+                                <Button
+                                    Margin="1"
+                                    Padding="4,2"
+                                    IsEnabled="{Binding HasSelectedCameraPreset}"
+                                    Click="DeleteCameraPreset_OnClick"
+                                    ToolTip="Delete the selected preset"
+                                    Content="Delete" />
+                            </UniformGrid>
+                        </StackPanel>
+                    </Expander>
 
-                                <CheckBox
+                    <Expander
+                        Margin="{DynamicResource WolvenKitMarginTiny}"
+                        Visibility="{Binding IsObjectPreview,
+                                             Converter={StaticResource VisibilityConverter}}"
+                        Header="Image &amp; Icons"
+                        IsExpanded="{Binding IsImageSectionExpanded}">
+                        <StackPanel Orientation="Vertical">
+                            <!-- Settings shared by both buttons below: size, layout, background and quality -->
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <TextBlock
+                                    Grid.Row="0"
+                                    Grid.Column="0"
+                                    Margin="{DynamicResource WolvenKitMarginTiny}"
+                                    VerticalAlignment="Center"
+                                    Text="Size" />
+                                <ComboBox
+                                    Grid.Row="0"
+                                    Grid.Column="1"
+                                    Margin="{DynamicResource WolvenKitMarginTiny}"
+                                    ItemsSource="{Binding PreviewImageFormats}"
+                                    SelectedItem="{Binding PreviewImageFormat}"
+                                    DisplayMemberPath="Label"
+                                    ToolTip="Size of the saved image (px). Icon sizes follow the modding wiki: clothing up to 160 × 160, guns 320 × 80–160, melee 320 × 60–145. Custom... sets any size. The object keeps its proportions." />
+                                <TextBlock
+                                    Grid.Row="0"
                                     Grid.Column="2"
-                                    Margin="2,4,6,4"
+                                    Margin="{DynamicResource WolvenKitMarginTiny}"
                                     VerticalAlignment="Center"
-                                    IsChecked="{Binding LiveMaterialUpdate}"
-                                    ToolTip="Live update: after Generate Materials, follow edits. Changing the mesh's materials in this document, or saving its .mi / .mlsetup / .mlmask / .mltemplate / .xbm / .hp files in the project, updates the preview. Only the changed materials are rebuilt."
-                                    Content="Live" />
-
-                                <CheckBox
+                                    Text="Quality ×" />
+                                <ComboBox
+                                    Grid.Row="0"
                                     Grid.Column="3"
-                                    Margin="2,4,6,4"
+                                    Margin="{DynamicResource WolvenKitMarginTiny}"
+                                    ItemsSource="{Binding PreviewSupersampleFactors}"
+                                    SelectedItem="{Binding PreviewSupersample}"
+                                    ToolTip="Supersampling: render the preview this many times larger for the capture, then scale down. Cleaner edges, and large images no longer depend on the window size. The preview flickers briefly while capturing." />
+
+                                <!-- Custom size (when "Custom..." is selected) -->
+                                <Grid
+                                    Grid.Row="1"
+                                    Grid.Column="0"
+                                    Grid.ColumnSpan="4"
+                                    Visibility="{Binding IsCustomImageSize,
+                                                         Converter={StaticResource VisibilityConverter}}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock
+                                        Grid.Column="0"
+                                        Margin="{DynamicResource WolvenKitMarginTiny}"
+                                        VerticalAlignment="Center"
+                                        Text="Width" />
+                                    <TextBox
+                                        Grid.Column="1"
+                                        Margin="{DynamicResource WolvenKitMarginTiny}"
+                                        Text="{Binding CustomImageWidth,
+                                                       UpdateSourceTrigger=LostFocus}"
+                                        ToolTip="Image width in pixels (16 to 8192)" />
+                                    <TextBlock
+                                        Grid.Column="2"
+                                        Margin="{DynamicResource WolvenKitMarginTiny}"
+                                        VerticalAlignment="Center"
+                                        Text="Height" />
+                                    <TextBox
+                                        Grid.Column="3"
+                                        Margin="{DynamicResource WolvenKitMarginTiny}"
+                                        Text="{Binding CustomImageHeight,
+                                                       UpdateSourceTrigger=LostFocus}"
+                                        ToolTip="Image height in pixels (16 to 8192)" />
+                                </Grid>
+
+                                <TextBlock
+                                    Grid.Row="2"
+                                    Grid.Column="0"
+                                    Margin="{DynamicResource WolvenKitMarginTiny}"
                                     VerticalAlignment="Center"
-                                    Visibility="{Binding IsObjectPreview, Converter={StaticResource VisibilityConverter}}"
-                                    IsChecked="{Binding BlendDecalsIntoSurfaces}"
-                                    ToolTip="Blend decals into the surface under them, as the game does: color, normal and roughness / metalness of mesh decals are baked into the skin or material they lie on, which is then lit as one surface. Off: decals are drawn as their own meshes (faster, but lit differently). Decals on multilayer materials are always drawn on their own for now."
-                                    Content="Blend decals" />
+                                    Text="Margin %" />
+                                <ComboBox
+                                    Grid.Row="2"
+                                    Grid.Column="1"
+                                    Margin="{DynamicResource WolvenKitMarginTiny}"
+                                    ItemsSource="{Binding PreviewImageMargins}"
+                                    SelectedItem="{Binding PreviewImageMargin}"
+                                    ToolTip="Empty space around the item, in percent of the shorter side" />
+                                <TextBlock
+                                    Grid.Row="2"
+                                    Grid.Column="2"
+                                    Margin="{DynamicResource WolvenKitMarginTiny}"
+                                    VerticalAlignment="Center"
+                                    Text="Align" />
+                                <ComboBox
+                                    Grid.Row="2"
+                                    Grid.Column="3"
+                                    Margin="{DynamicResource WolvenKitMarginTiny}"
+                                    ItemsSource="{Binding PreviewImageAlignments}"
+                                    SelectedItem="{Binding PreviewImageAlignment}"
+                                    ToolTip="Center the item, or stand it on the bottom margin (shoes, props)" />
+                                <TextBlock
+                                    Grid.Row="3"
+                                    Grid.Column="0"
+                                    Margin="{DynamicResource WolvenKitMarginTiny}"
+                                    VerticalAlignment="Center"
+                                    Text="Background" />
+                                <ComboBox
+                                    Grid.Row="3"
+                                    Grid.Column="1"
+                                    Margin="{DynamicResource WolvenKitMarginTiny}"
+                                    ItemsSource="{Binding PreviewBackgrounds}"
+                                    SelectedItem="{Binding PreviewBackground}"
+                                    DisplayMemberPath="Label"
+                                    ToolTip="Transparent, or a solid color (e.g. white to mask the icon in an image editor)" />
+                                <TextBlock
+                                    Grid.Row="3"
+                                    Grid.Column="2"
+                                    Margin="{DynamicResource WolvenKitMarginTiny}"
+                                    VerticalAlignment="Center"
+                                    Text="Framing" />
+                                <ComboBox
+                                    Grid.Row="3"
+                                    Grid.Column="3"
+                                    Margin="{DynamicResource WolvenKitMarginTiny}"
+                                    ItemsSource="{Binding PreviewImageFramings}"
+                                    SelectedItem="{Binding PreviewImageFraming}"
+                                    ToolTip="Fit item: the item cropped to its pixels and fitted in, each icon framed anew. Camera view: what the camera shows, zoom and position as they are (margin and align don&apos;t apply)" />
                             </Grid>
-                        </Grid>
-                    </StackPanel>
-                </Expander>
 
-                <Expander
-                    Margin="{DynamicResource WolvenKitMarginTiny}"
-                    Header="Shader Debug"
-                    IsExpanded="{Binding IsDebugSectionExpanded}">
-                    <StackPanel Orientation="Vertical">
-                        <!-- Multilayer shader debug view (temporary, for comparing with the bake / Blender) -->
-                        <Grid Visibility="{Binding UseMultilayerShader, Converter={StaticResource VisibilityConverter}}">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition />
-                                <ColumnDefinition />
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-                            <ComboBox
-                                Grid.Row="0"
-                                Grid.Column="0"
-                                Grid.ColumnSpan="2"
-                                Margin="{DynamicResource WolvenKitMarginTiny}"
-                                SelectedIndex="{Binding MultilayerDebugMode}"
-                                ToolTip="View of the selected multilayer material: shaded, single channels, which layer covers where (Layer coverage), a layer's mask with microblend (Layer mask) or how often its textures repeat (Layer tiling)">
-                                <ComboBoxItem Content="Shaded" />
-                                <ComboBoxItem Content="Albedo (unlit)" />
-                                <ComboBoxItem Content="Roughness" />
-                                <ComboBoxItem Content="Metalness" />
-                                <ComboBoxItem Content="Normal (tangent)" />
-                                <ComboBoxItem Content="Layer coverage" />
-                                <ComboBoxItem Content="Layer mask" />
-                                <ComboBoxItem Content="Layer tiling" />
-                            </ComboBox>
-                            <!-- Solo: pick a multilayer material (also follows the tree selection) and one of its layers -->
-                            <ComboBox
-                                Grid.Row="1"
-                                Grid.Column="0"
-                                Margin="{DynamicResource WolvenKitMarginTiny}"
-                                IsEnabled="{Binding IsMultilayerDebugPickerEnabled}"
-                                ItemsSource="{Binding MultilayerDebugMaterials}"
-                                SelectedItem="{Binding SelectedMultilayerDebugMaterial}"
-                                DisplayMemberPath="Label"
-                                ToolTip="Multilayer material the debug view applies to (selecting a submesh in the tree picks its material; sectors also offer All materials)" />
-                            <ComboBox
-                                Grid.Row="1"
-                                Grid.Column="1"
-                                Margin="{DynamicResource WolvenKitMarginTiny}"
-                                IsEnabled="{Binding IsMultilayerDebugPickerEnabled}"
-                                ItemsSource="{Binding MultilayerDebugLayers}"
-                                SelectedItem="{Binding SelectedMultilayerDebugLayer}"
-                                DisplayMemberPath="Label"
-                                ToolTip="Show one layer of the selected material (mlsetup layer number and template); other materials keep their normal look" />
-                        </Grid>
-                    </StackPanel>
-                </Expander>
+                            <!-- One image of what is on screen, or one icon per picked appearance -->
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition />
+                                    <ColumnDefinition />
+                                </Grid.ColumnDefinitions>
+                                <Button
+                                    Grid.Column="0"
+                                    Margin="{DynamicResource WolvenKitMarginTiny}"
+                                    Padding="{DynamicResource WolvenKitMarginTiny}"
+                                    HorizontalAlignment="Stretch"
+                                    IsEnabled="{Binding IsLoadingMaterials,
+                                                        Converter={StaticResource InvertBooleanConverter}}"
+                                    Click="SavePreviewImage_OnClick"
+                                    ToolTip="Save what is on screen now (this appearance, view, shading, wireframe) as one PNG with the settings above, e.g. for an inventory icon. The object is cropped and placed; zoom in or enlarge the preview for a sharper result."
+                                    Content="Save Image..." />
+                                <Button
+                                    Grid.Column="1"
+                                    Margin="{DynamicResource WolvenKitMarginTiny}"
+                                    Padding="{DynamicResource WolvenKitMarginTiny}"
+                                    HorizontalAlignment="Stretch"
+                                    IsEnabled="{Binding IsLoadingMaterials,
+                                                        Converter={StaticResource InvertBooleanConverter}}"
+                                    Click="SaveAppearanceIcons_OnClick"
+                                    ToolTip="Pick appearances, then save one icon per appearance into a folder as &lt;file&gt;_&lt;appearance&gt;.png: materials are generated and the item is framed for each, with the size, camera, angle and lighting chosen here. With a camera preset selected, every icon is taken from that preset (its view, projection and lighting)."
+                                    Content="Save Appearance Icons..." />
+                            </Grid>
+                        </StackPanel>
+                    </Expander>
 
-                <Expander
-                    Margin="{DynamicResource WolvenKitMarginTiny}"
-                    Header="Camera"
-                    Visibility="{Binding IsObjectPreview, Converter={StaticResource VisibilityConverter}}"
-                    IsExpanded="{Binding IsCameraSectionExpanded}">
-                    <StackPanel Grid.IsSharedSizeScope="True" Orientation="Vertical">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" SharedSizeGroup="CameraLabel" />
-                                <ColumnDefinition />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Margin="{DynamicResource WolvenKitMarginTiny}" VerticalAlignment="Center" Text="Projection" />
-                            <ComboBox
-                                Grid.Column="1"
-                                Margin="{DynamicResource WolvenKitMarginTiny}"
-                                ItemsSource="{Binding PreviewCameraOptions}"
-                                SelectedItem="{Binding PreviewCamera}"
-                                DisplayMemberPath="Label"
-                                SelectionChanged="PreviewCamera_OnSelectionChanged"
-                                ToolTip="Camera projection. A narrow field of view or orthographic removes perspective distortion, so icons of different items line up." />
-                        </Grid>
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" SharedSizeGroup="CameraLabel" />
-                                <ColumnDefinition />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Margin="{DynamicResource WolvenKitMarginTiny}" VerticalAlignment="Center" Text="Lighting" />
-                            <ComboBox Grid.Column="1" Margin="{DynamicResource WolvenKitMarginTiny}"
-                                      ItemsSource="{Binding PreviewLightingPresets}" SelectedItem="{Binding PreviewLighting}"
-                                      SelectionChanged="Lighting_OnSelectionChanged"
-                                      ToolTip="Default: the usual work lights. Icon: like the game's inventory icons - a strong key light from the front upper left, dark shadows, a rim light for edge highlights. Icon (soft): softer, with more fill. Icon (follow camera): the Icon set turning with the camera. Inventory: a bright light from above the item with a weak fill and a rim, turning with the camera, like the game's inventory icons. Flat: ambient only, no highlights. Applies to the preview and to saved images." />
-                        </Grid>
-                        <CheckBox
-                            Margin="{DynamicResource WolvenKitMarginTiny}"
-                            Content="Studio reflections"
-                            IsChecked="{Binding UseStudioEnvironment}"
-                            ToolTip="Metal and glossy surfaces reflect a photo studio (soft box overhead, strip lights at the sides) instead of the dark scene, as in the game's inventory icons. The background stays as it is. Applies to the preview and to saved images." />
-                        <!-- one row, the buttons share the width -->
-                        <UniformGrid Margin="{DynamicResource WolvenKitMarginTiny}" Rows="1">
-                            <Button
-                                Margin="1"
-                                Padding="4,2"
-                                Tag="Front"
-                                Click="StandardView_OnClick"
-                                ToolTip="Look at the front and frame the object"
-                                Content="Front" />
-                            <Button
-                                Margin="1"
-                                Padding="4,2"
-                                Tag="Back"
-                                Click="StandardView_OnClick"
-                                ToolTip="Look at the back and frame the object"
-                                Content="Back" />
-                            <Button
-                                Margin="1"
-                                Padding="4,2"
-                                Tag="Left"
-                                Click="StandardView_OnClick"
-                                ToolTip="Look from the left and frame the object"
-                                Content="Left" />
-                            <Button
-                                Margin="1"
-                                Padding="4,2"
-                                Tag="Right"
-                                Click="StandardView_OnClick"
-                                ToolTip="Look from the right and frame the object"
-                                Content="Right" />
-                            <Button
-                                Margin="1"
-                                Padding="4,2"
-                                Tag="Top"
-                                Click="StandardView_OnClick"
-                                ToolTip="Look from above and frame the object"
-                                Content="Top" />
-                            <Button
-                                x:Name="ThreeQuarterButton"
-                                MinWidth="52"
-                                Margin="1"
-                                Padding="4,2"
-                                Tag="ThreeQuarter"
-                                Click="StandardView_OnClick"
-                                ToolTip="Three-quarter view, slightly from above. Click again to go around: front-right (FR), front-left (FL), back-left (BL), back-right (BR)"
-                                Content="3/4" />
-                        </UniformGrid>
-                        <!-- Camera presets: a saved view, relative to the object, with projection and lighting -->
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" SharedSizeGroup="CameraLabel" />
-                                <ColumnDefinition />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Margin="{DynamicResource WolvenKitMarginTiny}" VerticalAlignment="Center" Text="Preset" />
-                            <ComboBox Grid.Column="1" Margin="{DynamicResource WolvenKitMarginTiny}"
-                                      ItemsSource="{Binding CameraPresets}" SelectedItem="{Binding SelectedCameraPreset}"
-                                      DisplayMemberPath="Name"
-                                      ToolTip="Saved camera views. A preset keeps the angle, the distance and framing (relative to the object's size, so it suits any item), the projection and the lighting. Shared by all preview tabs." />
-                        </Grid>
-                        <!-- one row, the buttons share the width -->
-                        <UniformGrid Margin="{DynamicResource WolvenKitMarginTiny}" Rows="1">
-                            <Button
-                                Margin="1"
-                                Padding="4,2"
-                                Click="ApplyCameraPreset_OnClick"
-                                IsEnabled="{Binding HasSelectedCameraPreset}"
-                                ToolTip="Put the camera where the selected preset says, scaled to the object shown"
-                                Content="Apply" />
-                            <Button
-                                Margin="1"
-                                Padding="4,2"
-                                Click="SaveCameraPreset_OnClick"
-                                ToolTip="Save the current view (angle, distance, framing, projection, lighting) as a preset; a name already used replaces that preset"
-                                Content="Save..." />
-                            <Button
-                                Margin="1"
-                                Padding="4,2"
-                                Click="DeleteCameraPreset_OnClick"
-                                IsEnabled="{Binding HasSelectedCameraPreset}"
-                                ToolTip="Delete the selected preset"
-                                Content="Delete" />
-                        </UniformGrid>
-                    </StackPanel>
-                </Expander>
-
-                <Expander
-                    Margin="{DynamicResource WolvenKitMarginTiny}"
-                    Header="Image &amp; Icons"
-                    Visibility="{Binding IsObjectPreview, Converter={StaticResource VisibilityConverter}}"
-                    IsExpanded="{Binding IsImageSectionExpanded}">
-                    <StackPanel Orientation="Vertical">
-                        <!-- Settings shared by both buttons below: size, layout, background and quality -->
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition />
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-                            <TextBlock Grid.Row="0" Grid.Column="0" Margin="{DynamicResource WolvenKitMarginTiny}" VerticalAlignment="Center" Text="Size" />
-                            <ComboBox Grid.Row="0" Grid.Column="1" Margin="{DynamicResource WolvenKitMarginTiny}"
-                                      ItemsSource="{Binding PreviewImageFormats}" SelectedItem="{Binding PreviewImageFormat}"
-                                      DisplayMemberPath="Label"
-                                      ToolTip="Size of the saved image (px). Icon sizes follow the modding wiki: clothing up to 160 × 160, guns 320 × 80–160, melee 320 × 60–145. Custom... sets any size. The object keeps its proportions." />
-                            <TextBlock Grid.Row="0" Grid.Column="2" Margin="{DynamicResource WolvenKitMarginTiny}" VerticalAlignment="Center" Text="Quality ×" />
-                            <ComboBox Grid.Row="0" Grid.Column="3" Margin="{DynamicResource WolvenKitMarginTiny}"
-                                      ItemsSource="{Binding PreviewSupersampleFactors}" SelectedItem="{Binding PreviewSupersample}"
-                                      ToolTip="Supersampling: render the preview this many times larger for the capture, then scale down. Cleaner edges, and large images no longer depend on the window size. The preview flickers briefly while capturing." />
-
-                            <!-- Custom size (when "Custom..." is selected) -->
-                            <Grid Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="4"
-                                  Visibility="{Binding IsCustomImageSize, Converter={StaticResource VisibilityConverter}}">
+                    <!--
+                        Export: files for Blender; materials in mesh and entity previews, the rig in entities only.
+                        Not for sectors: hundreds of materials, and they belong to other meshes.
+                    -->
+                    <Expander
+                        Margin="{DynamicResource WolvenKitMarginTiny}"
+                        Visibility="{Binding IsObjectPreview,
+                                             Converter={StaticResource VisibilityConverter}}"
+                        Header="Export"
+                        IsExpanded="{Binding IsExportSectionExpanded}">
+                        <StackPanel Orientation="Vertical">
+                            <!-- Export Materials: bake every material to PNG; multilayer at the chosen size -->
+                            <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition />
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Margin="{DynamicResource WolvenKitMarginTiny}" VerticalAlignment="Center" Text="Width" />
-                                <TextBox Grid.Column="1" Margin="{DynamicResource WolvenKitMarginTiny}" Text="{Binding CustomImageWidth, UpdateSourceTrigger=LostFocus}" ToolTip="Image width in pixels (16 to 8192)" />
-                                <TextBlock Grid.Column="2" Margin="{DynamicResource WolvenKitMarginTiny}" VerticalAlignment="Center" Text="Height" />
-                                <TextBox Grid.Column="3" Margin="{DynamicResource WolvenKitMarginTiny}" Text="{Binding CustomImageHeight, UpdateSourceTrigger=LostFocus}" ToolTip="Image height in pixels (16 to 8192)" />
+                                <TextBlock
+                                    Grid.Column="0"
+                                    Margin="{DynamicResource WolvenKitMarginTiny}"
+                                    VerticalAlignment="Center"
+                                    Text="Size" />
+                                <ComboBox
+                                    Grid.Column="1"
+                                    MinWidth="80"
+                                    Margin="{DynamicResource WolvenKitMarginTiny}"
+                                    ItemsSource="{Binding MultilayerExportResolutions}"
+                                    SelectedItem="{Binding MultilayerExportResolution}"
+                                    ToolTip="Size of the exported multilayer maps (px); other materials keep the size of their textures" />
+                                <Button
+                                    Grid.Column="2"
+                                    Margin="{DynamicResource WolvenKitMarginTiny}"
+                                    Padding="{DynamicResource WolvenKitMarginTiny}"
+                                    HorizontalAlignment="Stretch"
+                                    IsEnabled="{Binding IsLoadingMaterials,
+                                                        Converter={StaticResource InvertBooleanConverter}}"
+                                    Command="{Binding ExportMaterialsCommand}"
+                                    ToolTip="Bake all materials of this appearance to _d (sRGB), _n (OpenGL, Non-Color), _rm (G roughness, B metalness, Non-Color) and _emissive PNGs in a folder you choose. Multilayer maps use the size on the left."
+                                    Content="Bake / Export Materials..." />
                             </Grid>
-
-                            <TextBlock Grid.Row="2" Grid.Column="0" Margin="{DynamicResource WolvenKitMarginTiny}" VerticalAlignment="Center" Text="Margin %" />
-                            <ComboBox Grid.Row="2" Grid.Column="1" Margin="{DynamicResource WolvenKitMarginTiny}"
-                                      ItemsSource="{Binding PreviewImageMargins}" SelectedItem="{Binding PreviewImageMargin}"
-                                      ToolTip="Empty space around the item, in percent of the shorter side" />
-                            <TextBlock Grid.Row="2" Grid.Column="2" Margin="{DynamicResource WolvenKitMarginTiny}" VerticalAlignment="Center" Text="Align" />
-                            <ComboBox Grid.Row="2" Grid.Column="3" Margin="{DynamicResource WolvenKitMarginTiny}"
-                                      ItemsSource="{Binding PreviewImageAlignments}" SelectedItem="{Binding PreviewImageAlignment}"
-                                      ToolTip="Center the item, or stand it on the bottom margin (shoes, props)" />
-                            <TextBlock Grid.Row="3" Grid.Column="2" Margin="{DynamicResource WolvenKitMarginTiny}" VerticalAlignment="Center" Text="Framing" />
-                            <ComboBox Grid.Row="3" Grid.Column="3" Margin="{DynamicResource WolvenKitMarginTiny}"
-                                      ItemsSource="{Binding PreviewImageFramings}" SelectedItem="{Binding PreviewImageFraming}"
-                                      ToolTip="Fit item: the item cropped to its pixels and fitted in, each icon framed anew. Camera view: what the camera shows, zoom and position as they are (margin and align don&apos;t apply)" />
-                            <TextBlock Grid.Row="3" Grid.Column="0" Margin="{DynamicResource WolvenKitMarginTiny}" VerticalAlignment="Center" Text="Background" />
-                            <ComboBox Grid.Row="3" Grid.Column="1" Margin="{DynamicResource WolvenKitMarginTiny}"
-                                      ItemsSource="{Binding PreviewBackgrounds}" SelectedItem="{Binding PreviewBackground}"
-                                      DisplayMemberPath="Label"
-                                      ToolTip="Transparent, or a solid color (e.g. white to mask the icon in an image editor)" />
-                        </Grid>
-
-                        <!-- One image of what is on screen, or one icon per picked appearance -->
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition />
-                                <ColumnDefinition />
-                            </Grid.ColumnDefinitions>
                             <Button
-                                Grid.Column="0"
                                 Margin="{DynamicResource WolvenKitMarginTiny}"
                                 Padding="{DynamicResource WolvenKitMarginTiny}"
                                 HorizontalAlignment="Stretch"
-                                IsEnabled="{Binding IsLoadingMaterials, Converter={StaticResource InvertBooleanConverter}}"
-                                Click="SavePreviewImage_OnClick"
-                                ToolTip="Save what is on screen now (this appearance, view, shading, wireframe) as one PNG with the settings above, e.g. for an inventory icon. The object is cropped and placed; zoom in or enlarge the preview for a sharper result."
-                                Content="Save Image..." />
-                            <Button
-                                Grid.Column="1"
-                                Margin="{DynamicResource WolvenKitMarginTiny}"
-                                Padding="{DynamicResource WolvenKitMarginTiny}"
-                                HorizontalAlignment="Stretch"
-                                IsEnabled="{Binding IsLoadingMaterials, Converter={StaticResource InvertBooleanConverter}}"
-                                Click="SaveAppearanceIcons_OnClick"
-                                ToolTip="Pick appearances, then save one icon per appearance into a folder as &lt;file&gt;_&lt;appearance&gt;.png: materials are generated and the item is framed for each, with the size, camera, angle and lighting chosen here. With a camera preset selected, every icon is taken from that preset (its view, projection and lighting)."
-                                Content="Save Appearance Icons..." />
-                        </Grid>
-                    </StackPanel>
-                </Expander>
+                                Foreground="{DynamicResource WolvenKitYellow}"
+                                Visibility="{Binding PanelVisibility.ShowExportEntity,
+                                                     Converter={StaticResource VisibilityConverter}}"
+                                Command="{Binding ExportEntityCommand}"
+                                ToolTip="This feature is experimental"
+                                Content="Export Appearance with Rig" />
+                        </StackPanel>
+                    </Expander>
 
-                <!-- Export: files for Blender; materials in mesh and entity previews, the rig in entities only.
-                     Not for sectors: hundreds of materials, and they belong to other meshes. -->
-                <Expander
-                    Margin="{DynamicResource WolvenKitMarginTiny}"
-                    Header="Export"
-                    Visibility="{Binding IsObjectPreview, Converter={StaticResource VisibilityConverter}}"
-                    IsExpanded="{Binding IsExportSectionExpanded}">
-                    <StackPanel Orientation="Vertical">
-                        <!-- Export Materials: bake every material to PNG; multilayer at the chosen size -->
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock
-                                Grid.Column="0"
-                                Margin="{DynamicResource WolvenKitMarginTiny}"
-                                VerticalAlignment="Center"
-                                Text="Size" />
-                            <ComboBox
-                                Grid.Column="1"
-                                MinWidth="80"
-                                Margin="{DynamicResource WolvenKitMarginTiny}"
-                                ItemsSource="{Binding MultilayerExportResolutions}"
-                                SelectedItem="{Binding MultilayerExportResolution}"
-                                ToolTip="Size of the exported multilayer maps (px); other materials keep the size of their textures" />
-                            <Button
-                                Grid.Column="2"
-                                Margin="{DynamicResource WolvenKitMarginTiny}"
-                                Padding="{DynamicResource WolvenKitMarginTiny}"
-                                HorizontalAlignment="Stretch"
-                                IsEnabled="{Binding IsLoadingMaterials, Converter={StaticResource InvertBooleanConverter}}"
-                                Command="{Binding ExportMaterialsCommand}"
-                                ToolTip="Bake all materials of this appearance to _d (sRGB), _n (OpenGL, Non-Color), _rm (G roughness, B metalness, Non-Color) and _emissive PNGs in a folder you choose. Multilayer maps use the size on the left."
-                                Content="Bake / Export Materials..." />
-                        </Grid>
-                        <Button
-                            Margin="{DynamicResource WolvenKitMarginTiny}"
-                            Padding="{DynamicResource WolvenKitMarginTiny}"
-                            HorizontalAlignment="Stretch"
-                            Foreground="{DynamicResource WolvenKitYellow}"
-                            Visibility="{Binding PanelVisibility.ShowExportEntity, Converter={StaticResource VisibilityConverter}}"
-                            Command="{Binding ExportEntityCommand}"
-                            ToolTip="This feature is experimental"
-                            Content="Export Appearance with Rig" />
-                    </StackPanel>
-                </Expander>
+                    <!-- Button Click="ReloadModels" Content="Zoom to Extents" / -->
 
-                <!-- Button Click="ReloadModels" Content="Zoom to Extents" / -->
-
-                <!-- Button Command="{Binding ExtractShadersCommand}" Content="Export Shaders" / -->
-            </StackPanel>
+                    <!-- Button Command="{Binding ExtractShadersCommand}" Content="Export Shaders" / -->
+                </StackPanel>
             </ScrollViewer>
 
             <!--syncfusion:SfTreeGrid
@@ -1322,276 +1562,280 @@
             </syncfusion:SfTreeGrid-->
 
             <!-- Node tree with a search box: name, node index or path; matches keep their branch -->
-            <DockPanel Grid.Row="1" Grid.Column="0">
-            <DockPanel DockPanel.Dock="Top" Margin="{DynamicResource WolvenKitMarginTiny}">
-                <TextBlock
-                    DockPanel.Dock="Left"
-                    Margin="0,0,6,0"
-                    VerticalAlignment="Center"
-                    Text="Search" />
-                <TextBlock
-                    x:Name="NodeSearchCount"
-                    DockPanel.Dock="Right"
-                    Margin="6,0,0,0"
-                    VerticalAlignment="Center"
-                    Opacity="0.7"
-                    Visibility="Collapsed"
-                    ToolTip="Rows found, not counting those inside another found row. Up to 200 get their parents opened" />
-                <Grid>
-                    <!-- right padding: room for the clear button over the text -->
-                    <TextBox
-                        x:Name="NodeSearchBox"
-                        Padding="0,0,20,0"
-                        PreviewKeyDown="NodeSearchBox_OnPreviewKeyDown"
-                        TextChanged="NodeSearchBox_OnTextChanged"
-                        ToolTip="Keeps the rows whose name, node index (264, 0264 or #264) or path contains this text, with their parents and what is under them. Ctrl+F: here; Esc: clear" />
-                    <Button
-                        x:Name="NodeSearchClearButton"
-                        Margin="0,0,2,0"
-                        Padding="4,0"
-                        HorizontalAlignment="Right"
+            <DockPanel
+                Grid.Row="1"
+                Grid.Column="0">
+                <DockPanel
+                    Margin="{DynamicResource WolvenKitMarginTiny}"
+                    DockPanel.Dock="Top">
+                    <TextBlock
+                        Margin="0,0,6,0"
                         VerticalAlignment="Center"
-                        Background="Transparent"
-                        BorderThickness="0"
-                        Cursor="Hand"
-                        Focusable="False"
+                        DockPanel.Dock="Left"
+                        Text="Search" />
+                    <TextBlock
+                        x:Name="NodeSearchCount"
+                        Margin="6,0,0,0"
+                        VerticalAlignment="Center"
                         Visibility="Collapsed"
-                        Click="ClearNodeSearch_OnClick"
-                        ToolTip="Clear the search (Esc)">
-                        <templates:IconBox
-                            IconPack="Material"
-                            Kind="Close"
-                            Margin="0"
-                            Size="{DynamicResource WolvenKitIconMicro}"
-                            Foreground="White" />
-                    </Button>
-                </Grid>
-            </DockPanel>
-            <!-- shown when a click in the viewport selects an object the search hides -->
-            <TextBlock
-                x:Name="NodeSearchHint"
-                DockPanel.Dock="Top"
-                Margin="{DynamicResource WolvenKitMarginTiny}"
-                Foreground="{DynamicResource WolvenKitYellow}"
-                TextWrapping="Wrap"
-                Visibility="Collapsed">
-                <Run Text="The selected object is hidden by the search." />
-                <Hyperlink Click="ClearNodeSearchAndReveal_OnClick">Clear search</Hyperlink>
-            </TextBlock>
-            <syncfusion:SfTreeGrid
-                x:Name="NodeTreeGrid"
-                Margin="-1,0,-1,-1"
-                FontSize="{DynamicResource WolvenKitFontAltTitle}"
-                ColumnSizer="AutoFillColumn"
-                AllowFiltering="True"
-                AllowResizingColumns="True"
-                AutoExpandMode="RootNodesExpanded"
-                AutoGenerateColumns="False"
-                CheckBoxMappingName="IsRendering"
-                ChildPropertyName="Children"
-                FilterLevel="Extended"
-                NodeCheckStateChanged="SfTreeGrid_NodeCheckStateChanged"
-                SelectedItem="{Binding SelectedItem}"
-                ShowCheckBox="True"
-                TreeGridContextMenuOpening="SfTreeGrid_OnTreeGridContextMenuOpening">
-                <syncfusion:SfTreeGrid.ExpanderContextMenu>
-                    <ContextMenu>
-                        <MenuItem
-                            Click="CopyComponentNameMenuItem_OnClick"
-                            Header="Copy component name">
-                            <MenuItem.Icon>
-                                <templates:IconBox
-                                    IconPack="Material"
-                                    Kind="Copy" />
-                            </MenuItem.Icon>
-                        </MenuItem>
+                        DockPanel.Dock="Right"
+                        Opacity="0.7"
+                        ToolTip="Rows found, not counting those inside another found row. Up to 200 get their parents opened" />
+                    <Grid>
+                        <!-- right padding: room for the clear button over the text -->
+                        <TextBox
+                            x:Name="NodeSearchBox"
+                            Padding="0,0,20,0"
+                            PreviewKeyDown="NodeSearchBox_OnPreviewKeyDown"
+                            TextChanged="NodeSearchBox_OnTextChanged"
+                            ToolTip="Keeps the rows whose name, node index (264, 0264 or #264) or path contains this text, with their parents and what is under them. Ctrl+F: here; Esc: clear" />
+                        <Button
+                            x:Name="NodeSearchClearButton"
+                            Margin="0,0,2,0"
+                            Padding="4,0"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            Visibility="Collapsed"
+                            Cursor="Hand"
+                            Focusable="False"
+                            Click="ClearNodeSearch_OnClick"
+                            ToolTip="Clear the search (Esc)">
+                            <templates:IconBox
+                                IconPack="Material"
+                                Kind="Close"
+                                Margin="0"
+                                Size="{DynamicResource WolvenKitIconMicro}"
+                                Foreground="White" />
+                        </Button>
+                    </Grid>
+                </DockPanel>
+                <!-- shown when a click in the viewport selects an object the search hides -->
+                <TextBlock
+                    x:Name="NodeSearchHint"
+                    Margin="{DynamicResource WolvenKitMarginTiny}"
+                    Foreground="{DynamicResource WolvenKitYellow}"
+                    Visibility="Collapsed"
+                    DockPanel.Dock="Top"
+                    TextWrapping="Wrap">
+                    <Run Text="The selected object is hidden by the search." />
+                    <Hyperlink Click="ClearNodeSearchAndReveal_OnClick">Clear search</Hyperlink>
+                </TextBlock>
+                <syncfusion:SfTreeGrid
+                    x:Name="NodeTreeGrid"
+                    Margin="-1,0,-1,-1"
+                    FontSize="{DynamicResource WolvenKitFontAltTitle}"
+                    ColumnSizer="AutoFillColumn"
+                    AllowFiltering="True"
+                    AllowResizingColumns="True"
+                    AutoExpandMode="RootNodesExpanded"
+                    AutoGenerateColumns="False"
+                    CheckBoxMappingName="IsRendering"
+                    ChildPropertyName="Children"
+                    FilterLevel="Extended"
+                    NodeCheckStateChanged="SfTreeGrid_NodeCheckStateChanged"
+                    SelectedItem="{Binding SelectedItem}"
+                    ShowCheckBox="True"
+                    TreeGridContextMenuOpening="SfTreeGrid_OnTreeGridContextMenuOpening">
+                    <syncfusion:SfTreeGrid.ExpanderContextMenu>
+                        <ContextMenu>
+                            <MenuItem
+                                Click="CopyComponentNameMenuItem_OnClick"
+                                Header="Copy component name">
+                                <MenuItem.Icon>
+                                    <templates:IconBox
+                                        IconPack="Material"
+                                        Kind="Copy" />
+                                </MenuItem.Icon>
+                            </MenuItem>
 
-                        <MenuItem
-                            Click="CollapseAllChildrenRecursiveMenuItem_OnClick"
-                            Header="Collapse All (Recursive)">
-                            <MenuItem.Icon>
-                                <templates:IconBox
-                                    IconPack="Material"
-                                    Kind="CollapseAll" />
-                            </MenuItem.Icon>
-                        </MenuItem>
+                            <MenuItem
+                                Click="CollapseAllChildrenRecursiveMenuItem_OnClick"
+                                Header="Collapse All (Recursive)">
+                                <MenuItem.Icon>
+                                    <templates:IconBox
+                                        IconPack="Material"
+                                        Kind="CollapseAll" />
+                                </MenuItem.Icon>
+                            </MenuItem>
 
-                        <MenuItem
-                            Click="ExpandAllChildrenRecursiveMenuItem_OnClick"
-                            Header="Expand All (Recursive)">
-                            <MenuItem.Icon>
-                                <templates:IconBox
-                                    IconPack="Material"
-                                    Kind="ExpandAll" />
-                            </MenuItem.Icon>
-                        </MenuItem>
+                            <MenuItem
+                                Click="ExpandAllChildrenRecursiveMenuItem_OnClick"
+                                Header="Expand All (Recursive)">
+                                <MenuItem.Icon>
+                                    <templates:IconBox
+                                        IconPack="Material"
+                                        Kind="ExpandAll" />
+                                </MenuItem.Icon>
+                            </MenuItem>
 
-                        <Separator />
+                            <Separator />
 
-                        <MenuItem
-                            Click="CheckAllChildrenMenuItem_OnClick"
-                            Header="Check All Children">
-                            <MenuItem.Icon>
-                                <templates:IconBox
-                                    IconPack="Material"
-                                    Kind="CheckboxMarked" />
-                            </MenuItem.Icon>
-                        </MenuItem>
+                            <MenuItem
+                                Click="CheckAllChildrenMenuItem_OnClick"
+                                Header="Check All Children">
+                                <MenuItem.Icon>
+                                    <templates:IconBox
+                                        IconPack="Material"
+                                        Kind="CheckboxMarked" />
+                                </MenuItem.Icon>
+                            </MenuItem>
 
-                        <MenuItem
-                            Click="CheckAllChildrenRecursiveMenuItem_OnClick"
-                            Header="Check All Children (Recursive)">
-                            <MenuItem.Icon>
-                                <templates:IconBox
-                                    IconPack="Material"
-                                    Kind="CheckboxMultipleMarked" />
-                            </MenuItem.Icon>
-                        </MenuItem>
+                            <MenuItem
+                                Click="CheckAllChildrenRecursiveMenuItem_OnClick"
+                                Header="Check All Children (Recursive)">
+                                <MenuItem.Icon>
+                                    <templates:IconBox
+                                        IconPack="Material"
+                                        Kind="CheckboxMultipleMarked" />
+                                </MenuItem.Icon>
+                            </MenuItem>
 
-                        <Separator />
+                            <Separator />
 
-                        <MenuItem
-                            Click="UncheckAllChildrenMenuItem_OnClick"
-                            Header="Uncheck All Children">
-                            <MenuItem.Icon>
-                                <templates:IconBox
-                                    IconPack="Material"
-                                    Kind="CheckboxBlank" />
-                            </MenuItem.Icon>
-                        </MenuItem>
+                            <MenuItem
+                                Click="UncheckAllChildrenMenuItem_OnClick"
+                                Header="Uncheck All Children">
+                                <MenuItem.Icon>
+                                    <templates:IconBox
+                                        IconPack="Material"
+                                        Kind="CheckboxBlank" />
+                                </MenuItem.Icon>
+                            </MenuItem>
 
-                        <MenuItem
-                            Click="UncheckAllChildrenRecursiveMenuItem_OnClick"
-                            Header="Uncheck All Children (Recursive)">
-                            <MenuItem.Icon>
-                                <templates:IconBox
-                                    IconPack="Material"
-                                    Kind="CheckboxMultipleBlank" />
-                            </MenuItem.Icon>
-                        </MenuItem>
-                    </ContextMenu>
-                </syncfusion:SfTreeGrid.ExpanderContextMenu>
+                            <MenuItem
+                                Click="UncheckAllChildrenRecursiveMenuItem_OnClick"
+                                Header="Uncheck All Children (Recursive)">
+                                <MenuItem.Icon>
+                                    <templates:IconBox
+                                        IconPack="Material"
+                                        Kind="CheckboxMultipleBlank" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                        </ContextMenu>
+                    </syncfusion:SfTreeGrid.ExpanderContextMenu>
 
-                <syncfusion:SfTreeGrid.RecordContextMenu>
-                    <ContextMenu>
-                        <MenuItem
-                            Click="CollapseAllChildrenRecursiveMenuItem_OnClick"
-                            Header="Collapse All (Recursive)">
-                            <MenuItem.Icon>
-                                <templates:IconBox
-                                    IconPack="Material"
-                                    Kind="CollapseAll" />
-                            </MenuItem.Icon>
-                        </MenuItem>
+                    <syncfusion:SfTreeGrid.RecordContextMenu>
+                        <ContextMenu>
+                            <MenuItem
+                                Click="CollapseAllChildrenRecursiveMenuItem_OnClick"
+                                Header="Collapse All (Recursive)">
+                                <MenuItem.Icon>
+                                    <templates:IconBox
+                                        IconPack="Material"
+                                        Kind="CollapseAll" />
+                                </MenuItem.Icon>
+                            </MenuItem>
 
-                        <MenuItem
-                            Click="ExpandAllChildrenRecursiveMenuItem_OnClick"
-                            Header="Expand All (Recursive)">
-                            <MenuItem.Icon>
-                                <templates:IconBox
-                                    IconPack="Material"
-                                    Kind="ExpandAll" />
-                            </MenuItem.Icon>
-                        </MenuItem>
+                            <MenuItem
+                                Click="ExpandAllChildrenRecursiveMenuItem_OnClick"
+                                Header="Expand All (Recursive)">
+                                <MenuItem.Icon>
+                                    <templates:IconBox
+                                        IconPack="Material"
+                                        Kind="ExpandAll" />
+                                </MenuItem.Icon>
+                            </MenuItem>
 
-                        <Separator />
+                            <Separator />
 
-                        <MenuItem
-                            Click="CheckAllChildrenMenuItem_OnClick"
-                            Header="Check All Children">
-                            <MenuItem.Icon>
-                                <templates:IconBox
-                                    IconPack="Material"
-                                    Kind="CheckboxMultipleMarked" />
-                            </MenuItem.Icon>
-                        </MenuItem>
+                            <MenuItem
+                                Click="CheckAllChildrenMenuItem_OnClick"
+                                Header="Check All Children">
+                                <MenuItem.Icon>
+                                    <templates:IconBox
+                                        IconPack="Material"
+                                        Kind="CheckboxMultipleMarked" />
+                                </MenuItem.Icon>
+                            </MenuItem>
 
-                        <MenuItem
-                            Click="CheckAllChildrenRecursiveMenuItem_OnClick"
-                            Header="Check All Children (Recursive)">
-                            <MenuItem.Icon>
-                                <templates:IconBox
-                                    IconPack="Material"
-                                    Kind="CheckboxMultipleMarkedCircle" />
-                            </MenuItem.Icon>
-                        </MenuItem>
+                            <MenuItem
+                                Click="CheckAllChildrenRecursiveMenuItem_OnClick"
+                                Header="Check All Children (Recursive)">
+                                <MenuItem.Icon>
+                                    <templates:IconBox
+                                        IconPack="Material"
+                                        Kind="CheckboxMultipleMarkedCircle" />
+                                </MenuItem.Icon>
+                            </MenuItem>
 
-                        <Separator />
+                            <Separator />
 
-                        <MenuItem
-                            Click="UncheckAllChildrenMenuItem_OnClick"
-                            Header="Uncheck All Children">
-                            <MenuItem.Icon>
-                                <templates:IconBox
-                                    IconPack="Material"
-                                    Kind="CheckboxBlank" />
-                            </MenuItem.Icon>
-                        </MenuItem>
+                            <MenuItem
+                                Click="UncheckAllChildrenMenuItem_OnClick"
+                                Header="Uncheck All Children">
+                                <MenuItem.Icon>
+                                    <templates:IconBox
+                                        IconPack="Material"
+                                        Kind="CheckboxBlank" />
+                                </MenuItem.Icon>
+                            </MenuItem>
 
-                        <MenuItem
-                            Click="UncheckAllChildrenRecursiveMenuItem_OnClick"
-                            Header="Uncheck All Children (Recursive)">
-                            <MenuItem.Icon>
-                                <templates:IconBox
-                                    IconPack="Material"
-                                    Kind="CheckboxMultipleBlank" />
-                            </MenuItem.Icon>
-                        </MenuItem>
-                    </ContextMenu>
-                </syncfusion:SfTreeGrid.RecordContextMenu>
+                            <MenuItem
+                                Click="UncheckAllChildrenRecursiveMenuItem_OnClick"
+                                Header="Uncheck All Children (Recursive)">
+                                <MenuItem.Icon>
+                                    <templates:IconBox
+                                        IconPack="Material"
+                                        Kind="CheckboxMultipleBlank" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                        </ContextMenu>
+                    </syncfusion:SfTreeGrid.RecordContextMenu>
 
-                <syncfusion:SfTreeGrid.Columns>
-                    <syncfusion:TreeGridTextColumn
-                        ColumnSizer="Auto"
-                        HeaderText="Name"
-                        MappingName="Text"
-                        MinimumWidth="100" />
+                    <syncfusion:SfTreeGrid.Columns>
+                        <syncfusion:TreeGridTextColumn
+                            ColumnSizer="Auto"
+                            HeaderText="Name"
+                            MappingName="Text"
+                            MinimumWidth="100" />
 
-                    <!-- Node type (sectors): the funnel picks the kinds to show -->
-                    <syncfusion:TreeGridTextColumn
-                        x:Name="NodeTypeColumn"
-                        ColumnSizer="Auto"
-                        HeaderText="Type"
-                        IsHidden="True"
-                        MappingName="WorldNodeType" />
+                        <!-- Node type (sectors): the funnel picks the kinds to show -->
+                        <syncfusion:TreeGridTextColumn
+                            x:Name="NodeTypeColumn"
+                            ColumnSizer="Auto"
+                            HeaderText="Type"
+                            IsHidden="True"
+                            MappingName="WorldNodeType" />
 
-                    <syncfusion:TreeGridTextColumn
-                        ColumnSizer="SizeToCells"
-                        HeaderText="Appearance"
-                        MappingName="AppearanceName"
-                        MinimumWidth="50" />
+                        <syncfusion:TreeGridTextColumn
+                            ColumnSizer="SizeToCells"
+                            HeaderText="Appearance"
+                            MappingName="AppearanceName"
+                            MinimumWidth="50" />
 
-                    <syncfusion:TreeGridTextColumn
-                        ColumnSizer="Auto"
-                        HeaderText="#"
-                        HeaderToolTipTemplate="{StaticResource WorldNodeIndexToolTipTemplate}"
-                        MinimumWidth="50"
-                        ShowHeaderToolTip="True"
-                        HeaderTemplate="{StaticResource HeaderIconTemplate_WorldNodeIdx}"
-                        MappingName="WorldNodeIndex" />
+                        <syncfusion:TreeGridTextColumn
+                            ColumnSizer="Auto"
+                            HeaderText="#"
+                            HeaderToolTipTemplate="{StaticResource WorldNodeIndexToolTipTemplate}"
+                            MinimumWidth="50"
+                            ShowHeaderToolTip="True"
+                            HeaderTemplate="{StaticResource HeaderIconTemplate_WorldNodeIdx}"
+                            MappingName="WorldNodeIndex" />
 
-                    <syncfusion:TreeGridTextColumn
-                        ColumnSizer="Auto"
-                        HeaderText="Material"
-                        MappingName="MaterialDisplayName"
-                        MinimumWidth="80" />
+                        <syncfusion:TreeGridTextColumn
+                            ColumnSizer="Auto"
+                            HeaderText="Material"
+                            MappingName="MaterialDisplayName"
+                            MinimumWidth="80" />
 
-                    <syncfusion:TreeGridTextColumn
-                        ColumnSizer="Auto"
-                        HeaderText="#"
-                        ShowHeaderToolTip="True"
-                        HeaderToolTipTemplate="{StaticResource WorldNodeDataIndicesToolTipTemplate}"
-                        HeaderTemplate="{StaticResource HeaderIconTemplate_WorldNodeDataIdx}"
-                        MinimumWidth="50"
-                        MappingName="WorldNodeDataIndices" />
+                        <syncfusion:TreeGridTextColumn
+                            ColumnSizer="Auto"
+                            HeaderText="#"
+                            ShowHeaderToolTip="True"
+                            HeaderToolTipTemplate="{StaticResource WorldNodeDataIndicesToolTipTemplate}"
+                            HeaderTemplate="{StaticResource HeaderIconTemplate_WorldNodeDataIdx}"
+                            MinimumWidth="50"
+                            MappingName="WorldNodeDataIndices" />
 
-                    <syncfusion:TreeGridTextColumn
-                        ColumnSizer="AutoFillColumn"
-                        HeaderText="DepotPath"
-                        MappingName="DepotPath"
-                        MinimumWidth="80" />
-                </syncfusion:SfTreeGrid.Columns>
-            </syncfusion:SfTreeGrid>
+                        <syncfusion:TreeGridTextColumn
+                            ColumnSizer="AutoFillColumn"
+                            HeaderText="DepotPath"
+                            MappingName="DepotPath"
+                            MinimumWidth="80" />
+                    </syncfusion:SfTreeGrid.Columns>
+                </syncfusion:SfTreeGrid>
             </DockPanel>
 
             <!--ItemsControl ItemsSource="{Binding SelectedAppearance.Models, Mode=OneWay, UpdateSourceTrigger=PropertyChanged}">
