@@ -1,0 +1,6 @@
+changes:
+    - type: "fixed"
+      packages: ["App"]
+      pr-number: 3336
+      author: "Ametis81"
+      description: "3D previews no longer crash on click when Direct3D can't render (Linux / Proton, #2996): a short message in the viewport and the error in the log once. New Display setting to render 3D previews to their own window (swap chain), without the D3D9Ex / WPF image interop that Wine may lack; off by default."
