@@ -158,8 +158,11 @@ public class CVariantConverter : CustomRedConverter<CVariant>
             throw new JsonException();
         }
 
+        string? redTypeName = null;
         Type? type = null;
         IRedType? result = null;
+        var hasValueProperty = false;
+        var hasExplicitNullValue = false;
 
         while (reader.Read())
         {
@@ -167,9 +170,14 @@ public class CVariantConverter : CustomRedConverter<CVariant>
             {
                 if (result == null)
                 {
-                    if (type is { IsGenericType: true } && (type.GetGenericTypeDefinition() == typeof(CHandle<>) || type.GetGenericTypeDefinition() == typeof(CWeakHandle<>)))
+                    if (hasValueProperty && !hasExplicitNullValue && type is { IsGenericType: true } && (type.GetGenericTypeDefinition() == typeof(CHandle<>) || type.GetGenericTypeDefinition() == typeof(CWeakHandle<>)))
                     {
                         return new CVariant { Value = RedTypeManager.CreateRedType(type) };
+                    }
+
+                    if (!string.IsNullOrEmpty(redTypeName))
+                    {
+                        return new CVariant { TypeName = redTypeName };
                     }
 
                     throw new JsonException();
@@ -195,7 +203,8 @@ public class CVariantConverter : CustomRedConverter<CVariant>
                         throw new JsonException();
                     }
 
-                    (type, _) = RedReflection.GetCSTypeFromRedType(reader.GetString().NotNull(), RedJsonSerializer.GetHeader().GameVersion);
+                    redTypeName = reader.GetString().NotNull();
+                    (type, _) = RedReflection.GetCSTypeFromRedType(redTypeName, RedJsonSerializer.GetHeader().GameVersion);
                     break;
                 }
 
@@ -206,7 +215,8 @@ public class CVariantConverter : CustomRedConverter<CVariant>
                         throw new JsonException();
                     }
 
-                    (type, _) = RedReflection.GetCSTypeFromRedType(reader.GetString().NotNull(), RedJsonSerializer.GetHeader().GameVersion);
+                    redTypeName = reader.GetString().NotNull();
+                    (type, _) = RedReflection.GetCSTypeFromRedType(redTypeName, RedJsonSerializer.GetHeader().GameVersion);
                     break;
                 }
 
@@ -215,6 +225,14 @@ public class CVariantConverter : CustomRedConverter<CVariant>
                     if (type == null)
                     {
                         throw new JsonException();
+                    }
+
+                    hasValueProperty = true;
+                    if (reader.TokenType == JsonTokenType.Null)
+                    {
+                        result = null;
+                        hasExplicitNullValue = true;
+                        break;
                     }
 
                     var converter = options.GetConverter(type);
@@ -242,14 +260,26 @@ public class CVariantConverter : CustomRedConverter<CVariant>
 
     public override void Write(Utf8JsonWriter writer, CVariant value, JsonSerializerOptions options)
     {
+        var redTypeName = value.TypeName;
+        if (string.IsNullOrEmpty(redTypeName))
+        {
+            writer.WriteNullValue();
+            return;
+        }
+
         writer.WriteStartObject();
 
-        var redTypeName = RedReflection.GetRedTypeFromCSType(value.Value.NotNull().GetType());
         writer.WriteString("$type", redTypeName);
 
         writer.WritePropertyName("Value");
-
-        JsonSerializer.Serialize(writer, (object)value.Value, options);
+        if (value.Value != null)
+        {
+            JsonSerializer.Serialize(writer, (object)value.Value, options);
+        }
+        else
+        {
+            writer.WriteNullValue();
+        }
 
         writer.WriteEndObject();
     }
