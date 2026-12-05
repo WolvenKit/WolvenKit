@@ -120,7 +120,7 @@ public class WolvenKitViewport3DX : Viewport3DX
 
     /// <summary>
     /// Render to its own window when the setting says so. Under Wine the D3D11 to D3D9Ex image interop leaves the view
-    /// black without an error (#2996), so the setting is turned on there once (SettingsManager / SettingsDto), and the
+    /// black without an error (#2996), so the setting is turned on there once (SettingsDto.MigrateSettings), and the
     /// main window isn't layered, so the view's own window shows (MainView).
     /// </summary>
     private bool WantsSwapChain => _settings?.UseSwapChainRendering == true;
