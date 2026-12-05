@@ -1657,7 +1657,8 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
 
     public Dictionary<string, PBRMaterial> Materials { get; set; } = new();
 
-    public List<SubmeshComponent> MakeMesh(CMesh cMesh, ulong chunkMask = ulong.MaxValue, int appearanceIndex = 0, string? meshPath = null)
+    public List<SubmeshComponent> MakeMesh(CMesh cMesh, ulong chunkMask = ulong.MaxValue, int appearanceIndex = 0, string? meshPath = null,
+        System.Numerics.Matrix4x4[]? skinCorrections = null)
     {
         if (cMesh.RenderResourceBlob == null || cMesh.RenderResourceBlob.Chunk is not rendRenderMeshBlob rendblob)
         {
@@ -1669,6 +1670,15 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
         var meshesinfo = MeshTools.GetMeshesinfo(rendblob, cMesh);
 
         var expMeshes = MeshTools.ContainRawMesh(ms, meshesinfo, false, ulong.MaxValue);
+
+        // a skinned mesh bound in another pose than its rig's rest: where the game shows it
+        if (skinCorrections is not null)
+        {
+            foreach (var raw in expMeshes)
+            {
+                ApplySkinBindCorrections(raw, skinCorrections);
+            }
+        }
 
         var list = new List<SubmeshComponent>();
 
@@ -9239,18 +9249,22 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
     /// Used for sector nodes, their instances, and entity components (sectors place the
     /// same .ent and .mesh many times).
     /// </summary>
-    private List<SubmeshComponent> MakeMeshShared(CMesh mesh, ulong chunkMask, int appearanceIndex, string meshPath)
+    private List<SubmeshComponent> MakeMeshShared(CMesh mesh, ulong chunkMask, int appearanceIndex, string meshPath,
+        (System.Numerics.Matrix4x4[] Corrections, string Rig)? skin = null)
     {
         if (string.IsNullOrEmpty(meshPath))
         {
             // No stable key: build without sharing.
-            return MakeMesh(mesh, chunkMask, appearanceIndex, meshPath);
+            return MakeMesh(mesh, chunkMask, appearanceIndex, meshPath, skin?.Corrections);
         }
 
-        var key = $"{meshPath}|{chunkMask}|{appearanceIndex}";
+        // moved to a rig's rest pose: shared only with the parts skinned to the same rig
+        var key = skin is { Rig: var rig }
+            ? $"{meshPath}|{chunkMask}|{appearanceIndex}|{rig}"
+            : $"{meshPath}|{chunkMask}|{appearanceIndex}";
         if (!_sectorMeshTemplates.TryGetValue(key, out var template))
         {
-            template = MakeMesh(mesh, chunkMask, appearanceIndex, meshPath);
+            template = MakeMesh(mesh, chunkMask, appearanceIndex, meshPath, skin?.Corrections);
             _sectorMeshTemplates[key] = template;
         }
 
@@ -10712,6 +10726,8 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
         try
         {
             RenderEntity(_data as entEntityTemplate);
+            // a weapon's entity: its parts come from its records (see RDTMeshViewModel.Weapon.cs)
+            LookForWeaponParts();
         }
         catch (Exception e)
         {
@@ -10807,6 +10823,7 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
                             BindName = bindName,
                             SlotName = slotName
                         };
+                        CollectRigRestPose(enc.Name.ToString().NotNull(), rig, enc.Rig.DepotPath.GetResolvedText(), bindName);
                     }
 
                     break;
@@ -10827,6 +10844,59 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
         }
     }
 
+    /// <summary>
+    /// An entity appearance from its components: bound ones under their parents, materials, meshes (moved to their
+    /// rigs' rest pose where they are bound in another) and the LOD table.
+    /// </summary>
+    private Appearance BuildEntityAppearance(CName name, ResourcePath resource, List<LoadableModel> models)
+    {
+        var a = new Appearance(name.ToString().NotNull())
+        {
+            AppearanceName = name,
+            Resource = resource,
+            Models = models,
+        };
+
+        foreach (var model in a.Models)
+        {
+            if (a.Models.FirstOrDefault(x => x.Name == model.BindName) is var parentModel &&
+                parentModel is not null)
+            {
+                parentModel.AddModel(model);
+            }
+            else
+            {
+                a.BindableModels.Add(model);
+            }
+
+            foreach (var material in model.Materials)
+            {
+                _buildingAppearance = a;
+                a.RawMaterials[material.Name] = material;
+            }
+
+            if (model.MeshFile?.RootChunk is CMesh mesh)
+            {
+                var meshPath = model.DepotPath.GetResolvedText() ?? string.Empty;
+                model.Meshes = MakeMeshShared(mesh, model.ChunkMask, model.AppearanceIndex, meshPath,
+                    SkinBindCorrections(mesh, model.SkinName));
+            }
+
+            foreach (var m in model.Meshes)
+            {
+                if (!a.LODLUT.TryGetValue(m.LOD, out var value))
+                {
+                    value = new List<SubmeshComponent>();
+                    a.LODLUT[m.LOD] = value;
+                }
+
+                value.Add(m);
+            }
+        }
+
+        return a;
+    }
+
     public GroupModel3DExt? RenderEntity(entEntityTemplate? ent, Appearance? appearance = null, string? appearanceName = null,
         string? sectorAppearance = null)
     {
@@ -10845,6 +10915,7 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
             // (same component names, other bones) must not place this one's components.
             Rigs.Clear();
             _slotSets.Clear();
+            _rigRestPoses.Clear();
         }
 
         if (ent.Appearances.Count > 0)
@@ -10935,48 +11006,7 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
                 LoadPartsOverrides(appDef, loadableModels);
                 ResolvePlacedParents(loadableModels, placed);
 
-                var a = new Appearance(app.AppearanceName.ToString().NotNull())
-                {
-                    AppearanceName = app.AppearanceName,
-                    Resource = app.AppearanceResource.DepotPath,
-                    Models = loadableModels,
-                };
-
-                foreach (var model in a.Models)
-                {
-                    if (a.Models.FirstOrDefault(x => x.Name == model.BindName) is var parentModel &&
-                        parentModel is not null)
-                    {
-                        parentModel.AddModel(model);
-                    }
-                    else
-                    {
-                        a.BindableModels.Add(model);
-                    }
-
-                    foreach (var material in model.Materials)
-                    {
-                        _buildingAppearance = a;
-                        a.RawMaterials[material.Name] = material;
-                    }
-
-                    if (model.MeshFile?.RootChunk is CMesh mesh)
-                    {
-                        var meshPath = model.DepotPath.GetResolvedText() ?? string.Empty;
-                        model.Meshes = MakeMeshShared(mesh, model.ChunkMask, model.AppearanceIndex, meshPath);
-                    }
-
-                    foreach (var m in model.Meshes)
-                    {
-                        if (!a.LODLUT.TryGetValue(m.LOD, out var value))
-                        {
-                            value = new List<SubmeshComponent>();
-                            a.LODLUT[m.LOD] = value;
-                        }
-
-                        value.Add(m);
-                    }
-                }
+                var a = BuildEntityAppearance(app.AppearanceName, app.AppearanceResource.DepotPath, loadableModels);
 
                 if (appearance == null)
                 {
@@ -11006,6 +11036,14 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
         // ent.appearances.Count == null => it's not a root entity
         CollectRigsAndSlots(pkg.Chunks);
         var rootPlaced = CollectPlacedComponents(pkg.Chunks);
+
+        // a weapon's entity, put together from the parts picked in the weapon section
+        if (appearance == null && WeaponSlots.Count > 0)
+        {
+            RenderWeapon(pkg, rootPlaced);
+            return new GroupModel3DExt();
+        }
+
         var models = LoadMeshes(pkg.Chunks);
 
         if (models.Count == 0)
@@ -11030,7 +11068,8 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
             if (model.MeshFile?.RootChunk is CMesh mesh)
             {
                 var meshPath = model.DepotPath.GetResolvedText() ?? string.Empty;
-                model.Meshes = MakeMeshShared(mesh, model.ChunkMask, model.AppearanceIndex, meshPath);
+                model.Meshes = MakeMeshShared(mesh, model.ChunkMask, model.AppearanceIndex, meshPath,
+                    SkinBindCorrections(mesh, model.SkinName));
             }
 
             // the component's place in the entity (its own transform, then what it is bound to)
@@ -11098,7 +11137,8 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
                     if (model.MeshFile?.RootChunk is CMesh modelMesh)
                     {
                         var meshPath = model.DepotPath.GetResolvedText() ?? string.Empty;
-                        model.Meshes = MakeMeshShared(modelMesh, model.ChunkMask, model.AppearanceIndex, meshPath);
+                        model.Meshes = MakeMeshShared(modelMesh, model.ChunkMask, model.AppearanceIndex, meshPath,
+                            SkinBindCorrections(modelMesh, model.SkinName));
                     }
 
                     var placedGroup = PlacedModelGroup(model, variantModels);
