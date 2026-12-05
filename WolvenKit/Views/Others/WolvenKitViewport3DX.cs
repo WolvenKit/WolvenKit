@@ -36,10 +36,8 @@ public class WolvenKitViewport3DX : Viewport3DX
             Report(e.Exception);
 
             // instead of the whole exception in the viewport (Helix's text when nobody handles it)
-            SetCurrentValue(MessageTextProperty,
-                "3D preview can't render: Direct3D 11 failed (see the log).\n" +
-                "On Linux / Proton, the prefix needs working Direct3D 11 (DXVK); " +
-                "try Settings > Display > render to their own window (swap chain).");
+            SetCurrentValue(MessageTextProperty, "3D preview can't render: Direct3D 11 failed (see the log).\n" +
+                (IsWine ? WineHint : "Try Settings > Display > render to their own window (swap chain)."));
             e.Handled = true;
         };
         OnRendered += (_, _) => LogAdapter();
@@ -162,9 +160,34 @@ public class WolvenKitViewport3DX : Viewport3DX
 
         _reported = true;
         var logger = Locator.Current.GetService<ILoggerService>();
-        logger?.Error("The 3D preview can't render (Direct3D 11 failed). On Linux / Proton, 3D previews need a prefix " +
-                      "with working Direct3D 11 (DXVK).");
+        logger?.Error("The 3D preview can't render (Direct3D 11 failed)." + (IsWine ? " " + WineHint : ""));
         logger?.Error(exception);
+    }
+
+    /// <summary>
+    /// Under Wine / Proton: its own d3dcompiler_47 lacks parts of shader reflection (GetMinFeatureLevel: E_NOTIMPL,
+    /// issue #2996), so Helix can't load its shaders; Microsoft's, installed with protontricks, has them.
+    /// </summary>
+    private const string WineHint =
+        "Running under Wine / Proton: install Microsoft's shader compiler into the prefix " +
+        "(protontricks <appid> d3dcompiler_47) and use DXVK.";
+
+    /// <summary>Whether WolvenKit runs under Wine (Proton included): it keeps its settings under this key.</summary>
+    private static bool IsWine => s_isWine ??= DetectWine();
+
+    private static bool? s_isWine;
+
+    private static bool DetectWine()
+    {
+        try
+        {
+            using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Wine");
+            return key is not null;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
     }
 
     /// <summary>
