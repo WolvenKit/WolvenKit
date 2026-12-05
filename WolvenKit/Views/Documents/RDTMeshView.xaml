@@ -83,8 +83,8 @@
             </Expander>
         </StackPanel>
 
-        <hx:Viewport3DX
-            Name="hxViewport"
+        <others:WolvenKitViewport3DX
+            x:Name="hxViewport"
             Grid.Row="0"
             Grid.Column="0"
             IsEnabled="{Binding IsLoaded}"
@@ -108,7 +108,7 @@
                 object up to 8 times; sectors and blocks (thousands of objects) use the one-pass weighted
                 blend. Cut-out materials (foliage, fences) are opaque with an alpha test either way.
             -->
-            <hx:Viewport3DX.Style>
+            <others:WolvenKitViewport3DX.Style>
                 <Style TargetType="hx:Viewport3DX">
                     <Setter Property="OITRenderMode" Value="DepthPeeling" />
                     <Style.Triggers>
@@ -117,9 +117,9 @@
                         </DataTrigger>
                     </Style.Triggers>
                 </Style>
-            </hx:Viewport3DX.Style>
+            </others:WolvenKitViewport3DX.Style>
 
-            <hx:Viewport3DX.InputBindings>
+            <others:WolvenKitViewport3DX.InputBindings>
                 <MouseBinding
                     Command="hx:ViewportCommands.Rotate"
                     Gesture="LeftClick" />
@@ -129,7 +129,7 @@
                 <MouseBinding
                     Command="hx:ViewportCommands.Rotate"
                     Gesture="Shift+MiddleClick" />
-            </hx:Viewport3DX.InputBindings>
+            </others:WolvenKitViewport3DX.InputBindings>
 
             <hx:DirectionalLight3D
                 IsRendering="{Binding UseWorkLighting}"
@@ -194,7 +194,7 @@
             </hx:DynamicReflectionMap3D>
 
             <!-- hx:Element3DPresenter Content="{Binding GroupModel}" / -->
-            <hx:Viewport3DX.ContextMenu>
+            <others:WolvenKitViewport3DX.ContextMenu>
                 <ContextMenu>
                     <MenuItem
                         Click="ReloadModels"
@@ -207,8 +207,8 @@
                         </MenuItem.Icon>
                     </MenuItem>
                 </ContextMenu>
-            </hx:Viewport3DX.ContextMenu>
-        </hx:Viewport3DX>
+            </others:WolvenKitViewport3DX.ContextMenu>
+        </others:WolvenKitViewport3DX>
 
         <!-- View switches on the viewport (mesh / entity previews): shading Material / Clay, and
              wireframe Off / Over shaded / Wireframe only, one click each; "Over shaded" also gets

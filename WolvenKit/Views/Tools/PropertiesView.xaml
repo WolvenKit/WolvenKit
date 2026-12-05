@@ -409,8 +409,8 @@
                     <Border
                         Name="ViewportBorder"
                         Background="{DynamicResource ContentBackground}">
-                        <hx:Viewport3DX
-                            Name="hxViewport"
+                        <others:WolvenKitViewport3DX
+                            x:Name="hxViewport"
                             BackgroundColor="{DynamicResource WolvenKitViewportBackgroundColor}"
                             Camera="{Binding Camera}"
                             CoordinateSystemLabelForeground="White"
@@ -420,7 +420,7 @@
                             FXAALevel="High"
                             UseDefaultGestures="False"
                             ZoomExtentsWhenLoaded="True">
-                            <hx:Viewport3DX.InputBindings>
+                            <others:WolvenKitViewport3DX.InputBindings>
                                 <MouseBinding
                                     Command="hx:ViewportCommands.Rotate"
                                     Gesture="LeftClick" />
@@ -430,7 +430,7 @@
                                 <MouseBinding
                                     Command="hx:ViewportCommands.Rotate"
                                     Gesture="Shift+MiddleClick" />
-                            </hx:Viewport3DX.InputBindings>
+                            </others:WolvenKitViewport3DX.InputBindings>
 
                             <hx:DirectionalLight3D
                                 Direction="0, -1, 0"
@@ -454,7 +454,7 @@
                                     ItemsSource="{Binding ModelGroup}" />
                             </hx:DynamicReflectionMap3D>
 
-                            <hx:Viewport3DX.ContextMenu>
+                            <others:WolvenKitViewport3DX.ContextMenu>
                                 <ContextMenu Style="{StaticResource WPFContextMenuStyle}">
                                     <MenuItem
                                         Click="ReloadModels"
@@ -467,8 +467,8 @@
                                         </MenuItem.Icon>
                                     </MenuItem>
                                 </ContextMenu>
-                            </hx:Viewport3DX.ContextMenu>
-                        </hx:Viewport3DX>
+                            </others:WolvenKitViewport3DX.ContextMenu>
+                        </others:WolvenKitViewport3DX>
                     </Border>
 
                     <StackPanel

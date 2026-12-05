@@ -77,6 +77,7 @@ public class SettingsDto : ISettingsDto
         // Interface
         UiScale = settings.UiScale;
         ShowFilePreview = settings.ShowFilePreview;
+        UseSwapChainRendering = settings.UseSwapChainRendering;
         ShowAdvancedOptions = settings.ShowAdvancedOptions;
         MultilayerPaletteGrid = settings.MultilayerPaletteGrid;
         ShowColorScaleDropdown = settings.ShowColorScaleDropdown;
@@ -160,6 +161,7 @@ public class SettingsDto : ISettingsDto
     // Default to 0 to automatically scale on first launch
     public int UiScale { get; set; }
     public bool ShowFilePreview { get; set; }
+    public bool UseSwapChainRendering { get; set; }
     public bool ShowAdvancedOptions { get; set; }
     public bool MultilayerPaletteGrid { get; set; } = true;
     public bool ShowColorScaleDropdown { get; set; }
@@ -233,6 +235,7 @@ public class SettingsDto : ISettingsDto
         // Interface
         settingsManager.UiScale = UiScale;
         settingsManager.ShowFilePreview = ShowFilePreview;
+        settingsManager.UseSwapChainRendering = UseSwapChainRendering;
         settingsManager.ShowAdvancedOptions = ShowAdvancedOptions;
         settingsManager.MultilayerPaletteGrid = MultilayerPaletteGrid;
         settingsManager.ShowColorScaleDropdown = ShowColorScaleDropdown;
