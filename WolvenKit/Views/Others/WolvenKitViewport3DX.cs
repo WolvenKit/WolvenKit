@@ -29,7 +29,7 @@ public class WolvenKitViewport3DX : Viewport3DX
     public WolvenKitViewport3DX()
     {
         // render to its own window, without the D3D9Ex / WPF image interop Wine may lack (set before the template)
-        SetCurrentValue(EnableSwapChainRenderingProperty, _settings?.UseSwapChainRendering == true);
+        SetCurrentValue(EnableSwapChainRenderingProperty, WantsSwapChain);
 
         RenderExceptionOccurred += (_, e) =>
         {
@@ -99,7 +99,7 @@ public class WolvenKitViewport3DX : Viewport3DX
     /// <summary>Switches the render host when the setting differs from how this preview renders.</summary>
     private void FollowSetting()
     {
-        var wanted = _settings?.UseSwapChainRendering == true;
+        var wanted = WantsSwapChain;
         if (wanted == EnableSwapChainRendering || Template is null)
         {
             return;
@@ -117,6 +117,13 @@ public class WolvenKitViewport3DX : Viewport3DX
             EnableSwapChainRendering && _app is { IsOverlayShown: true } or { IsDialogShown: true }
                 ? Visibility.Hidden
                 : Visibility.Visible);
+
+    /// <summary>
+    /// Render to its own window: when the setting says so, and always under Wine, where the D3D11 to D3D9Ex image
+    /// interop leaves the view black without an error (#2996); the main window isn't layered there, so the view's
+    /// own window shows (MainView).
+    /// </summary>
+    private bool WantsSwapChain => IsWine || _settings?.UseSwapChainRendering == true;
 
     /// <summary>Whether Direct3D renders here: false after a render error (Helix removed its host).</summary>
     public bool CanRender => RenderContext is not null;
@@ -172,23 +179,7 @@ public class WolvenKitViewport3DX : Viewport3DX
         "Running under Wine / Proton: install Microsoft's shader compiler into the prefix " +
         "(protontricks <appid> d3dcompiler_47) and use DXVK.";
 
-    /// <summary>Whether WolvenKit runs under Wine (Proton included): it keeps its settings under this key.</summary>
-    private static bool IsWine => s_isWine ??= DetectWine();
-
-    private static bool? s_isWine;
-
-    private static bool DetectWine()
-    {
-        try
-        {
-            using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Wine");
-            return key is not null;
-        }
-        catch (Exception)
-        {
-            return false;
-        }
-    }
+    private static bool IsWine => WolvenKit.Helpers.WineHelper.IsWine;
 
     /// <summary>
     /// Once per mode (and again after the setting changes), after a frame rendered: the adapter and Direct3D level,
