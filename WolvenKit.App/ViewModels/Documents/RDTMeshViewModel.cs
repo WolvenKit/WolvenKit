@@ -10726,6 +10726,8 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
         try
         {
             RenderEntity(_data as entEntityTemplate);
+            // a weapon's entity: its parts come from its records (see RDTMeshViewModel.Weapon.cs)
+            LookForWeaponParts();
         }
         catch (Exception e)
         {
@@ -10842,6 +10844,59 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
         }
     }
 
+    /// <summary>
+    /// An entity appearance from its components: bound ones under their parents, materials, meshes (moved to their
+    /// rigs' rest pose where they are bound in another) and the LOD table.
+    /// </summary>
+    private Appearance BuildEntityAppearance(CName name, ResourcePath resource, List<LoadableModel> models)
+    {
+        var a = new Appearance(name.ToString().NotNull())
+        {
+            AppearanceName = name,
+            Resource = resource,
+            Models = models,
+        };
+
+        foreach (var model in a.Models)
+        {
+            if (a.Models.FirstOrDefault(x => x.Name == model.BindName) is var parentModel &&
+                parentModel is not null)
+            {
+                parentModel.AddModel(model);
+            }
+            else
+            {
+                a.BindableModels.Add(model);
+            }
+
+            foreach (var material in model.Materials)
+            {
+                _buildingAppearance = a;
+                a.RawMaterials[material.Name] = material;
+            }
+
+            if (model.MeshFile?.RootChunk is CMesh mesh)
+            {
+                var meshPath = model.DepotPath.GetResolvedText() ?? string.Empty;
+                model.Meshes = MakeMeshShared(mesh, model.ChunkMask, model.AppearanceIndex, meshPath,
+                    SkinBindCorrections(mesh, model.SkinName));
+            }
+
+            foreach (var m in model.Meshes)
+            {
+                if (!a.LODLUT.TryGetValue(m.LOD, out var value))
+                {
+                    value = new List<SubmeshComponent>();
+                    a.LODLUT[m.LOD] = value;
+                }
+
+                value.Add(m);
+            }
+        }
+
+        return a;
+    }
+
     public GroupModel3DExt? RenderEntity(entEntityTemplate? ent, Appearance? appearance = null, string? appearanceName = null,
         string? sectorAppearance = null)
     {
@@ -10951,49 +11006,7 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
                 LoadPartsOverrides(appDef, loadableModels);
                 ResolvePlacedParents(loadableModels, placed);
 
-                var a = new Appearance(app.AppearanceName.ToString().NotNull())
-                {
-                    AppearanceName = app.AppearanceName,
-                    Resource = app.AppearanceResource.DepotPath,
-                    Models = loadableModels,
-                };
-
-                foreach (var model in a.Models)
-                {
-                    if (a.Models.FirstOrDefault(x => x.Name == model.BindName) is var parentModel &&
-                        parentModel is not null)
-                    {
-                        parentModel.AddModel(model);
-                    }
-                    else
-                    {
-                        a.BindableModels.Add(model);
-                    }
-
-                    foreach (var material in model.Materials)
-                    {
-                        _buildingAppearance = a;
-                        a.RawMaterials[material.Name] = material;
-                    }
-
-                    if (model.MeshFile?.RootChunk is CMesh mesh)
-                    {
-                        var meshPath = model.DepotPath.GetResolvedText() ?? string.Empty;
-                        model.Meshes = MakeMeshShared(mesh, model.ChunkMask, model.AppearanceIndex, meshPath,
-                            SkinBindCorrections(mesh, model.SkinName));
-                    }
-
-                    foreach (var m in model.Meshes)
-                    {
-                        if (!a.LODLUT.TryGetValue(m.LOD, out var value))
-                        {
-                            value = new List<SubmeshComponent>();
-                            a.LODLUT[m.LOD] = value;
-                        }
-
-                        value.Add(m);
-                    }
-                }
+                var a = BuildEntityAppearance(app.AppearanceName, app.AppearanceResource.DepotPath, loadableModels);
 
                 if (appearance == null)
                 {
@@ -11023,6 +11036,14 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
         // ent.appearances.Count == null => it's not a root entity
         CollectRigsAndSlots(pkg.Chunks);
         var rootPlaced = CollectPlacedComponents(pkg.Chunks);
+
+        // a weapon's entity, put together from the parts picked in the weapon section
+        if (appearance == null && WeaponSlots.Count > 0)
+        {
+            RenderWeapon(pkg, rootPlaced);
+            return new GroupModel3DExt();
+        }
+
         var models = LoadMeshes(pkg.Chunks);
 
         if (models.Count == 0)
