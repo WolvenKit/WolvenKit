@@ -652,7 +652,7 @@ public partial class ChunkViewModel : ObservableObject, ISelectableTreeViewItemM
             }
             else if (Data is CVariant v)
             {
-                data = v.Value.NotNull();
+                data = v.Value ?? (IRedType)new RedDummy();
             }
             else if (Data is TweakDBID tdb && _propertiesLoaded)
             {
