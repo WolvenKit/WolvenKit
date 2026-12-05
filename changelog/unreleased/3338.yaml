@@ -1,0 +1,6 @@
+changes:
+    - type: "fixed"
+      packages: ["App"]
+      pr-number: 3338
+      author: "Ametis81"
+      description: "3D previews no longer crash on click when Direct3D can't render (Linux / Proton, #2996). Under Wine / Proton the main window is not layered and previews render to their own window (swap chain), so docked previews are no longer black. New Display setting for swap chain rendering; off by default, turned on once under Wine / Proton."
