@@ -39,8 +39,12 @@ public sealed partial class WeaponSlot : ObservableObject
     [ObservableProperty] private bool _isEnabled;
 }
 
-/// <summary>A weapon record (Items.Preset_...) whose entity is the one in the preview, with its slots.</summary>
-public sealed record WeaponPreset(string Record, IReadOnlyList<(string Slot, string? Default, IReadOnlyList<WeaponPartOption> Options)> Slots)
+/// <summary>
+/// A weapon record (Items.Preset_...) whose entity is the one in the preview, with its slots and its look: the
+/// record's appearanceName, and its visualTags (Neon, Pimp...) for a look named after one of them.
+/// </summary>
+public sealed record WeaponPreset(string Record, IReadOnlyList<(string Slot, string? Default, IReadOnlyList<WeaponPartOption> Options)> Slots,
+    string? Look = null, IReadOnlyList<string>? Tags = null)
 {
     public override string ToString() => Record;
 }
@@ -95,7 +99,7 @@ public partial class RDTMeshViewModel
     partial void OnSelectedWeaponPresetChanged(WeaponPreset? value)
     {
         FillWeaponSlots(value);
-        RebuildWeapon();
+        RebuildWeapon(value);
     }
 
     /// <summary>A weapon's entity: no appearances, in a weapons folder. Its parts are looked for in the background.</summary>
@@ -188,8 +192,11 @@ public partial class RDTMeshViewModel
         }
     }
 
-    /// <summary>Builds the weapon again from the slots, keeping the look (appearance) shown.</summary>
-    private void RebuildWeapon()
+    /// <summary>
+    /// Builds the weapon again from the slots, keeping the look (appearance) shown; with a record, showing the
+    /// record's look instead, as the game does (Preset_Borg4a_Neon: the parts' neon look).
+    /// </summary>
+    private void RebuildWeapon(WeaponPreset? preset = null)
     {
         if (_data is not entEntityTemplate || !IsRendered)
         {
@@ -203,12 +210,56 @@ public partial class RDTMeshViewModel
         _rigRestPoses.Clear();
         IsRendered = false;
         RenderEntitySolo();
-        OnPropertyChanged(nameof(Appearances));
+        // a new list: the same one raised again does not refresh the Appearance box (it kept only the first look)
+        Appearances = [.. Appearances];
+
+        if (preset != null)
+        {
+            if (LookOf(preset) is { } recordLook)
+            {
+                SelectedAppearance = recordLook;
+                return;
+            }
+
+            if (preset.Look is { Length: > 0 } wanted && !wanted.Equals("default", StringComparison.OrdinalIgnoreCase))
+            {
+                _loggerService.Info($"Entity preview: the parts of {preset.Record} have no look {wanted}, so it shows {SelectedAppearance?.Name}");
+            }
+
+            look = null;
+        }
 
         if (look != null && Appearances.FirstOrDefault(a => a.Name == look) is { } same)
         {
             SelectedAppearance = same;
         }
+    }
+
+    /// <summary>
+    /// The look of a record among the weapon's appearances: its appearanceName (exactly, else a look that starts with
+    /// it: neon -> neon1), else a look named after one of its visualTags; null for the default look.
+    /// </summary>
+    private Appearance? LookOf(WeaponPreset preset)
+    {
+        foreach (var name in new[] { preset.Look }.Concat(preset.Tags ?? []))
+        {
+            if (name is not { Length: > 0 } || name.Equals("default", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (Appearances.FirstOrDefault(a => string.Equals(a.Name, name, StringComparison.OrdinalIgnoreCase)) is { } exact)
+            {
+                return exact;
+            }
+
+            if (Appearances.FirstOrDefault(a => a.Name.StartsWith(name, StringComparison.OrdinalIgnoreCase)) is { } prefixed)
+            {
+                return prefixed;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>
@@ -371,7 +422,13 @@ public partial class RDTMeshViewModel
             weaponSlots = weaponSlots
                 .OrderBy(s => Array.FindIndex(s_slotOrder, o => o.Equals(s.Slot, StringComparison.OrdinalIgnoreCase)) is var i && i >= 0 ? i : s_slotOrder.Length)
                 .ToList();
-            presets.Add(new WeaponPreset(record, weaponSlots));
+            var recordLook = Flat($"{record}.appearanceName") is CName lookName && lookName.GetResolvedText() is { Length: > 0 } l && l != "None"
+                ? l
+                : null;
+            var tags = Flat($"{record}.visualTags") is IRedArray tagArray
+                ? tagArray.Cast<object>().OfType<CName>().Select(t => t.GetResolvedText()).OfType<string>().Where(t => t.Length > 0).ToList()
+                : new List<string>();
+            presets.Add(new WeaponPreset(record, weaponSlots, recordLook, tags));
         }
 
         return presets;
