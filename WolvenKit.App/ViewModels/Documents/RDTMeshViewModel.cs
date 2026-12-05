@@ -1096,6 +1096,8 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
             return [];
         }
 
+        CollectLightZones(chunks);
+
         var appModels = new Dictionary<string, LoadableModel>();
 
         foreach (var component in chunks)
@@ -1834,19 +1836,23 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
             }
 
             sm.MaterialName = GetUniqueMaterialName(chosenMatName, cMesh, meshPath);
+            // the light components bound to the mesh color its light zones
+            KeepLightZones(sm.MaterialName, meshPath);
             sm.Material = SetupPBRMaterial(sm.MaterialName);
 
-            // Glass tinted by vertex paint (TintFromVertexPaint) reads the vertex colors; loaded
-            // only for it. Without colors the tint stays white rather than black.
-            if (sm.Material is MultilayerPBRMaterial { Extras.VertexTint: > 0f } &&
+            // Glass tinted by vertex paint (TintFromVertexPaint) and light zones (the red picks the zone) read the
+            // vertex colors; loaded only for them. Without colors a tint stays white, a light is zone 0.
+            var lightZones = IsLightZoneMaterial(sm.MaterialName);
+            if ((lightZones || sm.Material is MultilayerPBRMaterial { Extras.VertexTint: > 0f }) &&
                 sm.Geometry is HelixToolkit.SharpDX.Core.MeshGeometry3D tintGeometry)
             {
+                var missing = lightZones ? new SharpDX.Color4(0f, 0f, 0f, 1f) : new SharpDX.Color4(1f, 1f, 1f, 1f);
                 var colors = new HelixToolkit.SharpDX.Core.Color4Collection(positions.Count);
                 for (var vi = 0; vi < positions.Count; vi++)
                 {
                     colors.Add(mesh.colors0 is { } vertexColors && vertexColors.Length == positions.Count
                         ? new SharpDX.Color4(vertexColors[vi].X, vertexColors[vi].Y, vertexColors[vi].Z, vertexColors[vi].W)
-                        : new SharpDX.Color4(1f, 1f, 1f, 1f));
+                        : missing);
                 }
 
                 tintGeometry.Colors = colors;
@@ -2558,6 +2564,7 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
         TryGetRawMaterial(name, out var classMat);
         var kind = ClassifyMaterialFor(name, classMat);
         var basePath = GetClassificationPath(classMat);
+        var isLightZones = IsLightZoneMaterial(classMat);
 
         // metal_base.remt repeats all its maps LayerTile times over the UVs (a chain-link fence
         // is one small tile repeated); the value may sit on any instance of the chain.
@@ -2649,7 +2656,9 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
                     material.RenderAlbedoMap = true;
                     material.AlbedoColor = new SharpDX.Color4(0.8f, 0.8f, 0.8f, 1f);
                 }
-                if (File.Exists(filename_bn))
+                // NormalAlpha 0 (stickers_yaiba on stickers.mi): the decal keeps the surface's normal, as the
+                // Blender add-on blends it; the base .mi's sticker normals would emboss shapes the picture lacks.
+                if (File.Exists(filename_bn) && DecalNormalAlpha(name) > 0.01f)
                 {
                     material.NormalMap = GetOrCreateTexture(filename_bn);
                     material.RenderNormalMap = true;
@@ -2952,15 +2961,16 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
         // Emissive: explicit markers or EmissiveEV > 0.
         // Do not treat mere presence of an Emissive key as emissive
         // (common on metal_base; EV <= 0 means off).
-        bool isEmissive =
+        // Light zones glow by their zones (below), not as a screen: "neon_rims" would be one, dark without EmissiveEV.
+        bool isEmissive = !isLightZones && (
             ContainsAny(basePath ?? "",
                 "television_ad", "billboard", "neon_tubes", "neon_parallax",
                 "parallaxscreen", "simple_emissive") ||
             ContainsAny(name,
-                "billboard", "neon", "television", "emissive");
+                "billboard", "neon", "television", "emissive"));
         // Skin with EmissiveEV (glowing tattoos: EmissiveMask) stays skin: the emissive path
         // below made the whole body glossy (roughness 0.2) and glowing, i.e. pale.
-        if (!isEmissive && !isSkin && TryGetRawMaterial(name, out var emMat) &&
+        if (!isEmissive && !isLightZones && !isSkin && TryGetRawMaterial(name, out var emMat) &&
             emMat?.Values != null)
         {
             if (emMat.Values.TryGetValue("EmissiveEV", out var evCheck) && ReadFloat(evCheck) > 0.01f)
@@ -3132,6 +3142,18 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
             {
                 material.NormalMap = GetOrCreateTexture(filename_bn);
                 material.RenderNormalMap = true;
+            }
+        }
+
+        if (isLightZones && classMat != null && material is MultilayerPBRMaterial zoneMaterial)
+        {
+            // the zones' glow in the shader, masked by the Emissive map's red (baked to _emissive.png)
+            zoneMaterial.Extras = (zoneMaterial.Extras ?? new SurfaceExtras()) with { LightZones = LightZoneGlow(name, classMat) };
+            var zonePng = Path.Combine(ISettingsManager.GetTemp_OBJPath(), name + "_emissive.png");
+            if (File.Exists(zonePng))
+            {
+                material.EmissiveMap = GetOrCreateTexture(zonePng);
+                material.RenderEmissiveMap = true;
             }
         }
 
@@ -4505,6 +4527,13 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
                 {
                     await TryBakeEmissiveMap(material.Name, emissivePng, dictionary);
                 }
+            }
+
+            // Light zones: the Emissive map (often inherited from the base .mi) masks where the zones glow
+            if (IsLightZoneMaterial(material) && FindMaterialValue(material, "Emissive") is CResourceReference<ITexture> zoneMask &&
+                zoneMask.DepotPath != ResourcePath.Empty)
+            {
+                await TryBakeEmissiveMap(material.Name, emissivePng, new Dictionary<string, object> { ["Emissive"] = zoneMask });
             }
 
             // === MULTILAYER SETUP ===            
@@ -8476,6 +8505,40 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
     }
 
     /// <summary>A float parameter of a material: its own values, then up its instance chain.</summary>
+    /// <summary>
+    /// A decal's NormalAlpha as set in it or the .mi it is based on (1 where none sets it: the normal stays as it was).
+    /// </summary>
+    private float DecalNormalAlpha(string name)
+    {
+        if (!TryGetRawMaterial(name, out var raw) || raw == null)
+        {
+            return 1f;
+        }
+
+        if (raw.Values?.TryGetValue("NormalAlpha", out var own) == true && own != null)
+        {
+            return ReadFloat(own);
+        }
+
+        var current = raw.Instance as CMaterialInstance;
+        for (var depth = 0; current != null && depth < 8; depth++)
+        {
+            foreach (var pair in current.Values)
+            {
+                if (pair.Key.ToString() == "NormalAlpha")
+                {
+                    return ReadFloat(pair.Value);
+                }
+            }
+
+            current = current.BaseMaterial.DepotPath == ResourcePath.Empty
+                ? null
+                : GetProjectOrDepotFile(current.BaseMaterial.DepotPath)?.RootChunk as CMaterialInstance;
+        }
+
+        return 1f;
+    }
+
     private float? FindMaterialFloat(Material? material, string key) =>
         material != null && FindMaterialValue(material, key) is { } value ? ReadFloat(value) : null;
 
@@ -10771,6 +10834,10 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
         {
             return null;
         }
+
+        // this entity's light components (the appearances' are read with their meshes)
+        ClearLightZones();
+        CollectLightZones(pkg.Chunks);
 
         if (appearance != null)
         {

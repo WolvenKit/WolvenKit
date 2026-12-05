@@ -48,12 +48,12 @@ public struct MultilayerConstants
 [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
 public struct SurfaceExtraConstants
 {
-    public const int SizeInBytes = 4 * 16;
+    public const int SizeInBytes = 8 * 16;
 
     /// <summary>rgb: specular tint, w: 1 = use it.</summary>
     public SharpDX.Vector4 SpecularTint;
 
-    /// <summary>x: edge tint exponent (0 = off), y: vertex color tint amount, z: unused, w: 1 = clay view.</summary>
+    /// <summary>x: edge tint exponent (0 = off), y: vertex color tint amount, z: 1 = light zones, w: 1 = clay view.</summary>
     public SharpDX.Vector4 Glass;
 
     /// <summary>x: 1 = back faces shaded as glass backs, y: back reflection power, z: back opacity, w: alpha clip threshold (0 = off).</summary>
@@ -61,6 +61,15 @@ public struct SurfaceExtraConstants
 
     /// <summary>Hologram scanlines: x density (0 = off), y stretch (1 - ScanlineThickness), zw: unused.</summary>
     public SharpDX.Vector4 Hologram;
+
+    /// <summary>The glow (rgb) of light zones 0 to 3: the zone the vertex color's red picks.</summary>
+    public SharpDX.Vector4 Zone0;
+
+    public SharpDX.Vector4 Zone1;
+
+    public SharpDX.Vector4 Zone2;
+
+    public SharpDX.Vector4 Zone3;
 }
 
 /// <summary>
@@ -76,15 +85,23 @@ public sealed record SurfaceExtras(
     float BackOpacity = 0f,
     float AlphaClip = 0f,
     float ScanlineDensity = 0f,
-    float ScanlineStretch = 1f)
+    float ScanlineStretch = 1f,
+    SharpDX.Vector4[]? LightZones = null)
 {
     public SurfaceExtraConstants ToConstants() => new()
     {
         SpecularTint = SpecularTint is { } t ? new SharpDX.Vector4(t, 1f) : new SharpDX.Vector4(1f, 1f, 1f, 0f),
-        Glass = new SharpDX.Vector4(EdgeTintExponent, VertexTint, 0f, 0f),
+        Glass = new SharpDX.Vector4(EdgeTintExponent, VertexTint, LightZones is { Length: 4 } ? 1f : 0f, 0f),
         GlassBack = new SharpDX.Vector4(GlassBackFaces ? 1f : 0f, BackReflectionPower, BackOpacity, AlphaClip),
         Hologram = new SharpDX.Vector4(ScanlineDensity, ScanlineStretch, 0f, 0f),
+        Zone0 = Zone(0),
+        Zone1 = Zone(1),
+        Zone2 = Zone(2),
+        Zone3 = Zone(3),
     };
+
+    /// <summary>Light zones (vehicle_lights / lights_interactive): the glow (rgb) of zones 0..3; null: none.</summary>
+    private SharpDX.Vector4 Zone(int index) => LightZones is { Length: 4 } zones ? zones[index] : default;
 }
 
 /// <summary>Everything one multilayer material needs on the GPU.</summary>
