@@ -70,6 +70,15 @@ namespace WolvenKit
             _loggerService.Info("Starting application");
             _loggerService.Info($"Version: {_settingsManager.GetVersionNumber()}");
 
+            // Under Wine / Proton the UI is drawn in software, as Windows draws a layered window. With Direct3D, Wine
+            // leaves parts of the window unrefreshed when a 3D preview's own window (swap chain) is inside it (#2996).
+            // 3D previews still render with Direct3D 11.
+            if (WineHelper.IsWine)
+            {
+                RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
+                _loggerService.Info("Running under Wine / Proton: the UI is drawn in software");
+            }
+
             // Register themes before loading any UI to avoid exceptions.
             try
             {
