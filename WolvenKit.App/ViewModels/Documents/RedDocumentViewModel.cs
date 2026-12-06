@@ -335,6 +335,10 @@ public partial class RedDocumentViewModel : DocumentViewModel, IDisposable
         {
             TabItemViewModels.Add(_documentTabViewmodelFactory.RDTMeshViewModel(ent, this));
         }
+        if (cls is animAnimSet animSet)
+        {
+            TabItemViewModels.Add(_documentTabViewmodelFactory.RDTAnimationPreviewViewModel(animSet, this));
+        }
         if (cls is worldStreamingSector wss)
         {
             var tab = _documentTabViewmodelFactory.RDTMeshViewModel(wss, this);
