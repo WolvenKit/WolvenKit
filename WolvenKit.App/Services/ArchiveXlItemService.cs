@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using WolvenKit.App.Helpers;
 using WolvenKit.App.Models.ProjectManagement.Project;
+using WolvenKit.App.ViewModels.Dialogs;
 using WolvenKit.Common.Services;
 using WolvenKit.Core;
 using WolvenKit.Core.Exceptions;
@@ -1103,19 +1104,18 @@ public partial class ArchiveXlItemService
     }
 
 
+    /// <summary>
+    /// Generates all combinations of attribute values for the given attributes.
+    /// </summary>
     private static IEnumerable<Dictionary<string, string>> GetCombinations(
         Dictionary<string, List<string>> attributeValues)
     {
         // Start with a single empty combination
-        IEnumerable<Dictionary<string, string>> combinations =
-            new[] { new Dictionary<string, string>() };
+        IEnumerable<Dictionary<string, string>> combinations = [new()];
 
         // For each attribute, cross‑join with its possible values
-        foreach (var kvp in attributeValues)
+        foreach (var (key, values) in attributeValues)
         {
-            var key = kvp.Key;
-            var values = kvp.Value;
-
             if (values.Count == 0)
             {
                 continue;
@@ -1125,8 +1125,7 @@ public partial class ArchiveXlItemService
                 existingCombination => values.Select(value =>
                 {
                     // Create a new dictionary based on the existing one
-                    var newCombination = new Dictionary<string, string>(existingCombination);
-                    newCombination[key] = value;
+                    var newCombination = new Dictionary<string, string>(existingCombination) { [key] = value };
                     return newCombination;
                 }));
         }
@@ -1249,4 +1248,5 @@ public partial class ArchiveXlItemService
         var yaml = new YamlMappingNode() { { itemName, yamlData } };
         YamlHelper.RemoveInExistingFileAndAppend(yamlAbsPath, itemName, yaml, comment);
     }
+
 }

@@ -7,6 +7,7 @@ using DynamicData;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
 using YamlDotNet.Core;
+using YamlDotNet.Core.Events;
 using YamlDotNet.RepresentationModel;
 using YamlDotNet.Serialization;
 
@@ -14,6 +15,19 @@ namespace WolvenKit.App.Helpers;
 
 public static class YamlHelper
 {
+    private sealed class TaggedMappingEmitter(IEmitter emitter) : IEmitter
+    {
+        public void Emit(ParsingEvent @event)
+        {
+            if (@event is MappingStart mapping && !mapping.Tag.IsEmpty)
+            {
+                @event = new MappingStart(mapping.Anchor, mapping.Tag, false, mapping.Style);
+            }
+
+            emitter.Emit(@event);
+        }
+    }
+
     public static YamlMappingNode CreateLocalizationNode(string jsonRelPath) =>
         new() { { "onscreens", new YamlMappingNode { { "en-us", jsonRelPath } } } };
 
@@ -66,7 +80,7 @@ public static class YamlHelper
     /// For that reason, we're parsing first and appending later.
     /// </summary>
     public static void RemoveInExistingFileAndAppend(string absolutePath, string recordName, YamlMappingNode rootNode,
-        string[]? prependingFileComment = null)
+        string[]? prependingFileComment = null, bool preserveQuotes = false)
     {
         if (Path.GetDirectoryName(absolutePath) is string path && !Directory.Exists(path))
         {
@@ -117,9 +131,28 @@ public static class YamlHelper
         }
 
 
-        var serializer = new SerializerBuilder().WithDefaultScalarStyle(ScalarStyle.Folded).WithIndentedSequences()
-            .Build();
-        var yaml = serializer.Serialize(rootNode).Replace("'", "");
+        string yaml;
+        if (preserveQuotes)
+        {
+            using var writer = new StringWriter();
+            var settings = new EmitterSettings().WithIndentedSequences();
+            new YamlStream(new YamlDocument(rootNode)).Save(new TaggedMappingEmitter(new Emitter(writer, settings)), false);
+            yaml = writer.ToString();
+            if (yaml.StartsWith("---" + Environment.NewLine))
+            {
+                yaml = yaml[("---" + Environment.NewLine).Length..];
+            }
+            if (yaml.EndsWith("..." + Environment.NewLine))
+            {
+                yaml = yaml[..^("..." + Environment.NewLine).Length];
+            }
+        }
+        else
+        {
+            var serializer = new SerializerBuilder().WithDefaultScalarStyle(ScalarStyle.Folded).WithIndentedSequences()
+                .Build();
+            yaml = serializer.Serialize(rootNode).Replace("'", "");
+        }
 
         existingFileContents.AddRange(yaml.Split(Environment.NewLine), 0);
 
@@ -162,7 +195,7 @@ public static class YamlHelper
         {
             Directory.CreateDirectory(path);
         }
-        var serializer = new Serializer();
+        var serializer = new SerializerBuilder().WithIndentedSequences().Build();
         var yamlString = serializer.Serialize(rootNode);
         var filePath = Path.Join(absolutePath);
         File.WriteAllText(filePath, yamlString);

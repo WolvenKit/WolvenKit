@@ -1,0 +1,235 @@
+<Window
+    x:Class="WolvenKit.Views.Dialogs.Windows.AddArchiveXlWeaponDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:hc="https://handyorg.github.io/handycontrol"
+    xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls"
+    xmlns:syncfusion="http://schemas.syncfusion.com/wpf"
+    Title="Add ArchiveXL weapon"
+    Width="{StaticResource WolvenKitDialogWidth}"
+    MinWidth="{StaticResource WolvenKitDialogWidth}"
+    MinHeight="{StaticResource WolvenKitDialogHeightMedium}"
+    SizeToContent="WidthAndHeight"
+    ContentRendered="OnContentRendered"
+    WindowStartupLocation="CenterOwner">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/WolvenKit;component/Themes/ValidationRules.xaml" />
+                <hc:ThemeResources />
+                <hc:Theme />
+            </ResourceDictionary.MergedDictionaries>
+
+        </ResourceDictionary>
+    </Window.Resources>
+    <Grid Margin="{DynamicResource WolvenKitMarginHeader}">
+        <syncfusion:WizardControl
+            CancelButtonCancelsWindow="True"
+            FinishButtonClosesWindow="True">
+            <syncfusion:WizardPage
+                BackVisibility="Collapsed"
+                CancelVisibility="Visible"
+                FinishVisibility="Visible"
+                FinishEnabled="{Binding IsFormValid}"
+                HelpVisibility="Collapsed"
+                NextVisibility="Collapsed"
+                PageType="Exterior">
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="{DynamicResource WolvenKitDialogLabelColumnWidthMedium}" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <TextBlock
+                            Grid.Row="0"
+                            VerticalAlignment="Center"
+                            Text="Weapon category" />
+                        <StackPanel
+                            Grid.Row="0"
+                            Grid.Column="1"
+                            Margin="{DynamicResource WolvenKitMarginTinyBottom}"
+                            Orientation="Horizontal">
+                            <RadioButton
+                                Margin="0,0,16,0"
+                                Content="Ranged"
+                                GroupName="WeaponCategory"
+                                IsChecked="True" />
+                            <RadioButton
+                                Content="Melee"
+                                GroupName="WeaponCategory"
+                                IsChecked="{Binding IsMelee,
+                                                    Mode=TwoWay}" />
+                        </StackPanel>
+
+                        <TextBlock
+                            Grid.Row="1"
+                            Grid.Column="0"
+                            VerticalAlignment="Center"
+                            Text="Weapon type" />
+                        <ComboBox
+                            Grid.Row="1"
+                            Grid.Column="1"
+                            Margin="{DynamicResource WolvenKitMarginTinyBottom}"
+                            IsEnabled="{Binding CanSelectWeaponType}"
+                            DisplayMemberPath="Key"
+                            ItemsSource="{Binding WeaponTypes}"
+                            SelectedValuePath="Value"
+                            SelectedValue="{Binding WeaponType,
+                                                    Mode=TwoWay}" />
+
+                        <TextBlock
+                            Grid.Row="2"
+                            Grid.Column="0"
+                            VerticalAlignment="Center"
+                            Text="Weapon base" />
+                        <StackPanel
+                            Grid.Row="2"
+                            Grid.Column="1">
+                            <ComboBox
+                                Margin="{DynamicResource WolvenKitMarginTinyBottom}"
+                                IsEnabled="{Binding CanSelectWeaponBase}"
+                                ItemsSource="{Binding WeaponBases}"
+                                SelectedItem="{Binding WeaponBase,
+                                                       Mode=TwoWay}" />
+                            <StackPanel
+                                Margin="0,0,0,8"
+                                Visibility="{Binding IsLoadingPresets,
+                                                     Converter={StaticResource BooleanToVisibilityConverter}}"
+                                Orientation="Horizontal">
+                                <mah:ProgressRing
+                                    Width="20"
+                                    Height="20"
+                                    IsActive="{Binding IsLoadingPresets}" />
+                                <TextBlock
+                                    Margin="8,0,0,0"
+                                    VerticalAlignment="Center"
+                                    Text="Loading weapon bases..." />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <StackPanel.Style>
+                                    <Style TargetType="StackPanel">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger
+                                                Binding="{Binding HasPresetLoadError}"
+                                                Value="True">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </StackPanel.Style>
+                                <TextBlock
+                                    Foreground="{StaticResource WolvenKitRed}"
+                                    Text="{Binding PresetLoadError}"
+                                    TextWrapping="Wrap" />
+                                <Button
+                                    Margin="8,0,0,0"
+                                    Content="Retry"
+                                    Command="{Binding LoadAllPresetsCommand}" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <TextBlock
+                            Grid.Row="3"
+                            Grid.Column="0"
+                            VerticalAlignment="Center"
+                            Text="Weapon name" />
+                        <Border
+                            Grid.Row="3"
+                            Grid.Column="1"
+                            Margin="{DynamicResource WolvenKitMarginTinyBottom}"
+                            BorderThickness="1">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="BorderBrush" Value="Transparent" />
+                                    <Style.Triggers>
+                                        <DataTrigger
+                                            Binding="{Binding IsWeaponNameValid}"
+                                            Value="False">
+                                            <Setter Property="BorderBrush" Value="{StaticResource WolvenKitRed}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <hc:TextBox
+                                Style="{StaticResource WolvenkitTextBoxStyle}"
+                                Text="{Binding WeaponName,
+                                               UpdateSourceTrigger=PropertyChanged}"
+                                ToolTip="Use letters, numbers and spaces only." />
+                        </Border>
+
+                        <TextBlock
+                            Grid.Row="4"
+                            Grid.Column="0"
+                            VerticalAlignment="Center"
+                            Text="Description" />
+                        <hc:TextBox
+                            Grid.Row="4"
+                            Grid.Column="1"
+                            MinHeight="64"
+                            Margin="{DynamicResource WolvenKitMarginTinyBottom}"
+                            Style="{StaticResource WolvenkitTextBoxStyle}"
+                            AcceptsReturn="True"
+                            Text="{Binding WeaponDescription,
+                                           UpdateSourceTrigger=PropertyChanged}"
+                            TextWrapping="Wrap"
+                            VerticalScrollBarVisibility="Auto" />
+
+                        <TextBlock
+                            Grid.Row="5"
+                            Grid.Column="0"
+                            VerticalAlignment="Center"
+                            Text="Iconic mod" />
+                        <ComboBox
+                            Grid.Row="5"
+                            Grid.Column="1"
+                            Margin="{DynamicResource WolvenKitMarginTinyBottom}"
+                            IsEnabled="{Binding CanSelectIconicMod}"
+                            ItemsSource="{Binding IconicMods}"
+                            SelectedItem="{Binding IconicMod,
+                                                   Mode=TwoWay}"
+                            ToolTip="Optional vanilla ability to use as the base for the custom iconic effect." />
+
+                        <TextBlock
+                            Grid.Row="6"
+                            VerticalAlignment="Center"
+                            Text="Appearances" />
+                        <Border
+                            Grid.Row="6"
+                            Grid.Column="1"
+                            Margin="{DynamicResource WolvenKitMarginTinyBottom}"
+                            BorderThickness="1">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="BorderBrush" Value="Transparent" />
+                                    <Style.Triggers>
+                                        <DataTrigger
+                                            Binding="{Binding AreAppearancesValid}"
+                                            Value="False">
+                                            <Setter Property="BorderBrush" Value="{StaticResource WolvenKitRed}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <hc:TextBox
+                                Style="{StaticResource WolvenkitTextBoxStyle}"
+                                Text="{Binding Appearances,
+                                               UpdateSourceTrigger=PropertyChanged}"
+                                ToolTip="Comma-separated, unique lowercase names using letters, numbers and underscores." />
+                        </Border>
+                    </Grid>
+                </StackPanel>
+            </syncfusion:WizardPage>
+        </syncfusion:WizardControl>
+    </Grid>
+</Window>
