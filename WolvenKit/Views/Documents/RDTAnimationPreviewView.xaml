@@ -6,6 +6,7 @@
     xmlns:documents="clr-namespace:WolvenKit.App.ViewModels.Documents;assembly=WolvenKit.App"
     xmlns:hx="http://helix-toolkit.org/wpf/SharpDX"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:others="clr-namespace:WolvenKit.Views.Others"
     mc:Ignorable="d"
     d:DataContext="{d:DesignInstance Type={x:Type documents:RDTAnimationPreviewViewModel}}"
     d:DesignWidth="900"
@@ -498,7 +499,7 @@
             </StackPanel>
 
             <Grid>
-                <hx:Viewport3DX
+                <others:WolvenKitViewport3DX
                     x:Name="hxViewport"
                     Focusable="True"
                     BackgroundColor="{DynamicResource WolvenKitViewportBackgroundColor}"
@@ -509,7 +510,7 @@
                     ShowCoordinateSystem="True"
                     ShowViewCube="False"
                     ZoomExtentsWhenLoaded="False">
-                    <hx:Viewport3DX.InputBindings>
+                    <others:WolvenKitViewport3DX.InputBindings>
                         <MouseBinding
                             Command="hx:ViewportCommands.Rotate"
                             Gesture="LeftClick" />
@@ -519,7 +520,7 @@
                         <MouseBinding
                             Command="hx:ViewportCommands.Pan"
                             Gesture="RightClick" />
-                    </hx:Viewport3DX.InputBindings>
+                    </others:WolvenKitViewport3DX.InputBindings>
 
                     <hx:AmbientLight3D Color="#FFFFFF" />
                     <hx:DirectionalLight3D
@@ -578,7 +579,7 @@
                         Color="#FF40E0FF"
                         Size="10,10"
                         IsHitTestVisible="False" />
-                </hx:Viewport3DX>
+                </others:WolvenKitViewport3DX>
 
                 <!-- the picked bone: name and transform on the current frame (Esc lets it go) -->
                 <Border
