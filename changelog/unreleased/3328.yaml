@@ -1,6 +1,0 @@
-changes:
-    - type: "fixed"
-      packages: ["App", "CLI", "Nuget Packages"]
-      pr-number: 3328
-      author: "Ametis81"
-      description: "Files with a null handle open again (KeyNotFoundException for key -1 since #3261)"
