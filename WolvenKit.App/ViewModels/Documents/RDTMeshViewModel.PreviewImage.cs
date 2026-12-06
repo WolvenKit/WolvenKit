@@ -4,10 +4,12 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Threading.Tasks;
 using WolvenKit.App.Services;
+using WolvenKit.App.ViewModels.Documents.Multilayer;
 
 namespace WolvenKit.App.ViewModels.Documents;
 
@@ -180,6 +182,63 @@ public partial class RDTMeshViewModel
     public bool UseFollowLighting => PreviewLighting == "Icon (follow camera)";
     public bool UseInventoryLighting => PreviewLighting == "Inventory";
     public bool UseFlatLighting => PreviewLighting == "Flat";
+
+    private static bool s_useStudioEnvironment;
+    private static HelixToolkit.SharpDX.Core.TextureModel? s_studioEnvironmentMap;
+
+    /// <summary>
+    /// Glossy and metal surfaces reflect a studio (see <see cref="WolvenKit.App.Helpers.StudioEnvironment"/>) instead
+    /// of the dark scene around them. Shared by all preview tabs; off by default.
+    /// </summary>
+    public bool UseStudioEnvironment
+    {
+        get => s_useStudioEnvironment;
+        set
+        {
+            if (s_useStudioEnvironment == value)
+            {
+                return;
+            }
+
+            s_useStudioEnvironment = value;
+            RegisterWireframeTab();
+            foreach (var reference in s_wireframeTabs.ToArray())
+            {
+                if (reference.TryGetTarget(out var tab))
+                {
+                    tab.OnPropertyChanged(nameof(UseStudioEnvironment));
+                    tab.OnPropertyChanged(nameof(UseDynamicReflection));
+                    tab.OnPropertyChanged(nameof(StudioEnvironmentMap));
+                    tab.ApplyStudioEnvironment();
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Multilayer materials sample the environment only while the studio is on: the scene's own
+    /// reflection is dark around a single item, and without any map Helix's shader would lose
+    /// the ambient specular it uses in its place.
+    /// </summary>
+    private void ApplyStudioEnvironment()
+    {
+        foreach (var material in Materials.Values.Concat(_decalOverlayMaterials.Values))
+        {
+            if (material is MultilayerPBRMaterial multilayer)
+            {
+                multilayer.RenderEnvironmentMap = UseStudioEnvironment;
+                multilayer.RequestRedraw();
+            }
+        }
+    }
+
+    /// <summary>The reflection of the scene itself, used while the studio is off.</summary>
+    public bool UseDynamicReflection => !UseStudioEnvironment;
+
+    public HelixToolkit.SharpDX.Core.TextureModel? StudioEnvironmentMap => UseStudioEnvironment
+        ? s_studioEnvironmentMap ??= new HelixToolkit.SharpDX.Core.TextureModel(
+            new System.IO.MemoryStream(WolvenKit.App.Helpers.StudioEnvironment.GetDds()))
+        : null;
 
     /// <summary>
     /// Mesh and entity previews. The Camera, Image &amp; Icons and Shader Debug sections are made
