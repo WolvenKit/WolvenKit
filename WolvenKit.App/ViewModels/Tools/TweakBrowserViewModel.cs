@@ -58,6 +58,12 @@ public partial class TweakBrowserViewModel : ToolViewModel
     [ObservableProperty] private bool _showInlineEntries;
     [ObservableProperty] private string _selectedRecordType = "";
 
+    /// <summary>Records in a folder per record type (Item, Character, Vehicle...), as CET's TweakDB browser shows them.</summary>
+    [ObservableProperty] private bool _groupRecordsByType;
+
+    /// <summary>The records selected in the list (Ctrl / Shift + click), for the actions on several at once.</summary>
+    public IReadOnlyList<TweakEntry> SelectedRecordEntries { get; set; } = [];
+
     [ObservableProperty] private TweakEntry? _selectedRecordEntry;
     [ObservableProperty] private TweakEntry? _selectedFlatEntry;
     [ObservableProperty] private TweakEntry? _selectedQueryEntry;
@@ -100,6 +106,10 @@ public partial class TweakBrowserViewModel : ToolViewModel
             case nameof(ShowInlineEntries):
             case nameof(SelectedRecordType):
                 Refresh();
+                break;
+
+            case nameof(GroupRecordsByType):
+                ApplyRecordGrouping();
                 break;
 
             case nameof(SelectedRecordEntry):
@@ -240,6 +250,10 @@ public partial class TweakBrowserViewModel : ToolViewModel
 
             Records = CollectionViewSource.GetDefaultView(records);
             Records.Filter = Filter;
+            if (GroupRecordsByType)
+            {
+                ApplyRecordGrouping();
+            }
 
             Flats = CollectionViewSource.GetDefaultView(flats);
             Flats.Filter = Filter;
@@ -262,6 +276,47 @@ public partial class TweakBrowserViewModel : ToolViewModel
             Parallel.ForEach(tweaks, record => tmpRecords.Enqueue(new TweakEntry(record, isRecord)));
             return tmpRecords.AsParallel().OrderBy(x => x.DisplayName).ToList();
         }
+    }
+
+    /// <summary>Sorted by type, then name: the folders of the types in order, each one's records by name.</summary>
+    private sealed class RecordTypeComparer : System.Collections.IComparer
+    {
+        public int Compare(object? x, object? y)
+        {
+            if (x is not TweakEntry a || y is not TweakEntry b)
+            {
+                return 0;
+            }
+
+            var byType = string.CompareOrdinal(a.RecordTypeName, b.RecordTypeName);
+            return byType != 0 ? byType : string.CompareOrdinal(a.DisplayName, b.DisplayName);
+        }
+    }
+
+    private void ApplyRecordGrouping()
+    {
+        if (Records is not ListCollectionView view)
+        {
+            return;
+        }
+
+        using (view.DeferRefresh())
+        {
+            view.GroupDescriptions.Clear();
+            if (GroupRecordsByType)
+            {
+                // a comparer, not SortDescriptions: they sort through reflection, slow on the 100k+ records
+                view.CustomSort = new RecordTypeComparer();
+                view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(TweakEntry.RecordTypeName)));
+            }
+            else
+            {
+                // back to the list's own order (by name)
+                view.CustomSort = null;
+            }
+        }
+
+        OnPropertyChanged(nameof(Records));
     }
 
     private void Refresh()
@@ -332,12 +387,34 @@ public partial class TweakBrowserViewModel : ToolViewModel
     private RelayCommand? convertToYAML;
     public ICommand ConvertToYAML => convertToYAML ??= new RelayCommand(ExecuteConvertToYAML, () => true);
 
+    /// <summary>The records the context menu acts on: those selected, else the one shown.</summary>
+    private IReadOnlyList<TweakEntry> RecordsToActOn() =>
+        SelectedRecordEntries.Count > 0 ? SelectedRecordEntries
+        : SelectedRecordEntry is { } single ? [single]
+        : [];
+
+    /// <summary>A TweakXL override (.yaml in the project's tweaks) for each record selected.</summary>
     private void ExecuteConvertToYAML()
     {
-        if (SelectedRecordEntry is null)
+        if (_projectManager.ActiveProject is null)
         {
             return;
         }
+
+        var entries = RecordsToActOn();
+        foreach (var entry in entries)
+        {
+            WriteTweakXLOverride(entry);
+        }
+
+        if (entries.Count > 1)
+        {
+            _loggerService.Success($"{entries.Count} TweakXL overrides written");
+        }
+    }
+
+    private void WriteTweakXLOverride(TweakEntry entry)
+    {
         if (_projectManager.ActiveProject is null)
         {
             return;
@@ -345,13 +422,13 @@ public partial class TweakBrowserViewModel : ToolViewModel
 
         var txl = new TweakXL
         {
-            ID = SelectedRecordEntry.DisplayName
+            ID = entry.DisplayName
         };
 
-        var baseRecord = TweakDBService.GetRecord(SelectedRecordEntry.Item).NotNull();
-        txl.Type = "gamedata" + SelectedRecordEntry.RecordTypeName + "_Record";
+        var baseRecord = TweakDBService.GetRecord(entry.Item).NotNull();
+        txl.Type = "gamedata" + entry.RecordTypeName + "_Record";
 
-        txl.ID = SelectedRecordEntry.Item;
+        txl.ID = entry.Item;
 
         baseRecord.GetPropertyNames().ForEach(name => txl.Properties.Add(name, baseRecord.GetProperty(name).NotNull()));
 
@@ -361,7 +438,7 @@ public partial class TweakBrowserViewModel : ToolViewModel
 
         var path = Path.Combine(
             tweakDirectory,
-            $"{SelectedRecordEntry.DisplayName}.yaml");
+            $"{entry.DisplayName}.yaml");
 
         var serializer = new SerializerBuilder()
                  .WithTypeConverter(new TweakXLYamlTypeConverter(_locKeyService, _tweakDB))
@@ -373,7 +450,7 @@ public partial class TweakBrowserViewModel : ToolViewModel
             var yaml = serializer.Serialize(txlFile);
             File.WriteAllText(path, yaml);
 
-            _loggerService.Success($"{SelectedRecordEntry.DisplayName} TweakXL written to: {path}");
+            _loggerService.Success($"{entry.DisplayName} TweakXL written to: {path}");
         }
         catch (Exception ex)
         {
@@ -388,9 +465,11 @@ public partial class TweakBrowserViewModel : ToolViewModel
 
     private void ExecuteCopyName()
     {
-        if (SelectedRecordEntry?.DisplayName is string s && s != "")
+        // one name per line for several records
+        var names = string.Join(Environment.NewLine, RecordsToActOn().Select(e => e.DisplayName).Where(n => n != ""));
+        if (names != "")
         {
-            Clipboard.SetDataObject(s);
+            Clipboard.SetDataObject(names);
         }
     }
 
