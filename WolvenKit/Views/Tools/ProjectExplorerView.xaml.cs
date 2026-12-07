@@ -1104,6 +1104,10 @@ namespace WolvenKit.Views.Tools
             }
         }
 
+        // the search as the Asset Browser's (CyberSearch): words in order, !exclude, a|b, .ext, > refines, h:hash
+        private string _searchMatcherQuery; // no nullable context in this file: null until the first search
+        private Func<FileSystemModel, bool> _searchMatcher = static _ => true;
+
         private bool MatchesSearchQuery(FileSystemModel fm)
         {
             if (string.IsNullOrWhiteSpace(_currentFolderQuery))
@@ -1111,8 +1115,13 @@ namespace WolvenKit.Views.Tools
                 return true;
             }
 
-            return fm.Name.Contains(_currentFolderQuery, StringComparison.OrdinalIgnoreCase)
-                   || fm.RawRelativePath.Contains(_currentFolderQuery, StringComparison.OrdinalIgnoreCase);
+            if (_searchMatcherQuery != _currentFolderQuery)
+            {
+                _searchMatcher = CyberSearch.Compile<FileSystemModel>(_currentFolderQuery, m => m.RawRelativePath, m => m.Hash);
+                _searchMatcherQuery = _currentFolderQuery;
+            }
+
+            return _searchMatcher(fm);
         }
 
         private void RebuildSearchVisiblePaths()

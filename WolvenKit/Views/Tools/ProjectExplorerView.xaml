@@ -1024,6 +1024,7 @@
                     hc:InfoElement.Placeholder="Search"
                     hc:InfoElement.ShowClearButton="True"
                     FlowDirection="LeftToRight"
+                    ToolTip="Searches as the Asset Browser does: words in order (pwa tshirt mesh), !word leaves out, a|b either, .mesh the extension, &gt; refines (tshirt &gt; !dec), r: regular expression, @: exact text, h: hash."
                     TextChanged="PESearchBar_TextChanged" />
 
                 <StackPanel

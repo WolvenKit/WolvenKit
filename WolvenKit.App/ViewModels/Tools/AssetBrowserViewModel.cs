@@ -878,271 +878,11 @@ public partial class AssetBrowserViewModel : ToolViewModel
         _progressService.IsIndeterminate = false;
     }
 
-    // Asset search impl
-
-    // Safer regexps
-    private const RegexOptions s_regexpOpts = RegexOptions.Compiled | RegexOptions.IgnoreCase;
-    private static readonly TimeSpan s_regexpSafetyTimeout = TimeSpan.FromSeconds(60);
-
-    private enum TermType
-    {
-        Unknown,
-        Include,
-        Exclude,
-    }
-
-    private readonly record struct Term(TermType Type, string Pattern, string? NegationPattern);
-
-    // Refinement types
-    private interface ISearchRefinement
-    {
-    }
-
-    private readonly record struct PatternRefinement(Term[] Terms) : ISearchRefinement;
-
-    private readonly record struct HashRefinement(ulong Hash) : ISearchRefinement;
-
-    private readonly record struct RegexRefinement(Regex Regex) : ISearchRefinement;
-
-    private readonly record struct ArchivePathRefinement(string? ArchivePath) : ISearchRefinement;
-
-    private readonly record struct VerbatimRefinement(string Verbatim) : ISearchRefinement;
-
-    private readonly record struct UsingRefinement(string FilePath) : ISearchRefinement;
-
-    private readonly record struct UsedByRefinement(string FilePath) : ISearchRefinement;
-
-    // Refinement type matchers
-    private static readonly Regex s_refinementSeparator = new(@"\s*>\s*", s_regexpOpts, s_regexpSafetyTimeout);
-    private static readonly Regex s_isHashRefinement = new("^h(?:ash)?:(?<numbers>\\d+)$", s_regexpOpts, s_regexpSafetyTimeout);
-    private static readonly Regex s_isRegexRefinement = new("^r(?:egexp?)?:(?<pattern>.*)$", s_regexpOpts, s_regexpSafetyTimeout);
-
-    private static readonly Regex s_isArchivePathRefinement = new("^a(?:rchive)?:(?<archivepath>.*)$", s_regexpOpts, s_regexpSafetyTimeout);
-    private static readonly Regex s_isUsingRefinement = new("^u(?:sing)?:(?<filepath>.*)$", s_regexpOpts, s_regexpSafetyTimeout);
-    private static readonly Regex s_isUsedByRefinement = new("^u(?:sed_by)?:(?<filepath>.*)$", s_regexpOpts, s_regexpSafetyTimeout);
-
-    private static readonly Regex s_isVerbatimRefinement = new("^(?:@:?|path:)(?<verbatim>.*)$", s_regexpOpts, s_regexpSafetyTimeout);
-
-    private readonly record struct CyberSearch(Func<IGameFile, bool> Match, ISearchRefinement SourceRefinement);
-
-    // Term to refinement pattern conversion regexps
-
-    private static readonly Regex s_whitespace = new("\\s+", s_regexpOpts, s_regexpSafetyTimeout);
-    private static readonly Regex s_pathSeparator = new("(^|\\G|\\w)(?:\\\\|/)(\\w+|$)", s_regexpOpts, s_regexpSafetyTimeout);
-    private static readonly string s_pathNormalized = "$1\\\\$2";
-    private static readonly Regex s_extensionDot = new("(^|\\G|\\||\\w)\\.(?<term>\\w+?)", s_regexpOpts, s_regexpSafetyTimeout);
-    private static readonly string s_extensionDotEscaped = "$1\\.${term}";
-    private static readonly Regex s_or = new("\\|", s_regexpOpts, s_regexpSafetyTimeout);
-
-    private static readonly Regex s_negation = new("^(?'Open'\\(\\?:)*\\!(?<term>.+?)(?'Close-Open'\\))*$", s_regexpOpts,
-        s_regexpSafetyTimeout);
-
-    private static readonly Regex s_squashExtraWilds = new("((\\(\\?:)?\\.\\*\\??\\)?){2,}", s_regexpOpts, s_regexpSafetyTimeout);
-
-    private static readonly Func<Term, Term> s_normalizePathSeparators =
-        term =>
-            term with
-            {
-                Pattern = s_pathSeparator.Replace(term.Pattern, s_pathNormalized)
-            };
-
-    private static readonly Func<Term, Term> s_preserveExtensionDotMatch =
-        term =>
-            term with
-            {
-                Pattern = s_extensionDot.Replace(term.Pattern, s_extensionDotEscaped)
-            };
-
-    private static readonly Func<Term, Term> s_limitOrToOneTermOnly =
-        term =>
-            s_or.IsMatch(term.Pattern)
-                ? term with
-                {
-                    Pattern = $"(?:{term.Pattern})"
-                }
-                : term;
-
-    // Negative regexps are extremely fraught even when not synthesized,
-    // so instead we simply fail on a negative match (with the corresponding
-    // positive match so that we know the refinement is otherwise satisfied).
-    private static readonly Func<Term, Term> s_allowExcludingTerm = term =>
-        !s_negation.IsMatch(term.Pattern)
-            ? term with { Type = TermType.Include }
-            : term with
-            {
-                Type = TermType.Exclude,
-                Pattern = s_negation.Replace(term.Pattern, "(?:${term})"),
-                NegationPattern = s_negation.Replace(term.Pattern, "")
-            };
-
-
-    // Pipeline
-
-    private static readonly Func<string, ISearchRefinement> s_intoTypedRefinements = refinementString =>
-    {
-        var hashMatch = s_isHashRefinement.Match(refinementString).Groups["numbers"].Value;
-
-        if (!string.IsNullOrEmpty(hashMatch))
-        {
-            return new HashRefinement { Hash = ulong.Parse(hashMatch) };
-        }
-
-        var regexMatch = s_isRegexRefinement.Match(refinementString).Groups["pattern"].Value;
-
-        if (!string.IsNullOrEmpty(regexMatch))
-        {
-            return new RegexRefinement { Regex = new Regex(regexMatch, s_regexpOpts, s_regexpSafetyTimeout) };
-        }
-
-        var archivePathMatch = s_isArchivePathRefinement.Match(refinementString).Groups["archivepath"].Value;
-
-        if (!string.IsNullOrEmpty(archivePathMatch))
-        {
-            return new ArchivePathRefinement { ArchivePath = archivePathMatch };
-        }
-
-        var usingPathMatch = s_isUsingRefinement.Match(refinementString).Groups["archivepath"].Value;
-
-        if (!string.IsNullOrEmpty(archivePathMatch))
-        {
-            return new UsingRefinement() { FilePath = usingPathMatch };
-        }
-
-        var usedByPathMatch = s_isUsedByRefinement.Match(refinementString).Groups["archivepath"].Value;
-
-        if (!string.IsNullOrEmpty(archivePathMatch))
-        {
-            return new UsedByRefinement() { FilePath = usedByPathMatch };
-        }
-
-        var verbatimMatch = s_isVerbatimRefinement.Match(refinementString).Groups["verbatim"].Value;
-
-        return !string.IsNullOrEmpty(verbatimMatch)
-            ? new VerbatimRefinement
-            {
-                Verbatim = verbatimMatch.Replace(Path.AltDirectorySeparatorChar, Path.DirectorySeparatorChar)
-            }
-            : new PatternRefinement
-            {
-                Terms = s_whitespace
-                .Split(refinementString)
-                .Select(term => new Term
-                {
-                    Type = TermType.Unknown,
-                    Pattern = term
-                })
-                .Select(s_normalizePathSeparators)
-                .Select(s_preserveExtensionDotMatch)
-                .Select(s_limitOrToOneTermOnly)
-                .Select(s_allowExcludingTerm)
-                .ToArray()
-            };
-    };
-
-
-    private static readonly Func<ISearchRefinement, CyberSearch> s_refinementsIntoMatchFunctions =
-        searchRefinement =>
-        {
-            switch (searchRefinement)
-            {
-                case HashRefinement hashRefinement:
-                    return new CyberSearch
-                    {
-                        Match = candidate => candidate.Key == hashRefinement.Hash,
-                        SourceRefinement = hashRefinement,
-                    };
-
-                case RegexRefinement regexRefinement:
-                    return new CyberSearch
-                    {
-                        Match = candidate => regexRefinement.Regex.IsMatch(candidate.Name)
-                    };
-
-                case ArchivePathRefinement archivePathRefinement:
-                    return new CyberSearch
-                    {
-                        Match = candidate =>
-                            candidate.GetArchive().ArchiveRelativePath is string s && !string.IsNullOrEmpty(s) &&
-                            s.Contains(archivePathRefinement.ArchivePath ?? "", StringComparison.CurrentCultureIgnoreCase)
-                    };
-
-                case VerbatimRefinement verbatimRefinement:
-                    return new CyberSearch
-                    {
-                        Match = candidate => candidate.Name.Contains(verbatimRefinement.Verbatim)
-                    };
-
-                case PatternRefinement patternRefinement:
-                    var searchContainsExclusion =
-                        patternRefinement.Terms.Any(term => term.Type == TermType.Exclude);
-
-                    var patternWithMaybeExtraWilds =
-                        $"^.*?{string.Join(".*?", patternRefinement.Terms.Select(term => term.Pattern))}.*$";
-
-                    var pattern =
-                        s_squashExtraWilds.Replace(patternWithMaybeExtraWilds, ".*?");
-
-                    var exclusionPatternWithMaybeExtraWilds =
-                        $"^.*?{string.Join(".*?", patternRefinement.Terms.Select(term => term.NegationPattern ?? term.Pattern))}.*$";
-
-                    var patternWithoutExcludedTerms =
-                        s_squashExtraWilds.Replace(exclusionPatternWithMaybeExtraWilds, ".*?");
-
-                    return new CyberSearch
-                    {
-                        Match =
-                            searchContainsExclusion
-                                ? candidate =>
-                                    !Regex.IsMatch(candidate.Name, pattern, s_regexpOpts, s_regexpSafetyTimeout) &&
-                                    Regex.IsMatch(candidate.Name, patternWithoutExcludedTerms, s_regexpOpts, s_regexpSafetyTimeout)
-                                : candidate =>
-                                    Regex.IsMatch(candidate.Name, pattern, s_regexpOpts, s_regexpSafetyTimeout),
-
-                        SourceRefinement = patternRefinement
-                    };
-
-                default:
-                    throw new ArgumentException($"Unknown refinement, shouldn't ever happen. Refinement: {searchRefinement}");
-            }
-        };
-
+    // Asset search impl: the search itself is CyberSearch (Helpers/CyberSearch.cs), shared with other lists
 
     // will match anything between archive: and either (.archive, word:searchString, $)
     [GeneratedRegex(@"archive:(.*?)(?=\.archive|\w+?:|$)")]
     private static partial Regex s_SearchByArchiveNameRegex();
-
-    private void CyberEnhancedSearch()
-    {
-        if (string.IsNullOrWhiteSpace(SearchBarText))
-        {
-            RightItems.Clear();
-            return;
-        }
-
-        var searchAsSequentialRefinements =
-            s_refinementSeparator
-                .Split(SearchBarText)
-                .Select(s_intoTypedRefinements)
-                .Select(s_refinementsIntoMatchFunctions)
-                .ToArray();
-
-        var filesToSearch =
-            _archiveManager.Archives
-                .Items
-                .Where(x => _archiveManager.IsModBrowserActive == (x.Source == EArchiveSource.Mod))
-                .SelectMany(x => x.Files.Values)
-                .Where(file => searchAsSequentialRefinements.All(refinement => refinement.Match(file)))
-                .GroupBy(x => x.Key)
-                .Select(x => x.First())
-                .Select(matchingFile => new RedFileViewModel(matchingFile));
-
-        // Should add an indicator here of failures and non-matches
-
-        RightItems.SuppressNotification = true;
-        RightItems.Clear();
-        RightItems.AddRange(filesToSearch);
-        RightItems.SuppressNotification = false;
-    }
 
     private IEnumerable<RedFileViewModel> CyberEnhancedSearchAsync()
     {
@@ -1153,10 +893,8 @@ public partial class AssetBrowserViewModel : ToolViewModel
         }
 
         var searchAsSequentialRefinements =
-            s_refinementSeparator
-                .Split(SearchBarText)
-                .Select(s_intoTypedRefinements)
-                .Select(s_refinementsIntoMatchFunctions)
+            CyberSearch.Parse(SearchBarText)
+                .Select(IntoGameFileMatch)
                 .ToArray();
 
         var filesToSearch =
@@ -1164,12 +902,90 @@ public partial class AssetBrowserViewModel : ToolViewModel
                 .Items
                 .Where(x => _archiveManager.IsModBrowserActive == (x.Source == EArchiveSource.Mod))
                 .SelectMany(x => x.Files.Values)
-                .Where(file => searchAsSequentialRefinements.All(refinement => refinement.Match(file)))
+                .Where(file => searchAsSequentialRefinements.All(match => match(file)))
                 .GroupBy(x => x.Key)
                 .Select(x => x.First())
                 .Select(matchingFile => new RedFileViewModel(matchingFile));
 
         return filesToSearch;
+    }
+
+    /// <summary>A search step as a test on game files (hash, archive, file relations: game files only).</summary>
+    private Func<IGameFile, bool> IntoGameFileMatch(CyberSearch.Refinement refinement)
+    {
+        switch (refinement.Kind)
+        {
+            case CyberSearch.RefinementKind.Pattern:
+            case CyberSearch.RefinementKind.Regex:
+            case CyberSearch.RefinementKind.Verbatim:
+                var textMatch = refinement.TextMatch!;
+                return candidate => textMatch(candidate.Name);
+
+            case CyberSearch.RefinementKind.Hash:
+                var hash = refinement.Hash;
+                return candidate => candidate.Key == hash;
+
+            case CyberSearch.RefinementKind.Archive:
+                var archivePath = refinement.Argument;
+                return candidate =>
+                    candidate.GetArchive().ArchiveRelativePath is string s && !string.IsNullOrEmpty(s) &&
+                    s.Contains(archivePath, StringComparison.CurrentCultureIgnoreCase);
+
+            case CyberSearch.RefinementKind.Uses:
+            case CyberSearch.RefinementKind.UsedBy:
+                var related = RelatedFileHashes(refinement);
+                return candidate => related.Contains(candidate.Key);
+
+            default:
+                throw new ArgumentException($"Unknown refinement, shouldn't ever happen. Refinement: {refinement}");
+        }
+    }
+
+    /// <summary>
+    /// uses:path = the files using path, used_by:path = the files path uses: from the Wolvenkit Resources database,
+    /// as "Find files using this" and "Find used files" do. Empty (with a warning) without the plugin.
+    /// </summary>
+    private HashSet<ulong> RelatedFileHashes(CyberSearch.Refinement refinement)
+    {
+        if (!_pluginService.IsInstalled(EPlugin.wolvenkit_resources))
+        {
+            _loggerService.Warning($"Search: {refinement.Argument}: uses: and used_by: need the Wolvenkit Resources plugin (Plugins on the home page).");
+            return [];
+        }
+
+        var hash = ((WolvenKit.RED4.Types.ResourcePath)refinement.Argument).GetRedHash();
+        try
+        {
+            using RedDBContext db = new();
+            if (db.Files is null)
+            {
+                return [];
+            }
+
+            var related = refinement.Kind == CyberSearch.RefinementKind.Uses
+                ? db.Files.Include("Uses")
+                    .Where(x => x.Uses != null && x.Uses.Any(y => y.Hash == hash))
+                    .Select(x => x.Hash)
+                    .ToHashSet()
+                : db.Files.Include("Uses")
+                    .Where(x => x.Hash == hash && x.Uses != null)
+                    .SelectMany(x => x.Uses!.Select(y => y.Hash))
+                    .ToHashSet();
+
+            if (related.Count == 0)
+            {
+                _loggerService.Info(refinement.Kind == CyberSearch.RefinementKind.Uses
+                    ? $"Search: no file in the Wolvenkit Resources database uses {refinement.Argument} (or the database is older than it)."
+                    : $"Search: the Wolvenkit Resources database lists no files {refinement.Argument} uses (or the database is older than it).");
+            }
+
+            return related;
+        }
+        catch (Exception e)
+        {
+            _loggerService.Error($"Search: the Wolvenkit Resources database could not be read ({e.Message}). Try (re)installing the plugin.");
+            return [];
+        }
     }
 
 

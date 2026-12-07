@@ -4,6 +4,7 @@ using System.ComponentModel;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using WolvenKit.App.Controllers;
+using WolvenKit.App.Helpers;
 using WolvenKit.App.Services;
 using WolvenKit.Common;
 using WolvenKit.Common.Interfaces;
@@ -93,44 +94,53 @@ public partial class LocKeyBrowserViewModel : ToolViewModel
         OnPropertyChanged(nameof(LocKeys));
     }
 
-    private static bool MatchesFilter(localizationPersistenceOnScreenEntry entry, string filter)
+    /// <summary>
+    /// key: and value: look in the key or the text only. The search is the Asset Browser's (CyberSearch): words in
+    /// order, !exclude, a|b, &gt; refines.
+    /// </summary>
+    private static Func<localizationPersistenceOnScreenEntry, bool> FilterMatcher(string filter)
     {
         var valueOnly = false;
         var keyOnly = false;
-
-        var matchesKey = false;
-        var matchesValue = false;
         if (filter.Contains(':', StringComparison.OrdinalIgnoreCase))
         {
             valueOnly = filter.Contains("value:", StringComparison.OrdinalIgnoreCase);
             keyOnly = filter.Contains("key:", StringComparison.OrdinalIgnoreCase);
-            filter = (filter.Split(':').LastOrDefault() ?? "").Trim();
+            if (valueOnly || keyOnly)
+            {
+                filter = (filter.Split(':').LastOrDefault() ?? "").Trim();
+            }
         }
 
-        matchesKey = entry.SecondaryKey.ToString().Contains(filter, StringComparison.InvariantCultureIgnoreCase);
-        if (keyOnly)
+        var matches = CyberSearch.CompileText(filter);
+
+        return entry =>
         {
-            return matchesKey;
-        }
+            var matchesKey = matches(entry.SecondaryKey.ToString() ?? string.Empty);
+            if (keyOnly)
+            {
+                return matchesKey;
+            }
 
-        matchesValue = entry.FemaleVariant.ToString().Contains(filter, StringComparison.InvariantCultureIgnoreCase)
-                       || (entry.MaleVariant.ToString() is string s && !string.IsNullOrEmpty(s) &&
-                           s.Contains(filter, StringComparison.InvariantCultureIgnoreCase));
-        if (valueOnly)
-        {
-            return matchesValue;
-        }
+            var matchesValue = matches(entry.FemaleVariant.ToString() ?? string.Empty)
+                               || (entry.MaleVariant.ToString() is string s && !string.IsNullOrEmpty(s) && matches(s));
+            if (valueOnly)
+            {
+                return matchesValue;
+            }
 
-        return matchesKey || matchesValue;
+            return matchesKey || matchesValue;
+        };
     }
 
 
     public void SetupLocKeys(string filter)
     {
+        var matches = FilterMatcher(filter);
         LocKeys = new ObservableCollection<LocKeyViewModel>(
             _locKeyService
             .GetEntries()
-            .Where(x => MatchesFilter(x, filter))
+            .Where(matches)
             .Select(x => new LocKeyViewModel(x.PrimaryKey, x.SecondaryKey, x.FemaleVariant)));
         OnPropertyChanged(nameof(LocKeys));
     }
