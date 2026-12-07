@@ -982,6 +982,62 @@
                         </StackPanel>
                     </Expander>
 
+                    <!-- A body under the clothes, to see if they fit it (RDTMeshViewModel.PreviewBody.cs) -->
+                    <Expander
+                        Margin="{DynamicResource WolvenKitMarginTiny}"
+                        Visibility="{Binding CanPreviewBody,
+                                             Converter={StaticResource VisibilityConverter}}"
+                        Header="Body"
+                        IsExpanded="{Binding IsBodySectionExpanded}">
+                        <StackPanel Orientation="Vertical">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition SharedSizeGroup="ColumnHeader" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    Grid.Column="0"
+                                    Margin="{DynamicResource WolvenKitMarginTinyHorizontal}"
+                                    VerticalAlignment="Center"
+                                    Text="Body: " />
+                                <ComboBox
+                                    Grid.Column="1"
+                                    Margin="{DynamicResource WolvenKitMarginTiny}"
+                                    Padding="{DynamicResource WolvenKitMarginTinyHorizontal}"
+                                    ItemsSource="{Binding PreviewBodyOptions,
+                                                          Mode=OneWay}"
+                                    SelectedItem="{Binding PreviewBody,
+                                                           Mode=TwoWay,
+                                                           UpdateSourceTrigger=PropertyChanged}"
+                                    ToolTip="A body drawn under the clothes as its meshes are stored, like the clothes: meshes made for that body line up with it. Custom meshes: a body mod's meshes from the project or the game." />
+                            </Grid>
+
+                            <!-- Custom meshes: one path per line, or separated by ; -->
+                            <TextBox
+                                Margin="{DynamicResource WolvenKitMarginTiny}"
+                                Visibility="{Binding IsPreviewBodyCustom,
+                                                     Converter={StaticResource VisibilityConverter}}"
+                                AcceptsReturn="True"
+                                MinHeight="48"
+                                TextWrapping="NoWrap"
+                                Text="{Binding PreviewBodyPaths,
+                                               UpdateSourceTrigger=LostFocus}"
+                                ToolTip="The body's meshes (torso, arms, legs, head...), one depot path per line or separated by ;. Project files are used before the game's." />
+
+                            <CheckBox
+                                Margin="{DynamicResource WolvenKitMarginTiny}"
+                                IsChecked="{Binding PreviewBodyClippingCheck}"
+                                Content="Clipping check"
+                                ToolTip="Draws the body in one bright color, unlit: any of that color showing through or out of the clothes is the body poking through." />
+
+                            <TextBlock
+                                Margin="{DynamicResource WolvenKitMarginTiny}"
+                                Opacity="0.7"
+                                TextWrapping="Wrap"
+                                Text="{Binding PreviewBodyStatus}" />
+                        </StackPanel>
+                    </Expander>
+
                     <!-- Sections; their expanded state is kept for the session (see RDTMeshViewModel.PreviewImage.cs) -->
                     <Expander
                         Margin="{DynamicResource WolvenKitMarginTiny}"
