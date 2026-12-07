@@ -247,6 +247,13 @@ public partial class RDTMeshViewModel
         }
 
         var look = SelectedAppearance?.Name;
+
+        // The body's scene nodes may still sit in the viewport: they can't join the new appearance (Helix:
+        // "SceneNode already attach to a different node"), so the body is built anew afterwards.
+        DetachPreviewBody();
+        var hadBody = _previewBodyGroup is not null;
+        _previewBodyGroup = null;
+
         Appearances = new();
         Rigs.Clear();
         _slotSets.Clear();
@@ -259,6 +266,11 @@ public partial class RDTMeshViewModel
         if (look != null && Appearances.FirstOrDefault(a => a.Name == look) is { } same)
         {
             SelectedAppearance = same;
+        }
+
+        if (hadBody)
+        {
+            RebuildPreviewBody();
         }
     }
 }
