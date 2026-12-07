@@ -33,6 +33,12 @@ public class SectorGroup : GroupModel3DExt
     /// <summary>Materials of the area volumes with their color by type ("Color areas by type").</summary>
     public List<(HelixToolkit.Wpf.SharpDX.PBRMaterial Material, SharpDX.Color4 Color)> AreaMaterials { get; set; } = new();
 
+    /// <summary>Groups of decal nodes (worldStaticDecalNode, worldCookedStaticDecalNode): "Show decals".</summary>
+    public List<HelixToolkit.Wpf.SharpDX.Element3D> DecalGroups { get; set; } = new();
+
+    /// <summary>Decal materials with their texture and their color once textured: shown by Generate Materials.</summary>
+    public List<(HelixToolkit.Wpf.SharpDX.PBRMaterial Material, WolvenKit.RED4.Types.ResourcePath Texture, SharpDX.Color4 Color)> DecalMaterials { get; set; } = new();
+
     /// <summary>Groups of foliage nodes (grass, bushes, trees).</summary>
     public List<HelixToolkit.Wpf.SharpDX.Element3D> FoliageGroups { get; set; } = new();
 
