@@ -43,6 +43,7 @@ public partial class CreateCCXLHairFilesDialogViewModel : ObservableObject
     [ObservableProperty] private bool _isInkCCEnabled = false;
     [ObservableProperty] private bool _isCybMeshEnabled = false;
     [ObservableProperty] private bool _isShadowMeshEnabled = false;
+    [ObservableProperty] private bool _isMoveMesh = false;
 
     [ObservableProperty] private Dictionary<string, string> _projectFolders;
 
@@ -85,7 +86,7 @@ public partial class CreateCCXLHairFilesDialogViewModel : ObservableObject
                 .Where(fp => fp.EndsWith(".mesh"))
 
         );
-        SelectedMainMeshFile = MeshFileOption.First() ?? "";
+        SelectedMainMeshFile = MeshFileOption.FirstOrDefault() ?? "";
         
         SelectedCybMeshFile = MeshFileOption.FirstOrDefault() ?? "";
         SelectedShadowMeshFile = MeshFileOption.FirstOrDefault() ?? "";
@@ -157,20 +158,39 @@ public partial class CreateCCXLHairFilesDialogViewModel : ObservableObject
 
         HairmodName = _activeProject.ModName;
 
-        SelectedInkCCFile = InkCCFileOption.FirstOrDefault()!;
+        if (InkCCFileOption.Count > 0)
+        {
+            SelectedInkCCFile = InkCCFileOption.FirstOrDefault()!;
+            IsInkCCEnabled = true;
+        }
 
-        SelectedMainAppFile = AppFileOption.FirstOrDefault()!;
-        SelectedCybAppFile = AppFileOption.FirstOrDefault(fp => fp.Contains("_cyberware"))!;
-        SelectedShadowAppFile = AppFileOption.FirstOrDefault(fp => fp.Contains("_fpp"))!;
+        if (AppFileOption.Count > 2)
+        {
+            SelectedMainAppFile = AppFileOption.FirstOrDefault()!;
+            SelectedCybAppFile = AppFileOption.FirstOrDefault(fp => fp.Contains("_cyberware"))!;
+            SelectedShadowAppFile = AppFileOption.FirstOrDefault(fp => fp.Contains("_fpp"))!;
 
+            IsAppEnabled = true;
+
+        }
         SelectedMainMeshFile = MeshFileOption.FirstOrDefault()!;
+
+
         SelectedCybMeshFile = MeshFileOption.FirstOrDefault(fp => fp.Contains("_cyberware"))!;
         SelectedShadowMeshFile = MeshFileOption.FirstOrDefault(fp => fp.Contains("_shadow"))!;
 
-        SelectedRigFile = RigFileOption.FirstOrDefault()!;
-        SelectedAnimGraphFile = AnimGraphFileOption.FirstOrDefault()!;
 
-        SelectedJsonFile = JsonFileOption.FirstOrDefault()!;
+            SelectedRigFile = RigFileOption.FirstOrDefault()!;
+            SelectedAnimGraphFile = AnimGraphFileOption.FirstOrDefault()!;
+
+
+        if (JsonFileOption.Count > 0)
+        {
+            SelectedJsonFile = JsonFileOption.FirstOrDefault()!;
+            IsJsonEnabled = true;
+        }
+
+        IsMoveMesh= true;
 
     }
 }
