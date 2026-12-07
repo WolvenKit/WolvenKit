@@ -78,6 +78,7 @@ public partial class RDTMeshViewModel
     {
         OnPropertyChanged(nameof(IsPreviewBodyCustom));
         RebuildPreviewBody();
+        RebuildDynamicAppearancesForGender();
     }
 
     partial void OnPreviewBodyPathsChanged(string value)
@@ -85,6 +86,7 @@ public partial class RDTMeshViewModel
         if (IsPreviewBodyCustom)
         {
             RebuildPreviewBody();
+            RebuildDynamicAppearancesForGender();
         }
     }
 
