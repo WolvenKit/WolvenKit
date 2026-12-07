@@ -112,7 +112,7 @@ public partial class RDTMeshViewModel
             status.Add($"No refit for {PreviewBodyTag}, drawn from {BaseBodyTag}: {string.Join(", ", _dynamicRefitsMissing)}");
             foreach (var missing in _dynamicRefitsMissing)
             {
-                _loggerService.Warning($"Dynamic appearance: {missing} not found for the body tag {PreviewBodyTag}, {BaseBodyTag} is shown");
+                _loggerService.Info($"Dynamic appearance: no {missing} for the body tag {PreviewBodyTag}, {BaseBodyTag} is shown (not an error: a refit is only needed where the body differs)");
             }
         }
 
