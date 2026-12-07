@@ -58,7 +58,9 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="10" />
                             <RowDefinition Height="Auto" />
-                            <RowDefinition Height="10" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="15" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
 
@@ -126,6 +128,13 @@
                             Text="{Binding SelectedOption,
                                            ElementName=FilterableDropdownMenu}"
                             KeyboardNavigation.TabIndex="-1" />
+                        <TextBlock
+                            Grid.Row="5"
+                            Grid.Column="2"
+                            Grid.ColumnSpan="2"
+                            Style="{StaticResource WolvenkitExplanationStyle}"
+                            Text="Leave blank to make files in the current directory setup" />
+
                         <Label
                             Grid.Row="6"
                             Grid.Column="0"
@@ -142,6 +151,18 @@
                                            UpdateSourceTrigger=PropertyChanged}"
                             KeyboardNavigation.TabIndex="6" />
 
+                        <Label
+                            Grid.Row="8"
+                            Grid.ColumnSpan="3"
+                            HorizontalAlignment="Left"
+                            Background="#252525"
+                            BorderThickness="0"
+                            Content="Move mesh to folder?" />
+                        <CheckBox
+                            x:Name="MoveMeshCheck"
+                            Grid.Row="8"
+                            Grid.Column="2"
+                            IsChecked="{Binding IsMoveMesh}" />
 
                     </Grid>
                     <!-- Naming Grid -->
@@ -182,6 +203,7 @@
                             Grid.Column="0"
                             HorizontalAlignment="Left"
                             Background="#252525"
+                            BorderThickness="0"
                             Content="Hair Mod Name" />
 
                         <TextBox
@@ -206,6 +228,7 @@
                             Background="#252525"
                             BorderThickness="0"
                             Content="Name used in CC" />
+
                         <TextBox
                             x:Name="CCDisplayName"
                             Grid.Row="4"
@@ -264,7 +287,6 @@
                             Grid.Column="0"
                             HorizontalAlignment="Left"
                             Background="#252525"
-                            BorderThickness="0"
                             Content="Main Mesh File:" />
                         <ComboBox
                             x:Name="MainMeshDropdown"

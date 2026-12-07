@@ -188,8 +188,8 @@
                     <MenuItem
                         x:Name="MenuItemCreateCCXLHairFiles"
                         Margin="2,1"
-                        Header="Hair CCXL (ArchiveXL)"
-                        ToolTip="Adds all necessary files for a new ArchiveXL item">
+                        Header="Add Hair files (CCXL)"
+                        ToolTip="Adds and edits the files for a new hair selection via CCXL">
                         <MenuItem.Icon>
                             <local:IconBox
                                 IconPack="Material"

@@ -47,6 +47,7 @@ namespace WolvenKit.Views.Dialogs
         private bool s_isInkCCEnabled = false;
         private bool s_isCybMeshEnabled = false;
         private bool s_isShadowMeshEnabled = false;
+        private bool s_isMoveMesh = false;
 
 
 
@@ -77,7 +78,8 @@ namespace WolvenKit.Views.Dialogs
                 IsJsonEnabled = s_isJsonEnabled,
                 IsInkCCEnabled = s_isInkCCEnabled,
                 IsCybMeshEnabled = s_isCybMeshEnabled,
-                IsShadowMeshEnabled = s_isShadowMeshEnabled
+                IsShadowMeshEnabled = s_isShadowMeshEnabled,
+                IsMoveMesh= s_isMoveMesh
 
             };
             DataContext = ViewModel;

@@ -482,6 +482,12 @@ public partial class AppViewModel : ObservableObject /*, IAppViewModel*/
             return;
         }
 
+        if (!activeProject.ModFiles.Any(f => f.Contains(".mesh")))
+        {
+            Interactions.ShowPopup("You need at least one .mesh file in your project to use this",
+                "Please add a mesh!");
+            return;
+        }
 
         if (GetModderName() is not string modderName || string.IsNullOrEmpty(modderName))
         {
@@ -501,11 +507,15 @@ public partial class AppViewModel : ObservableObject /*, IAppViewModel*/
             dialogModel.SelectedRigFile = $"base\\characters\\common\\hair\\hh_033_wa__player\\hh_033_wa__player_dangle.rig";
             _loggerService.Info("Hair Physics option disabled, using base game animgraph and rig files");
         }
+        if (!dialogModel.IsShadowMeshEnabled)
+        {
+            dialogModel.SelectedShadowMeshFile = $"base\\characters\\common\\hair\\shadow_meshes\\hh_077_ma__nomad_shadow_npc.mesh";
+            _loggerService.Info("No shadowmesh selected, using base game shadowmesh files");
+
+        }
 
 
-
-        TemplateFileTools.GenerateHairCCXLFiles(dialogModel);
-        _loggerService.Success("Hair CCXL Generation Complete!");
+        TemplateFileTools.GenerateHairCCXLFiles(dialogModel, activeProject);
     }
     
 

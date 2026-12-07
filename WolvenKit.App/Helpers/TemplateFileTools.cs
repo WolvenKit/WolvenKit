@@ -2,9 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Security.Policy;
 using System.Text.Json;
+using System.Windows.Forms;
 using Cyotek.Drawing.BitmapFont;
 using DynamicData;
+using Octokit;
+using Splat.ModeDetection;
 using WolvenKit.App.Extensions;
 using WolvenKit.App.Interaction;
 using WolvenKit.App.Models;
@@ -18,6 +22,7 @@ using WolvenKit.Core.Services;
 using WolvenKit.Interfaces.Extensions;
 using WolvenKit.RED4.Archive.CR2W;
 using WolvenKit.RED4.Types;
+using static System.Resources.ResXFileRef;
 using PhotoModePlayerEntityComponent = WolvenKit.RED4.Types.PhotoModePlayerEntityComponent;
 
 // ReSharper disable UnreachableSwitchArmDueToIntegerAnalysis
@@ -1606,60 +1611,74 @@ public partial class TemplateFileTools
 
                                                  """;
 
-    public void GenerateHairCCXLFiles(CreateCCXLHairFilesDialogViewModel paths)
+    public void GenerateHairCCXLFiles(CreateCCXLHairFilesDialogViewModel paths, Cp77Project activeProject)
     {
+        var modDir = activeProject.ModDirectory;
 
-        if (_projectManager.ActiveProject is not Cp77Project activeProject)
+        var projPath = "";
+        if (paths.ParentFolderName != "")
         {
-            return;
+            projPath = Path.Combine(modDir, paths.ParentFolderName);
+            Directory.CreateDirectory(projPath);
+
         }
 
-        var projPath = Path.Combine(activeProject.ModDirectory, paths.ParentFolderName);
 
-        Directory.CreateDirectory(projPath);
+        if (_cr2WTools.ReadCr2W(Path.Combine(modDir,
+            paths.SelectedMainMeshFile))
+            is { RootChunk: CMesh mesh }
+            && mesh.Appearances.Count > 1)
+        {
+            _loggerService.Warning("The selected mesh has more than one appearance!, utilize the Hair CCXL converter in the mesh's appearance tab to fix it");
+           
+        }
+
+        if (paths.IsMoveMesh)
+        {
+            var relativePath = Path.Join(paths.ParentFolderName, "meshes", Path.GetFileName(paths.SelectedMainMeshFile));
+            var sourcePath = Path.Join(modDir, paths.SelectedMainMeshFile);
+            var destPath = Path.Join(modDir, relativePath);
+
+            Directory.CreateDirectory(Path.GetDirectoryName(destPath)!);
+            File.Move(sourcePath, destPath, overwrite: true);
+
+            paths.SelectedMainMeshFile = relativePath;
+            _loggerService.Info($"Moved main mesh to {relativePath}");
+        }
 
 
         if (!paths.IsCybMeshEnabled)
-        {
-            var modDir = activeProject.ModDirectory;
-            var sourcePath = Path.Combine(modDir, paths.SelectedMainMeshFile);
-            var destPath = Path.Combine(projPath, "meshes", $"{paths.HairmodName}_cyberware.mesh");
+         {
+             var relativePath = Path.Join(Path.GetDirectoryName(paths.SelectedMainMeshFile), $"{paths.HairmodName}_cyberware.mesh");
+             var sourcePath = Path.Join(modDir, paths.SelectedMainMeshFile);
+             var destPath = Path.Join(modDir, relativePath);
 
-            Directory.CreateDirectory(Path.GetDirectoryName(destPath)!);
-            File.Copy(sourcePath, destPath, overwrite: true);
+             Directory.CreateDirectory(Path.GetDirectoryName(destPath)!);
+             File.Copy(sourcePath, destPath, overwrite: true);
 
-            paths.SelectedCybMeshFile = Path.GetRelativePath(modDir, destPath);
-        }
+             paths.SelectedCybMeshFile = relativePath;
+             _loggerService.Info("Created cyberware mesh from main mesh.");
 
-        if (!paths.IsShadowMeshEnabled)
-        {
-            paths.SelectedShadowMeshFile = $"base\\characters\\common\\hair\\shadow_meshes\\hh_077_ma__nomad_shadow_npc.mesh";
-        }
+         }
 
+         //TODO:
+         /* 
+          -Copying Mesh to target folder
+          */
 
-        //TODO:
-        /* 
-         -IsINKCCEnabled
-         -IsAppEnabled
-         -Copying Mesh to target folder
-         -(optional) warn about unprocessed mesh?
-         */
-        //Setup the ArchiveXL File
+         if (!HairCCXLJSONHelper(paths, modDir, projPath)
+             || !HairCCXLAppHelper(paths, modDir)
+             || !HairCCXLInkCCHelper(paths, modDir)
+             || !HairCCXLAxlHelper(paths))
+         {
+             _loggerService.Error("Hair CCXL generation failed.");
 
-        //Assign CC name
-        HairCCXLJSONHelper(paths, projPath);
-
-        _loggerService.Warning(paths.SelectedJsonFile);
-
-
-        //Attach meshes to apps
-        HairCCXLAppHelper(paths, paths.SelectedMainAppFile);
-        HairCCXLAppHelper(paths, paths.SelectedCybAppFile);
-        HairCCXLAppHelper(paths, paths.SelectedShadowAppFile);
-
-        HairCCXLInkCCHelper(paths);
-        HairCCXLAxlHelper(paths);
-
+         }
+         else
+         {
+             _loggerService.Success("Hair CCXL generation Complete!");
+         }
+        return;
 
     }
 
@@ -1692,16 +1711,9 @@ public partial class TemplateFileTools
         return true;
     }
 
-    private bool HairCCXLJSONHelper(CreateCCXLHairFilesDialogViewModel paths, string projPath)
+    private bool HairCCXLJSONHelper(CreateCCXLHairFilesDialogViewModel paths, string modDir, string projPath)
     {
 
-
-        if (_projectManager.ActiveProject?.ModDirectory is not string modDir)
-        { 
-
-            _loggerService.Error("Active project or its resources directory is null.");
-            return false;
-        }
 
         var hairName = paths.HairmodName;
 
@@ -1750,16 +1762,22 @@ public partial class TemplateFileTools
         return true;
     }
 
-    private bool HairCCXLInkCCHelper(CreateCCXLHairFilesDialogViewModel paths)
+    private bool HairCCXLInkCCHelper(CreateCCXLHairFilesDialogViewModel paths, string modDir)
     {
-        if (_projectManager.ActiveProject?.ModDirectory is not string modDir)
+
+        if (!paths.IsInkCCEnabled)
         {
 
-            _loggerService.Error("Active project or its resources directory is null.");
-            return false;
+
+            var inkccResourcePath = Path.Join("inkcc", "hairccxl_template.inkcharcustomization.json");
+
+            var inkCCPath = Path.Join(paths.ParentFolderName, $"{paths.HairmodName}_inkcc.inkcharcustomization");
+            CopyResource(inkccResourcePath, inkCCPath, true);
+
+            paths.SelectedInkCCFile = inkCCPath;
+
         }
         var absolutepath = Path.Join(modDir, paths.SelectedInkCCFile);
-
 
         if (_cr2WTools.ReadCr2W(absolutepath) is not { RootChunk: gameuiCharacterCustomizationInfoResource inkCC } cr2W)
         {
@@ -1767,15 +1785,26 @@ public partial class TemplateFileTools
             return false;
         }
 
+
         var headCustOp = inkCC.HeadCustomizationOptions;
 
+        if (headCustOp.Select(h => h.Chunk).OfType<gameuiAppearanceInfo>().Count() != 3)
+        {
+            _loggerService.Error($"Unexpected .inkcc layout: {absolutepath}");
+            return false;
+        }
+
         var hairName = paths.HairmodName;
+
 
         foreach (var hairSwitch in headCustOp
             .Select(h => h.Chunk)
             .OfType<gameuiSwitcherInfo>())
         {
-            var option = hairSwitch.Options.FirstOrDefault()!;
+            if (hairSwitch.Options.FirstOrDefault() is not { } option)
+            {
+                continue;
+            }
 
             var type = hairSwitch.Link.ToString() is { Length: > 0 } link ? link : hairSwitch.Name.ToString();
 
@@ -1822,99 +1851,141 @@ public partial class TemplateFileTools
         }
 
 
-        var hairGroups = inkCC.HeadGroups.OfType<gameuiOptionsGroup>();
+        var jsonHeadGroups = new CArray<gameuiOptionsGroup>();
 
-        hairGroups.FirstOrDefault(s => s.Name == "hairs")?.Options = [$"{hairName}", $"{hairName}_cyberware"];
+        jsonHeadGroups.Add(new gameuiOptionsGroup
+        {
+            Name = "hairs",
+            Options = [$"{hairName}", $"{hairName}_cyberware"]
+        });
 
-        hairGroups.FirstOrDefault(s => s.Name == "character_customization")?.Options = [$"{hairName}", $"{hairName}_cyberware", $"{hairName}_fpp"];
+        jsonHeadGroups.Add(new gameuiOptionsGroup
+        {
+            Name = "character_customization",
+            Options = [$"{hairName}", $"{hairName}_cyberware", $"{hairName}_fpp"]
+        });
 
-        hairGroups.FirstOrDefault(s => s.Name == "FPP_hairs")?.Options = [$"{hairName}_fpp"];
+        jsonHeadGroups.Add(new gameuiOptionsGroup
+        {
+            Name = "FPP_hairs",
+            Options = [$"{hairName}_fpp"]
+        });
+
+
+        inkCC.HeadGroups = jsonHeadGroups;
+       
 
 
         _cr2WTools.WriteCr2W(cr2W, absolutepath);
-        _loggerService.Warning("hi");
         return true;
     }
 
-    private bool HairCCXLAppHelper(CreateCCXLHairFilesDialogViewModel paths, string appPath)
+    private bool HairCCXLAppHelper(CreateCCXLHairFilesDialogViewModel paths, string modDir /*, string appPath */)
     {
-        if (_projectManager.ActiveProject?.ModDirectory is not string modDir)
+
+        
+        if (!paths.IsAppEnabled)
         {
+            _loggerService.Info("Creating appearance files from templates");
 
-            _loggerService.Error("Active project or its resources directory is null.");
-            return false;
-        }
-        var absolutepath = Path.Join(modDir, appPath);
-
-        if (_cr2WTools.ReadCr2W(absolutepath) is not { RootChunk: appearanceAppearanceResource app } cr2W)
-        {
-            _loggerService.Error($"invalid .app: {absolutepath}");
-            return false;
-        }
-
-        var rootComponent = app.Appearances.First().Chunk!;
-
-        foreach (var item in rootComponent.Components)
-        {
-            switch (item)
+            string AppTemplateAdd(string suffix)
             {
-                case entAnimatedComponent anim:
-                    anim.Graph = new CResourceReference<animAnimGraph>(paths.SelectedAnimGraphFile);
-                    anim.Rig = new CResourceReference<animRig>(paths.SelectedRigFile);
+
+                var folder = Path.Join(paths.ParentFolderName, "appearances");
+
+                Directory.CreateDirectory(Path.Join(modDir, folder));
+
+                var target = Path.Join(folder, $"{paths.HairmodName}{suffix}.app");
+                CopyResource(Path.Join("app", $"hairccxlapp_template{suffix}.app.json"), target, true);
+                paths.AppFileOption.Add(target);
+                return target;
+            }
+
+            paths.SelectedMainAppFile = AppTemplateAdd("");
+            paths.SelectedCybAppFile = AppTemplateAdd("_cyberware");
+            paths.SelectedShadowAppFile = AppTemplateAdd("_fpp");
+
+
+
+        }
+
+
+
+
+        foreach (var appPath in new[] { paths.SelectedMainAppFile, paths.SelectedCybAppFile, paths.SelectedShadowAppFile })
+        {
+            var absolutepath = Path.Join(modDir, appPath);
+
+            if (_cr2WTools.ReadCr2W(absolutepath) is not { RootChunk: appearanceAppearanceResource app } cr2W)
+            {
+                _loggerService.Error($"invalid .app: {absolutepath}");
+                return false;
+            }
+
+            var rootComponent = app.Appearances.First().Chunk!;
+
+            foreach (var item in rootComponent.Components)
+            {
+                switch (item)
+                {
+                    case entAnimatedComponent anim:
+                        anim.Graph = new CResourceReference<animAnimGraph>(paths.SelectedAnimGraphFile);
+                        anim.Rig = new CResourceReference<animRig>(paths.SelectedRigFile);
+                        break;
+
+                    case entSkinnedMeshComponent mesh when mesh.Name.ToString()?.Contains("_shadow") == true:
+                        mesh.Name = paths.HairmodName + "_shadow";
+                        mesh.Mesh = new CResourceAsyncReference<CMesh>(paths.SelectedShadowMeshFile);
+
+                        break;
+
+                    case entSkinnedMeshComponent mesh when mesh.Name.ToString()?.Contains("_cyberware") == true:
+                        mesh.Name = paths.HairmodName + "_cyberware";
+                        mesh.Mesh = new CResourceAsyncReference<CMesh>(paths.SelectedCybMeshFile);
+
+                        break;
+
+                    case entSkinnedMeshComponent mesh:
+                        mesh.Name = paths.HairmodName;
+                        mesh.Mesh = new CResourceAsyncReference<CMesh>(paths.SelectedMainMeshFile);
+
+                        break;
+                }
+
+            }
+
+            switch (Path.GetFileNameWithoutExtension(appPath))
+            {
+                case var r when r.Contains("_fpp"):
+                    rootComponent.ResolvedDependencies[0] =
+                        new CResourceAsyncReference<CResource>(paths.SelectedShadowMeshFile);
+
                     break;
 
-                case entSkinnedMeshComponent mesh when mesh.Name.ToString()?.Contains("_shadow") == true:
-                    mesh.Name = paths.HairmodName+"_shadow";
-                    mesh.Mesh = new CResourceAsyncReference<CMesh>(paths.SelectedShadowMeshFile);
+                case var r when r.Contains("_cyberware"):
+
+                    rootComponent.ResolvedDependencies[2] =
+                        new CResourceAsyncReference<CResource>(paths.SelectedCybMeshFile);
+
+                    rootComponent.ResolvedDependencies[3] =
+                        new CResourceAsyncReference<CResource>(paths.SelectedShadowMeshFile);
 
                     break;
 
-                case entSkinnedMeshComponent mesh when mesh.Name.ToString()?.Contains("_cyberware") == true:
-                    mesh.Name = paths.HairmodName+"_cyberware";
-                    mesh.Mesh = new CResourceAsyncReference<CMesh>(paths.SelectedCybMeshFile);
+                default:
 
-                    break;
+                    rootComponent.ResolvedDependencies[3] =
+                       new CResourceAsyncReference<CResource>(paths.SelectedMainMeshFile);
 
-                case entSkinnedMeshComponent mesh:
-                    mesh.Name = paths.HairmodName;
-                    mesh.Mesh = new CResourceAsyncReference<CMesh>(paths.SelectedMainMeshFile);
+                    rootComponent.ResolvedDependencies[4] =
+                        new CResourceAsyncReference<CResource>(paths.SelectedShadowMeshFile);
+
 
                     break;
             }
-            
+
+            _cr2WTools.WriteCr2W(cr2W, absolutepath);
         }
-
-        switch (Path.GetFileNameWithoutExtension(appPath))
-        {
-            case var r when r.Contains("_fpp"):
-                rootComponent.ResolvedDependencies[0] =
-                    new CResourceAsyncReference<CResource>(paths.SelectedCybMeshFile);
-
-                break;
-
-            case var r when r.Contains("_cyberware"):
-
-                rootComponent.ResolvedDependencies[2] =
-                    new CResourceAsyncReference<CResource>(paths.SelectedCybMeshFile);
-
-                rootComponent.ResolvedDependencies[3] =
-                    new CResourceAsyncReference<CResource>(paths.SelectedShadowMeshFile);
-
-                break;
-
-            default:
-
-                rootComponent.ResolvedDependencies[3] =
-                   new CResourceAsyncReference<CResource>(paths.SelectedMainMeshFile);
-
-                rootComponent.ResolvedDependencies[4] =
-                    new CResourceAsyncReference<CResource>(paths.SelectedShadowMeshFile);
-
-
-                break;
-        }
-
-        _cr2WTools.WriteCr2W(cr2W, absolutepath);
         return true;
 
 
@@ -1935,7 +2006,7 @@ public partial class TemplateFileTools
                                                                 {{hair_type}}.mesh:
                                                                   - {{mesh}}
                                                                   - {{cybmesh}}
-                                                            ;
+                                                            
                                                             """;
 }
 
