@@ -58,6 +58,7 @@
                     <Grid.RowDefinitions>
                         <RowDefinition />
                         <RowDefinition />
+                        <RowDefinition />
                     </Grid.RowDefinitions>
 
                     <CheckBox
@@ -69,9 +70,11 @@
                         Show non-resolvable entries
                     </CheckBox>
 
+                    <!-- Filter by record type: its own row, the whole width -->
                     <Grid
-                        Grid.Row="0"
-                        Grid.Column="1">
+                        Grid.Row="2"
+                        Grid.Column="0"
+                        Grid.ColumnSpan="2">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
@@ -96,6 +99,17 @@
                                             Converter={StaticResource InvertBooleanConverter}}"
                         IsChecked="{Binding ShowInlineEntries}">
                         Show inline records
+                    </CheckBox>
+
+                    <!-- Records in a folder per type, as in CET's TweakDB browser -->
+                    <CheckBox
+                        Grid.Row="0"
+                        Grid.Column="1"
+                        IsEnabled="{Binding Path=IsLoading,
+                                            Converter={StaticResource InvertBooleanConverter}}"
+                        IsChecked="{Binding GroupRecordsByType}"
+                        ToolTip="Records in a folder per record type (Item, Character, Vehicle...). Ctrl / Shift + click selects several records: Copy Tweak Name and Add TweakXL Override act on all of them.">
+                        Group records by type
                     </CheckBox>
                 </Grid>
             </Grid>
@@ -138,14 +152,45 @@
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
 
+                    <!-- Ctrl / Shift + click: several records for Copy Tweak Name / Add TweakXL Override -->
                     <ListBox
+                        x:Name="RecordsList"
                         d:ItemsSource="{d:SampleData}"
                         d:SelectedIndex="1"
                         BorderBrush="{DynamicResource BorderAlt}"
                         BorderThickness="0,1,0,0"
                         ItemsSource="{Binding Records}"
+                        SelectionMode="Extended"
+                        SelectionChanged="RecordsList_OnSelectionChanged"
+                        VirtualizingPanel.IsVirtualizing="True"
+                        VirtualizingPanel.IsVirtualizingWhenGrouping="True"
+                        VirtualizingPanel.VirtualizationMode="Recycling"
                         SelectedItem="{Binding SelectedRecordEntry,
                                                Mode=TwoWay}">
+                        <!-- Group records by type: a folder per type, closed, with its count -->
+                        <ListBox.GroupStyle>
+                            <GroupStyle>
+                                <GroupStyle.ContainerStyle>
+                                    <Style TargetType="GroupItem">
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="GroupItem">
+                                                    <Expander IsExpanded="False">
+                                                        <Expander.Header>
+                                                            <TextBlock>
+                                                                <Run Text="{Binding Name, Mode=OneWay}" />
+                                                                <Run Foreground="{DynamicResource ForegroundColor_Grey_Dark}" Text="{Binding ItemCount, Mode=OneWay, StringFormat=({0})}" />
+                                                            </TextBlock>
+                                                        </Expander.Header>
+                                                        <ItemsPresenter />
+                                                    </Expander>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </GroupStyle.ContainerStyle>
+                            </GroupStyle>
+                        </ListBox.GroupStyle>
                         <ListBox.ContextMenu>
                             <ContextMenu>
                                 <MenuItem
