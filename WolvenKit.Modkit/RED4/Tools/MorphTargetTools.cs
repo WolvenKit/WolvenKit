@@ -8,6 +8,7 @@ using SharpGLTF.Validation;
 using WolvenKit.Common.DDS;
 using WolvenKit.Common.Services;
 using WolvenKit.Core.Extensions;
+using WolvenKit.Core.Interfaces;
 using WolvenKit.Modkit.RED4.Animation;
 using WolvenKit.Modkit.RED4.GeneralStructs;
 using WolvenKit.Modkit.RED4.RigFile;
@@ -75,7 +76,7 @@ namespace WolvenKit.Modkit.RED4
                     tempNumVertexDiffsInEachChunk[e] = targetsInfo.NumVertexDiffsInEachChunk[i, e];
                     tempNumVertexDiffsMappingInEachChunk[e] = targetsInfo.NumVertexDiffsMappingInEachChunk[i, e];
                 }
-                expTargets.Add(ContainRawTarget(diffsBuffer, mappingBuffer, tempNumVertexDiffsInEachChunk, tempNumVertexDiffsMappingInEachChunk, targetsInfo.TargetStartsInVertexDiffs[i], targetsInfo.TargetStartsInVertexDiffsMapping[i], targetsInfo.TargetPositionDiffOffset[i], targetsInfo.TargetPositionDiffScale[i], expMeshes.Count));
+                expTargets.Add(ContainRawTarget(diffsBuffer, mappingBuffer, tempNumVertexDiffsInEachChunk, tempNumVertexDiffsMappingInEachChunk, targetsInfo.TargetStartsInVertexDiffs[i], targetsInfo.TargetStartsInVertexDiffsMapping[i], targetsInfo.TargetPositionDiffOffset[i], targetsInfo.TargetPositionDiffScale[i], expMeshes.Count, _loggerService));
             }
 
             // Only add textures to list if the setting is checked in the export
@@ -187,7 +188,60 @@ namespace WolvenKit.Modkit.RED4
             return targetsInfo;
         }
 
-        private RawTargetContainer[] ContainRawTarget(MemoryStream diffsBuffer, MemoryStream mappingBuffer, uint[] numVertexDiffsInEachChunk, uint[] numVertexDiffsMappingInEachChunk, uint targetStartsInVertexDiffs, uint targetStartsInVertexDiffsMapping, Vec4 targetPositionDiffOffset, Vec4 targetPositionDiffScale, int subMeshC)
+        /// <summary>
+        /// The targets of a .morphtarget for previews: per target, its position deltas for each LOD 1 submesh of the
+        /// morphtarget's base mesh (in the order of those submeshes), with the vertex each delta moves. Deltas are in
+        /// the coordinates ContainRawMesh gives positions in. <paramref name="chunkVertexCounts"/>: the vertex count of
+        /// each of those submeshes, to check they are the mesh's own.
+        /// </summary>
+        public static List<(string Name, string Region, RawTargetContainer[] Chunks)> ReadMorphTargets(MorphTargetMesh morph,
+            out uint[] chunkVertexCounts, ILoggerService? logger = null)
+        {
+            chunkVertexCounts = [];
+            var result = new List<(string Name, string Region, RawTargetContainer[] Chunks)>();
+            if (morph.Blob.Chunk is not rendRenderMorphTargetMeshBlob blob || blob.BaseBlob.Chunk is not rendRenderMeshBlob rendBlob)
+            {
+                return result;
+            }
+
+            var meshesInfo = MeshTools.GetMeshesinfo(rendBlob);
+            chunkVertexCounts = Enumerable.Range(0, meshesInfo.meshCount)
+                .Where(i => meshesInfo.LODLvl[i] == 1)
+                .Select(i => meshesInfo.vertCounts[i])
+                .ToArray();
+
+            var targetsInfo = GetTargetInfos(new CR2WFile { RootChunk = morph }, chunkVertexCounts.Length);
+            if (targetsInfo.NumVertexDiffsInEachChunk is null || targetsInfo.NumVertexDiffsMappingInEachChunk is null ||
+                targetsInfo.TargetStartsInVertexDiffs is null || targetsInfo.TargetStartsInVertexDiffsMapping is null ||
+                targetsInfo.TargetPositionDiffOffset is null || targetsInfo.TargetPositionDiffScale is null)
+            {
+                return result;
+            }
+
+            using var diffsBuffer = blob.DiffsBuffer is not null ? new MemoryStream(blob.DiffsBuffer.Buffer.GetBytes()) : new MemoryStream();
+            using var mappingBuffer = blob.MappingBuffer is not null ? new MemoryStream(blob.MappingBuffer.Buffer.GetBytes()) : new MemoryStream();
+
+            for (var i = 0; i < targetsInfo.NumTargets; i++)
+            {
+                var diffs = new uint[chunkVertexCounts.Length];
+                var maps = new uint[chunkVertexCounts.Length];
+                for (var e = 0; e < chunkVertexCounts.Length; e++)
+                {
+                    diffs[e] = targetsInfo.NumVertexDiffsInEachChunk[i, e];
+                    maps[e] = targetsInfo.NumVertexDiffsMappingInEachChunk[i, e];
+                }
+
+                var chunks = ContainRawTarget(diffsBuffer, mappingBuffer, diffs, maps, targetsInfo.TargetStartsInVertexDiffs[i],
+                    targetsInfo.TargetStartsInVertexDiffsMapping[i], targetsInfo.TargetPositionDiffOffset[i],
+                    targetsInfo.TargetPositionDiffScale[i], chunkVertexCounts.Length, logger);
+                var target = morph.Targets[i];
+                result.Add((target.Name.GetResolvedText() ?? $"target_{i}", target.RegionName.GetResolvedText() ?? string.Empty, chunks));
+            }
+
+            return result;
+        }
+
+        private static RawTargetContainer[] ContainRawTarget(MemoryStream diffsBuffer, MemoryStream mappingBuffer, uint[] numVertexDiffsInEachChunk, uint[] numVertexDiffsMappingInEachChunk, uint targetStartsInVertexDiffs, uint targetStartsInVertexDiffsMapping, Vec4 targetPositionDiffOffset, Vec4 targetPositionDiffScale, int subMeshC, ILoggerService? loggerService)
         {
             const int diffByteWidth = 12;
             const int mappingByteWidth = 2;
@@ -208,7 +262,7 @@ namespace WolvenKit.Modkit.RED4
 
                 if (storedMapsCount == 0 && diffsCount != 0)
                 {
-                    _loggerService.Warning($"Submesh {subMeshIndex} will be exported with 0 diffs: numVertexDiffsMappingInEachChunk[{subMeshIndex}] == 0, so we ignore the numVertexDiffsInEachChunk[{subMeshIndex}] == {diffsCount} (it's probably a bookkeeping error.)");
+                    loggerService?.Warning($"Submesh {subMeshIndex} will be exported with 0 diffs: numVertexDiffsMappingInEachChunk[{subMeshIndex}] == 0, so we ignore the numVertexDiffsInEachChunk[{subMeshIndex}] == {diffsCount} (it's probably a bookkeeping error.)");
 
                     // Normal export handles this case, so let's use that to avoid
                     // missing any logic that should be applied for a valid 0 diff

@@ -476,6 +476,8 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
             CarryChunkVisibility(SelectedAppearance);
             // the body under the clothes moves along to the appearance shown
             AttachPreviewBody(SelectedAppearance);
+            // the morph target sliders of the meshes now shown
+            RefreshPreviewMorphs();
             if (SelectedAppearance.ModelGroup is not null)
             {
                 SelectedModelGroup = SelectedAppearance.ModelGroup.ToList();

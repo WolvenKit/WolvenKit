@@ -1095,6 +1095,56 @@
                                 Opacity="0.7"
                                 TextWrapping="Wrap"
                                 Text="{Binding PreviewBodyStatus}" />
+
+                            <!-- Morph targets of the meshes shown, one slider per target name (RDTMeshViewModel.PreviewMorphs.cs) -->
+                            <StackPanel Visibility="{Binding HasPreviewMorphs,
+                                                             Converter={StaticResource VisibilityConverter}}">
+                                <TextBlock
+                                    Margin="{DynamicResource WolvenKitMarginTiny}"
+                                    Text="Morph targets:"
+                                    ToolTip="Targets of the .morphtarget files next to the meshes shown (same name). A slider moves every mesh with a target of that name, as character creation does: the body and the clothes made for it together." />
+                                <ItemsControl ItemsSource="{Binding PreviewMorphs}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid ToolTip="{Binding Sources}">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition SharedSizeGroup="ColumnHeader" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="36" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock
+                                                    Grid.Column="0"
+                                                    Margin="{DynamicResource WolvenKitMarginTinyHorizontal}"
+                                                    VerticalAlignment="Center"
+                                                    TextTrimming="CharacterEllipsis"
+                                                    Text="{Binding Name}" />
+                                                <Slider
+                                                    Grid.Column="1"
+                                                    Margin="{DynamicResource WolvenKitMarginTiny}"
+                                                    VerticalAlignment="Center"
+                                                    Minimum="0"
+                                                    Maximum="1"
+                                                    SmallChange="0.05"
+                                                    LargeChange="0.25"
+                                                    Value="{Binding Weight,
+                                                                    Mode=TwoWay}" />
+                                                <TextBlock
+                                                    Grid.Column="2"
+                                                    VerticalAlignment="Center"
+                                                    Opacity="0.7"
+                                                    Text="{Binding Weight,
+                                                                   StringFormat={}{0:0.00}}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+
+                            <TextBlock
+                                Margin="{DynamicResource WolvenKitMarginTiny}"
+                                Opacity="0.7"
+                                TextWrapping="Wrap"
+                                Text="{Binding PreviewMorphStatus}" />
                         </StackPanel>
                     </Expander>
 

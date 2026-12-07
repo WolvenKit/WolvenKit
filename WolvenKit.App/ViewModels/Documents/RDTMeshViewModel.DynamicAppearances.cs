@@ -272,5 +272,7 @@ public partial class RDTMeshViewModel
         {
             RebuildPreviewBody();
         }
+
+        RefreshPreviewMorphs();
     }
 }
