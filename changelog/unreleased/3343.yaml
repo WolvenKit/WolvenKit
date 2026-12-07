@@ -1,0 +1,6 @@
+changes:
+    - type: "added"
+      packages: ["App"]
+      pr-number: 3343
+      author: "Ametis81"
+      description: "Sector preview: static decals (also 2.5 cooked decals) are drawn as textured planes after Generate Materials, see-through amber before; a click picks their node; a Show decals switch."
