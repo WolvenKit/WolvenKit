@@ -1,0 +1,6 @@
+changes:
+    - type: "fixed"
+      packages: ["App", "CLI", "Nuget Packages"]
+      pr-number: 3335
+      author: "peremunoz"
+      description: "Fix empty CVariant crashing JSON export and preserve its type on CR2W round-trips"
