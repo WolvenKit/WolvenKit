@@ -235,65 +235,93 @@ public static partial class ArchiveXlHelper
     }
 
     /// <summary>
-    /// ArchiveXL will use the first appearance's chunk materials as a template for any following appearances that don't have any
+    /// Expands appearances without chunk materials as ArchiveXL does (Mesh extension, ProcessAppearance): from the
+    /// appearance their tag names (a single tag, or the middle one of three), otherwise from the mesh's first appearance.
+    /// Template materials (x@template) become appearanceName@template, a material named like the template appearance
+    /// becomes the appearance's name, others are kept.
+    /// Not covered: the expansion source a mesh's @context can set (appearance_expansion_source).
     /// </summary>
     /// <returns>The appearances array, destructively altered</returns>
     public static CArray<CHandle<meshMeshAppearance>> ExpandAppearanceTemplate(CArray<CHandle<meshMeshAppearance>> apps)
     {
         var meshAppearances = apps.Select(m => m.Chunk).OfType<meshMeshAppearance>().ToList();
-        var appearancesWithMaterials =
-            meshAppearances.Where(mA => mA.ChunkMaterials.Count > 0).DistinctBy(k => k.Name)
-                .ToDictionary(k => k.Name, v => v);
 
         if (meshAppearances.Count <= 1 || // can't expand anything if there's just one appearance
-            meshAppearances.Count == appearancesWithMaterials.Count || // they all have materials
-            appearancesWithMaterials.Count == 0 // none have materials
+            meshAppearances.TrueForAll(mA => mA.ChunkMaterials.Count > 0) || // they all have materials
+            meshAppearances.TrueForAll(mA => mA.ChunkMaterials.Count == 0) // none have materials
            )
         {
             // nothing to do here
             return apps;
         }
 
-        var appearancesWithoutMaterials =
-            meshAppearances.Where(ma => ma.ChunkMaterials.Count == 0).ToList();
+        // more than one appearance with materials: an untagged empty one may have been meant for another template
+        var severalTemplates = meshAppearances.Count(mA => mA.ChunkMaterials.Count > 0) > 1;
+        var fromFirstAppearance = new List<string>();
 
-        if (appearancesWithMaterials.Count > 1 && appearancesWithoutMaterials.Count(a => a.Tags.Count == 0) <
-            appearancesWithoutMaterials.Count)
+        foreach (var mA in meshAppearances.Where(mA => mA.ChunkMaterials.Count == 0))
         {
-            LoggerService?.Warning(
-                "More than one appearance has chunk materials. " +
-                "To avoid ambiguities, add the template appearance name as a tag to your empty appearances." +
-                "Expansion will proceed, but results may not be what you expect."
-            );
-            NotificationService?.Warning("Material template ambiguity detected in mesh appearances. " +
-                                         "Check the log view for details.");
-        }
+            var expansionName = ExpansionName(mA);
+            var template = (expansionName is not null
+                               ? meshAppearances.FirstOrDefault(a => a.Name.GetResolvedText() == expansionName)
+                               : null)
+                           ?? meshAppearances[0];
 
-        var templateAppearance = appearancesWithMaterials.Values.First();
-        foreach (var mA in appearancesWithoutMaterials)
-        {
-
-            // If a template appearance is defined via tag, use that one
-            if (mA.Tags.Count > 0 && appearancesWithMaterials.TryGetValue(mA.Tags[0], out var appearance))
-            {
-                templateAppearance = appearance;
-            }
-
-            if (templateAppearance.Name.ToString() is not string templateAppearanceName)
+            // the first appearance has nothing to expand from (ArchiveXL warns, unless it's "default")
+            if (ReferenceEquals(template, mA) || template.ChunkMaterials.Count == 0)
             {
                 continue;
             }
 
-            // turn template@neon to currentMaterial@neon
-            foreach (var chunkMaterial in templateAppearance.ChunkMaterials.ToList().Select(chunk =>
-                         chunk.ToString()!.Replace(templateAppearanceName, mA.Name)))
+            if (expansionName is null && severalTemplates)
             {
-                mA.ChunkMaterials.Add((CName)chunkMaterial);
+                fromFirstAppearance.Add(mA.Name.GetResolvedText() ?? "");
             }
+
+            var appearanceName = mA.Name.GetResolvedText() ?? "";
+            foreach (var chunkMaterial in template.ChunkMaterials.ToList())
+            {
+                var materialName = chunkMaterial.GetResolvedText() ?? "";
+                var templateMarker = materialName.IndexOf('@');
+
+                // turn template@neon into appearance@neon
+                if (templateMarker >= 0)
+                {
+                    mA.ChunkMaterials.Add((CName)(appearanceName + materialName[templateMarker..]));
+                }
+                else if (chunkMaterial == template.Name)
+                {
+                    mA.ChunkMaterials.Add(mA.Name);
+                }
+                else
+                {
+                    mA.ChunkMaterials.Add(chunkMaterial);
+                }
+            }
+        }
+
+        if (fromFirstAppearance.Count > 0)
+        {
+            LoggerService?.Info(
+                $"Appearances without chunk materials and template tag, expanded from the first appearance " +
+                $"({meshAppearances[0].Name.GetResolvedText()}) as ArchiveXL does: {string.Join(", ", fromFirstAppearance)}. " +
+                "To expand one from another appearance, add that appearance's name as its tag."
+            );
         }
 
         return apps;
     }
+
+    /// <summary>The appearance an empty appearance expands from, by its tags (as ArchiveXL's GetExpansionName).</summary>
+    private static string? ExpansionName(meshMeshAppearance appearance) =>
+        appearance.Tags.Count switch
+        {
+            1 => appearance.Tags[0].GetResolvedText(),
+            3 => appearance.Tags[1].GetResolvedText(),
+            _ => null,
+        } is { Length: > 0 } name && name != "None"
+            ? name
+            : null;
 
 
     /// <summary>
