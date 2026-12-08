@@ -1,6 +1,7 @@
 using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Globalization;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using WolvenKit.App.Controllers;
@@ -116,7 +117,9 @@ public partial class LocKeyBrowserViewModel : ToolViewModel
 
         return entry =>
         {
-            var matchesKey = matches(entry.SecondaryKey.ToString() ?? string.Empty);
+            // the secondary key (its name) or the primary key (its number)
+            var matchesKey = matches(entry.SecondaryKey.ToString() ?? string.Empty)
+                             || matches(((ulong)entry.PrimaryKey).ToString(CultureInfo.InvariantCulture));
             if (keyOnly)
             {
                 return matchesKey;

@@ -213,6 +213,12 @@ public static class CyberSearch
             return new Refinement(RefinementKind.Pattern, refinementString, regex.IsMatch);
         }
 
+        // only exclusions in this step (!dec): nothing else to match
+        if (patternWithoutExcludedTerms == "^.*?$")
+        {
+            return new Refinement(RefinementKind.Pattern, refinementString, text => !regex.IsMatch(text));
+        }
+
         // Negative regexps are extremely fraught even when not synthesized, so instead we simply fail on a negative
         // match (with the corresponding positive match so that we know the refinement is otherwise satisfied).
         var withoutExcluded = new Regex(patternWithoutExcludedTerms, s_regexpOpts, s_regexpSafetyTimeout);
