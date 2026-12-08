@@ -27,6 +27,14 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CString>(value);
 		}
 		
+		[RED("onBuyDataPackage")]
+		[REDProperty(IsIgnored = true)]
+		public TweakDBID OnBuyDataPackage
+		{
+			get => GetPropertyValue<TweakDBID>();
+			set => SetPropertyValue<TweakDBID>(value);
+		}
+		
 		[RED("pointsCost")]
 		[REDProperty(IsIgnored = true)]
 		public CInt32 PointsCost
