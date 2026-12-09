@@ -587,6 +587,47 @@
                         </Button>
                     </Grid>
 
+                    <!-- Variant: ArchiveXL dynamic appearances, what {variant} stands for (RDTMeshViewModel.DynamicAppearances.cs) -->
+                    <Grid Visibility="{Binding HasDynamicAppearances, Converter={StaticResource VisibilityConverter}}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition SharedSizeGroup="ColumnHeader" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <Border
+                            Grid.Row="0"
+                            Grid.Column="0"
+                            BorderBrush="{DynamicResource BorderAlt}"
+                            BorderThickness="0,0,1,1" />
+
+                        <TextBlock
+                            Grid.Row="0"
+                            Grid.Column="0"
+                            Margin="{DynamicResource WolvenKitMarginTinyHorizontal}"
+                            Padding="{DynamicResource WolvenKitMarginTinyVertical}"
+                            VerticalAlignment="Center"
+                            Text="Variant: " />
+
+                        <Border
+                            Grid.Row="0"
+                            Grid.Column="1"
+                            BorderBrush="{DynamicResource BorderAlt}"
+                            BorderThickness="0,0,0,1" />
+
+                        <ComboBox
+                            Grid.Row="0"
+                            Grid.Column="1"
+                            Padding="{DynamicResource WolvenKitMarginTinyHorizontal}"
+                            IsEditable="True"
+                            ItemsSource="{Binding PreviewVariants,
+                                                  Mode=OneWay}"
+                            Text="{Binding PreviewVariant,
+                                           Mode=TwoWay,
+                                           UpdateSourceTrigger=PropertyChanged,
+                                           Delay=600}"
+                            ToolTip="What {variant} stands for: the part after ! in the item's appearance name (my_item_!black). The list holds the appearances of the meshes. Empty: each mesh's first appearance." />
+                    </Grid>
+
                     <!-- Level of Detail -->
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -1034,7 +1075,6 @@
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
                                 <TextBlock
                                     Grid.Row="0"
@@ -1057,25 +1097,6 @@
                                     ToolTip="What {body} stands for in the item's * paths: base_body without a body mod, or a body mod's tag (lush, ebb, adonis...). Refits the project has come first. {gender} follows the body above: w, or m for the player man." />
                                 <TextBlock
                                     Grid.Row="1"
-                                    Grid.Column="0"
-                                    Margin="{DynamicResource WolvenKitMarginTinyHorizontal}"
-                                    VerticalAlignment="Center"
-                                    Text="Variant: " />
-                                <ComboBox
-                                    Grid.Row="1"
-                                    Grid.Column="1"
-                                    Margin="{DynamicResource WolvenKitMarginTiny}"
-                                    Padding="{DynamicResource WolvenKitMarginTinyHorizontal}"
-                                    IsEditable="True"
-                                    ItemsSource="{Binding PreviewVariants,
-                                                          Mode=OneWay}"
-                                    Text="{Binding PreviewVariant,
-                                                   Mode=TwoWay,
-                                                   UpdateSourceTrigger=PropertyChanged,
-                                                   Delay=600}"
-                                    ToolTip="What {variant} stands for: the part after ! in the item's appearance name (my_item_!black). The list holds the appearances of the meshes. Empty: each mesh's first appearance." />
-                                <TextBlock
-                                    Grid.Row="2"
                                     Grid.Column="0"
                                     Grid.ColumnSpan="2"
                                     Margin="{DynamicResource WolvenKitMarginTiny}"
