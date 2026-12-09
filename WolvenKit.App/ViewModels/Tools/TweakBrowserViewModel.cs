@@ -473,6 +473,7 @@ public partial class TweakBrowserViewModel : ToolViewModel
         {
             TweakDumpDepth.Inlines => "_with_inlines",
             TweakDumpDepth.Recursive => "_recursive",
+            TweakDumpDepth.Record => "",
             _ => "",
         } + (withFlats ? "_flats" : "");
 
