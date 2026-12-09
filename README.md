@@ -61,7 +61,7 @@ You can also simply download `WolvenKit-x.x.x.x.zip` and extract it to a locatio
 
 If you want to build the app from source yourself:
 
-1. Download and install [Visual Studio 2022 Community Edition](https://www.visualstudio.com/) or a higher version.
+1. Download and install [Visual Studio 2022 Community Edition](https://learn.microsoft.com/en-us/visualstudio/releases/2022/release-history#release-notes) or a higher version.
 2. Clone this repository.
 3. Open the solution (`All.sln`)
 4. Build the projects.
