@@ -390,7 +390,31 @@ public partial class TweakBrowserViewModel : ToolViewModel
     private Func<string, bool> _searchMatcher = static _ => true;
 
     private RelayCommand? convertToYAML;
-    public ICommand ConvertToYAML => convertToYAML ??= new RelayCommand(ExecuteConvertToYAML, () => true);
+    public ICommand ConvertToYAML => convertToYAML ??= new RelayCommand(() => ExecuteConvertToYAML(TweakDumpDepth.Record), () => true);
+
+    private RelayCommand? _convertToYAMLWithInlines;
+    public ICommand ConvertToYAMLWithInlines =>
+        _convertToYAMLWithInlines ??= new RelayCommand(() => ExecuteConvertToYAML(TweakDumpDepth.Inlines), () => true);
+
+    private RelayCommand? _convertToYAMLRecursive;
+    public ICommand ConvertToYAMLRecursive =>
+        _convertToYAMLRecursive ??= new RelayCommand(() => ExecuteConvertToYAML(TweakDumpDepth.Recursive), () => true);
+
+    /// <summary>How much an override takes along besides the record.</summary>
+    private enum TweakDumpDepth
+    {
+        /// <summary>The record alone.</summary>
+        Record,
+
+        /// <summary>The record and its inline records (Item_inline0...), and theirs; with the flats they point to.</summary>
+        Inlines,
+
+        /// <summary>The record and every record and flat it points to, and theirs, all the way down.</summary>
+        Recursive,
+    }
+
+    /// <summary>A recursive dump stops here: a few references (stat types, qualities) lead to large parts of the TweakDB.</summary>
+    private const int MaxDumpedTweaks = 5000;
 
     /// <summary>The records the context menu acts on: those selected, else the one shown.</summary>
     private IReadOnlyList<TweakEntry> RecordsToActOn() =>
@@ -399,7 +423,7 @@ public partial class TweakBrowserViewModel : ToolViewModel
         : [];
 
     /// <summary>A TweakXL override (.yaml in the project's tweaks) for each record selected.</summary>
-    private void ExecuteConvertToYAML()
+    private void ExecuteConvertToYAML(TweakDumpDepth depth)
     {
         if (_projectManager.ActiveProject is null)
         {
@@ -409,7 +433,7 @@ public partial class TweakBrowserViewModel : ToolViewModel
         var entries = RecordsToActOn();
         foreach (var entry in entries)
         {
-            WriteTweakXLOverride(entry);
+            WriteTweakXLOverride(entry, depth);
         }
 
         if (entries.Count > 1)
@@ -418,32 +442,33 @@ public partial class TweakBrowserViewModel : ToolViewModel
         }
     }
 
-    private void WriteTweakXLOverride(TweakEntry entry)
+    private void WriteTweakXLOverride(TweakEntry entry, TweakDumpDepth depth)
     {
         if (_projectManager.ActiveProject is null)
         {
             return;
         }
 
-        var txl = new TweakXL
+        var txlFile = new TweakXLFile();
+        var unnamed = CollectTweaks(entry.Item, depth, txlFile);
+        if (txlFile.Count == 0)
         {
-            ID = entry.DisplayName
-        };
+            return;
+        }
 
-        var baseRecord = TweakDBService.GetRecord(entry.Item).NotNull();
-        txl.Type = "gamedata" + entry.RecordTypeName + "_Record";
-
-        txl.ID = entry.Item;
-
-        baseRecord.GetPropertyNames().ForEach(name => txl.Properties.Add(name, baseRecord.GetProperty(name).NotNull()));
-
-        var txlFile = new TweakXLFile { txl };
         var tweakDirectory =
             _projectManager.ActiveProject.GetResourceTweakDirectory(_settingsManager.UseAuthorNameAsSubfolder, true);
 
+        var suffix = depth switch
+        {
+            TweakDumpDepth.Inlines => "_with_inlines",
+            TweakDumpDepth.Recursive => "_recursive",
+            _ => "",
+        };
+
         var path = Path.Combine(
             tweakDirectory,
-            $"{entry.DisplayName}.yaml");
+            $"{entry.DisplayName}{suffix}.yaml");
 
         var serializer = new SerializerBuilder()
                  .WithTypeConverter(new TweakXLYamlTypeConverter(_locKeyService, _tweakDB))
@@ -455,7 +480,13 @@ public partial class TweakBrowserViewModel : ToolViewModel
             var yaml = serializer.Serialize(txlFile);
             File.WriteAllText(path, yaml);
 
-            _loggerService.Success($"{entry.DisplayName} TweakXL written to: {path}");
+            _loggerService.Success(txlFile.Count > 1
+                ? $"{entry.DisplayName} TweakXL written to: {path} ({txlFile.Count} records and flats; all of them override the game's when packed)"
+                : $"{entry.DisplayName} TweakXL written to: {path}");
+            if (unnamed > 0)
+            {
+                _loggerService.Info($"{entry.DisplayName}: {unnamed} referenced records / flats have no known name and were left out");
+            }
         }
         catch (Exception ex)
         {
@@ -464,6 +495,104 @@ public partial class TweakBrowserViewModel : ToolViewModel
         }
 
     }
+
+    /// <summary>
+    /// Adds the record (and, by depth, what it points to) to the file: records with their properties, flats with their
+    /// value. Breadth first, each once. Returns how many were left out for lack of a name (TweakXL needs the name).
+    /// </summary>
+    private int CollectTweaks(TweakDBID root, TweakDumpDepth depth, TweakXLFile file)
+    {
+        var unnamed = 0;
+        var seen = new HashSet<ulong> { (ulong)root };
+        var queue = new Queue<TweakDBID>();
+        queue.Enqueue(root);
+
+        while (queue.Count > 0)
+        {
+            var id = queue.Dequeue();
+            if (TweakDBService.GetRecord(id) is not { } record || !TweakDBService.TryGetType(id, out var type))
+            {
+                // a flat the records point to
+                if (TweakDBService.GetFlat(id) is { } flat)
+                {
+                    file.Add(new TweakXL { ID = id, Value = flat });
+                }
+
+                continue;
+            }
+
+            var txl = new TweakXL { ID = id, Type = type.Name };
+            record.GetPropertyNames().ForEach(name => txl.Properties.Add(name, record.GetProperty(name).NotNull()));
+            file.Add(txl);
+
+            if (depth == TweakDumpDepth.Record)
+            {
+                continue;
+            }
+
+            if (file.Count + queue.Count >= MaxDumpedTweaks)
+            {
+                _loggerService.Warning($"{root.GetResolvedText()}: stopped after {MaxDumpedTweaks} records and flats");
+                break;
+            }
+
+            foreach (var reference in txl.Properties.Values.SelectMany(TweakReferences))
+            {
+                if (!seen.Add((ulong)reference))
+                {
+                    continue;
+                }
+
+                var isRecord = TweakDBService.TryGetType(reference, out _);
+                if (isRecord && depth == TweakDumpDepth.Inlines && !IsInlineRecord(reference))
+                {
+                    continue;
+                }
+
+                if (!isRecord && TweakDBService.GetFlat(reference) is null)
+                {
+                    // points to nothing in the TweakDB (e.g. an empty or removed record)
+                    continue;
+                }
+
+                if (reference.GetResolvedText() is not { Length: > 0 })
+                {
+                    unnamed++;
+                    continue;
+                }
+
+                queue.Enqueue(reference);
+            }
+        }
+
+        return unnamed;
+    }
+
+    /// <summary>The TweakDBIDs a property value holds: itself, or the items of an array.</summary>
+    private static IEnumerable<TweakDBID> TweakReferences(IRedType value)
+    {
+        switch (value)
+        {
+            case TweakDBID id when id != TweakDBID.Empty:
+                yield return id;
+                break;
+            case IRedArray array:
+                foreach (var item in array)
+                {
+                    if (item is TweakDBID itemId && itemId != TweakDBID.Empty)
+                    {
+                        yield return itemId;
+                    }
+                }
+
+                break;
+        }
+    }
+
+    private static readonly Regex s_inlineRecordRegex = new("_inline[0-9]+", RegexOptions.Compiled);
+
+    private static bool IsInlineRecord(TweakDBID id) =>
+        id.GetResolvedText() is { } name && s_inlineRecordRegex.IsMatch(name);
 
     private RelayCommand? _copyName;
     public ICommand CopyName => _copyName ??= new RelayCommand(ExecuteCopyName, () => true);

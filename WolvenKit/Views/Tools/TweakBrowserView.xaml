@@ -215,6 +215,17 @@
                                             Foreground="{DynamicResource WolvenKitCyan}" />
                                     </MenuItem.Icon>
                                 </MenuItem>
+
+                                <!-- The record with what it points to, in one .yaml (TweakBrowserViewModel.CollectTweaks) -->
+                                <MenuItem
+                                    Command="{Binding ConvertToYAMLWithInlines}"
+                                    Header="Add TweakXL Override with Inlines"
+                                    ToolTip="The record, its inline records (…_inline0) and theirs, and the flats they point to, in one .yaml (record name_with_inlines.yaml)" />
+
+                                <MenuItem
+                                    Command="{Binding ConvertToYAMLRecursive}"
+                                    Header="Add TweakXL Override (Recursive)"
+                                    ToolTip="The record and every record and flat it points to, and theirs, all the way down, in one .yaml (record name_recursive.yaml). Can be thousands of entries: for reading and analysis, remove what you don't change before packing, since everything in it overrides the game's." />
                             </ContextMenu>
                         </ListBox.ContextMenu>
 
