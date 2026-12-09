@@ -1,0 +1,6 @@
+changes:
+    - type: "added"
+      packages: ["App"]
+      pr-number: 3342
+      author: "Ametis81"
+      description: "Tweak Browser: group records by type (a folder per type with its count), and Copy Tweak Name / Add TweakXL Override work on several selected records."
