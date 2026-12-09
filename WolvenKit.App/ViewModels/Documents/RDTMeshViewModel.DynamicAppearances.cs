@@ -367,7 +367,7 @@ public partial class RDTMeshViewModel
 
 /// <summary>
 /// An appearance in a component's picker. Dividers (appearances named =====, ----- or ----- some label) only tell blocks of
-/// appearances apart in a mesh: they are shown as lines, with their label, and can't be picked.
+/// appearances apart in a mesh: they are shown as written, as in the mesh's appearance list, and can't be picked.
 /// </summary>
 public sealed record PreviewVariantItem(string Name, bool IsDivider, string Label)
 {
@@ -376,7 +376,7 @@ public sealed record PreviewVariantItem(string Name, bool IsDivider, string Labe
     public static PreviewVariantItem From(string name)
     {
         var isDivider = WolvenKit.App.Helpers.DocumentTools.PlaceholderRegex.IsMatch(name) || s_divider.IsMatch(name);
-        return new PreviewVariantItem(name, isDivider, isDivider ? name.Trim('-', '=', '_', ' ') : name);
+        return new PreviewVariantItem(name, isDivider, name);
     }
 
     public override string ToString() => Name;

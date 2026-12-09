@@ -632,7 +632,7 @@
                                                        UpdateSourceTrigger=PropertyChanged,
                                                        Delay=600}"
                                         ToolTip="{}{variant} comes from the item records, so it is picked here. For a component: the appearance it shows, from all of its mesh's appearances (empty: the first that fits the rest of the name, emissive_ for *emissive_{variant.2}). For a path: the value the project's files have there (path\to\{variant}\file.mesh: hood_up for path\to\hood_up\file.mesh).">
-                                        <!-- dividers (rows of = or - with an optional label) are lines with their label, not appearances to pick -->
+                                        <!-- dividers (rows of = or - with an optional label) are shown as in the mesh's appearance list, but can't be picked -->
                                         <ComboBox.ItemContainerStyle>
                                             <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
                                                 <Style.Triggers>
@@ -645,21 +645,7 @@
                                         </ComboBox.ItemContainerStyle>
                                         <ComboBox.ItemTemplate>
                                             <DataTemplate>
-                                                <Grid>
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="Auto" />
-                                                        <ColumnDefinition Width="*" />
-                                                    </Grid.ColumnDefinitions>
-                                                    <TextBlock
-                                                        Grid.Column="0"
-                                                        Text="{Binding Label}" />
-                                                    <Separator
-                                                        Grid.Column="1"
-                                                        Margin="6,0,0,0"
-                                                        VerticalAlignment="Center"
-                                                        Visibility="{Binding IsDivider,
-                                                                             Converter={StaticResource VisibilityConverter}}" />
-                                                </Grid>
+                                                <TextBlock Text="{Binding Label}" />
                                             </DataTemplate>
                                         </ComboBox.ItemTemplate>
                                     </ComboBox>
