@@ -273,7 +273,8 @@ public static partial class ArchiveXlHelper
                 continue;
             }
 
-            if (expansionName is null && severalTemplates)
+            // dividers (=====, ----- label) only tell blocks apart: not worth naming
+            if (expansionName is null && severalTemplates && !IsDividerAppearance(mA))
             {
                 fromFirstAppearance.Add(mA.Name.GetResolvedText() ?? "");
             }
@@ -311,6 +312,11 @@ public static partial class ArchiveXlHelper
 
         return apps;
     }
+
+    /// <summary>An appearance named =====, ----- or ----- label: a divider between blocks of appearances.</summary>
+    private static bool IsDividerAppearance(meshMeshAppearance appearance) =>
+        appearance.Name.GetResolvedText() is { } name &&
+        (DocumentTools.PlaceholderRegex.IsMatch(name) || (name.Length >= 3 && name[..3].All(c => c is '-' or '=' or '_')));
 
     /// <summary>The appearance an empty appearance expands from, by its tags (as ArchiveXL's GetExpansionName).</summary>
     private static string? ExpansionName(meshMeshAppearance appearance) =>
