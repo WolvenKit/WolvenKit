@@ -1223,16 +1223,10 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
             enabled = clothMesh.IsEnabled;
         }
 
-        // ArchiveXL dynamic appearances: *...{gender}_{body}.mesh and *{variant} as the game fills them in
+        // ArchiveXL dynamic appearances: *...{gender}_{body}.mesh as the game fills it in; a *{variant} mesh
+        // appearance is picked per component below, once the mesh's appearances are known
         depotPath = ResolveDynamicDepotPath(depotPath);
-        var isDynamicAppearance = meshApp?.StartsWith('*') is true;
-        // a component whose mesh appearance is the variant (*{variant}) or one part of it (*{variant.2}): its
-        // mesh's appearances are the values to pick from for it
-        var variantPart = isDynamicAppearance ? VariantPartOf(meshApp!) : null;
-        if (isDynamicAppearance)
-        {
-            meshApp = ResolveDynamicName(meshApp!);
-        }
+        var dynamicAppearance = meshApp is ['*', ..] ? meshApp[1..] : null;
 
         var enabledChunks = new ObservableCollection<int>();
 
@@ -1334,9 +1328,9 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
             apps.Add("default");
         }
 
-        if (variantPart is { } part)
+        if (dynamicAppearance is not null)
         {
-            NoteDynamicVariants(part, apps);
+            meshApp = PickDynamicAppearance(componentName ?? string.Empty, dynamicAppearance, apps);
         }
 
         // Override with explicitly requested appearance if it exists

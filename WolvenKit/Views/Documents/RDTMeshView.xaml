@@ -587,7 +587,7 @@
                         </Button>
                     </Grid>
 
-                    <!-- Variant: ArchiveXL dynamic appearances, what {variant} stands for (RDTMeshViewModel.DynamicAppearances.cs) -->
+                    <!-- ArchiveXL dynamic appearances: one picker per component whose mesh appearance has {variant} (RDTMeshViewModel.DynamicAppearances.cs) -->
                     <ItemsControl ItemsSource="{Binding PreviewVariants}"
                                   Visibility="{Binding HasPreviewVariants, Converter={StaticResource VisibilityConverter}}">
                         <ItemsControl.ItemTemplate>
@@ -610,7 +610,8 @@
                                         Margin="{DynamicResource WolvenKitMarginTinyHorizontal}"
                                         Padding="{DynamicResource WolvenKitMarginTinyVertical}"
                                         VerticalAlignment="Center"
-                                        Text="{Binding Label}" />
+                                        Text="{Binding Label}"
+                                        ToolTip="{Binding MeshAppearance}" />
 
                                     <Border
                                         Grid.Row="0"
@@ -630,7 +631,7 @@
                                                        Mode=TwoWay,
                                                        UpdateSourceTrigger=PropertyChanged,
                                                        Delay=600}"
-                                        ToolTip="What {variant} (or its part {variant.N}) stands for: the part after ! in the item's appearance name (my_item_!red+green: part 1 red, part 2 green). The list holds the appearances of the meshes using it, in their order. Empty: each mesh's first appearance.">
+                                        ToolTip="The appearance this component shows. Its mesh appearance has {variant}, which comes from the item records: the list holds all of its mesh's appearances, in their order. Empty: the first one that fits the rest of the name (emissive_ for *emissive_{variant.2}), else the mesh's first appearance.">
                                         <!-- dividers (rows of = or - with an optional label) are lines with their label, not appearances to pick -->
                                         <ComboBox.ItemContainerStyle>
                                             <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
@@ -1104,7 +1105,7 @@
                                                UpdateSourceTrigger=LostFocus}"
                                 ToolTip="The body's meshes (torso, arms, legs, head...), one depot path per line or separated by ;. Project files are used before the game's." />
 
-                            <!-- ArchiveXL dynamic appearances: what {body} and {variant} stand for (RDTMeshViewModel.DynamicAppearances.cs) -->
+                            <!-- ArchiveXL dynamic appearances: what {body} stands for (RDTMeshViewModel.DynamicAppearances.cs) -->
                             <Grid Visibility="{Binding HasDynamicAppearances,
                                                        Converter={StaticResource VisibilityConverter}}">
                                 <Grid.ColumnDefinitions>
