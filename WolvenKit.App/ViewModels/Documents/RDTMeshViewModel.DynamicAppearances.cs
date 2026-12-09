@@ -41,14 +41,15 @@ public partial class RDTMeshViewModel
     [ObservableProperty] private bool _hasDynamicAppearances;
 
     /// <summary>The appearances of the meshes a dynamic mesh appearance (*{variant}) picks from.</summary>
+    /// <summary>
+    /// The variant pickers: one for *{variant} and one for each part *{variant.N} a component uses as its mesh
+    /// appearance (an item's variant can be split with +: red+green), each with that mesh's appearances. The other
+    /// components follow by substitution; without such a component, components show their first appearance.
+    /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasPreviewVariants))]
-    private IReadOnlyList<PreviewVariantItem> _previewVariants = [];
+    private IReadOnlyList<PreviewVariantPart> _previewVariants = [];
 
-    /// <summary>
-    /// A component uses *{variant} as its mesh appearance: the Variant picker is shown, with that mesh's appearances
-    /// (the other components follow by substitution). Without one, components show their first appearance.
-    /// </summary>
     public bool HasPreviewVariants => PreviewVariants.Count > 0;
 
     /// <summary>The body tags: the project's refits first, then the known body mods.</summary>
@@ -57,9 +58,9 @@ public partial class RDTMeshViewModel
     /// <summary>What the substitutions found: refits in the project, refits missing for the body tag.</summary>
     [ObservableProperty] private string? _dynamicAppearanceStatus;
 
-    // in the meshes' order: dividers (=====, ----- name) only mean something there
-    private readonly List<string> _dynamicVariantsSeen = [];
-    private readonly HashSet<string> _dynamicVariantsSeenSet = new(StringComparer.OrdinalIgnoreCase);
+    // per part (0: the whole variant), in the meshes' order: dividers (=====, ----- name) only mean something there
+    private readonly SortedDictionary<int, (List<string> Names, HashSet<string> Seen)> _dynamicVariantsSeen = [];
+    private static readonly Regex s_variantAppearance = new(@"^\*\{variant(?:\.(\d+))?\}$", RegexOptions.Compiled);
     private readonly SortedSet<string> _dynamicRefitsMissing = new(StringComparer.OrdinalIgnoreCase);
     private readonly SortedSet<string> _dynamicUnresolved = new(StringComparer.Ordinal);
     private readonly SortedSet<string> _dynamicProjectBodyTags = new(StringComparer.OrdinalIgnoreCase);
@@ -90,7 +91,6 @@ public partial class RDTMeshViewModel
     private void BeginDynamicAppearances()
     {
         _dynamicVariantsSeen.Clear();
-        _dynamicVariantsSeenSet.Clear();
         _dynamicRefitsMissing.Clear();
         _dynamicUnresolved.Clear();
         _dynamicProjectBodyTags.Clear();
@@ -110,7 +110,10 @@ public partial class RDTMeshViewModel
         }
 
         FindProjectBodyTags();
-        PreviewVariants = [.. _dynamicVariantsSeen.Select(PreviewVariantItem.From)];
+        var parts = PreviewVariant.Split('+');
+        PreviewVariants = [.. _dynamicVariantsSeen.Select(p => new PreviewVariantPart(p.Key,
+            p.Key == 0 ? PreviewVariant : (p.Key <= parts.Length ? parts[p.Key - 1] : string.Empty),
+            [.. p.Value.Names.Select(PreviewVariantItem.From)], SetPreviewVariantPart))];
         PreviewBodyTags = [.. _dynamicProjectBodyTags.Concat(s_knownBodyTags).Distinct(StringComparer.OrdinalIgnoreCase)];
 
         var status = new List<string>();
@@ -177,15 +180,46 @@ public partial class RDTMeshViewModel
     }
 
     /// <summary>A dynamic mesh appearance picks among these: they are offered as variants.</summary>
-    private void NoteDynamicVariants(IEnumerable<string> meshAppearances)
+    private void NoteDynamicVariants(int part, IEnumerable<string> meshAppearances)
     {
+        if (!_dynamicVariantsSeen.TryGetValue(part, out var seen))
+        {
+            seen = ([], new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+            _dynamicVariantsSeen[part] = seen;
+        }
+
         foreach (var name in meshAppearances)
         {
-            if (_dynamicVariantsSeenSet.Add(name))
+            if (seen.Seen.Add(name))
             {
-                _dynamicVariantsSeen.Add(name);
+                seen.Names.Add(name);
             }
         }
+    }
+
+    /// <summary>The variant part a mesh appearance is: 0 for *{variant}, N for *{variant.N}, null for anything else.</summary>
+    private static int? VariantPartOf(string meshAppearance) =>
+        s_variantAppearance.Match(meshAppearance) is { Success: true } match
+            ? (match.Groups[1].Success ? int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture) : 0)
+            : null;
+
+    /// <summary>A picker changed: the whole variant, or its part N (the parts joined with +).</summary>
+    private void SetPreviewVariantPart(int part, string value)
+    {
+        if (part == 0)
+        {
+            PreviewVariant = value;
+            return;
+        }
+
+        var parts = PreviewVariant.Split('+').ToList();
+        while (parts.Count < part)
+        {
+            parts.Add(string.Empty);
+        }
+
+        parts[part - 1] = value;
+        PreviewVariant = string.Join("+", parts).TrimEnd('+');
     }
 
     private string SubstituteDynamic(string template, string body)
@@ -307,4 +341,36 @@ public sealed record PreviewVariantItem(string Name, bool IsDivider, string Labe
     }
 
     public override string ToString() => Name;
+}
+
+/// <summary>One variant picker: the whole variant (part 0) or one part of a variant split with +.</summary>
+public sealed partial class PreviewVariantPart : ObservableObject
+{
+    private readonly Action<int, string> _changed;
+    private bool _ready;
+
+    public PreviewVariantPart(int part, string value, IReadOnlyList<PreviewVariantItem> items, Action<int, string> changed)
+    {
+        Part = part;
+        Items = items;
+        _changed = changed;
+        Value = value;
+        _ready = true;
+    }
+
+    public int Part { get; }
+
+    public string Label => Part == 0 ? "Variant: " : $"Variant {Part}: ";
+
+    public IReadOnlyList<PreviewVariantItem> Items { get; }
+
+    [ObservableProperty] private string _value = string.Empty;
+
+    partial void OnValueChanged(string value)
+    {
+        if (_ready)
+        {
+            _changed(Part, value);
+        }
+    }
 }
