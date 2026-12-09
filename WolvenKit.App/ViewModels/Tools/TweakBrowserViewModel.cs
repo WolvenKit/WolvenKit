@@ -390,26 +390,36 @@ public partial class TweakBrowserViewModel : ToolViewModel
     private Func<string, bool> _searchMatcher = static _ => true;
 
     private RelayCommand? convertToYAML;
-    public ICommand ConvertToYAML => convertToYAML ??= new RelayCommand(() => ExecuteConvertToYAML(TweakDumpDepth.Record), () => true);
+    public ICommand ConvertToYAML =>
+        convertToYAML ??= new RelayCommand(() => ExecuteConvertToYAML(TweakDumpDepth.Record, false), () => true);
 
-    private RelayCommand? _convertToYAMLWithInlines;
-    public ICommand ConvertToYAMLWithInlines =>
-        _convertToYAMLWithInlines ??= new RelayCommand(() => ExecuteConvertToYAML(TweakDumpDepth.Inlines), () => true);
+    // Add Full Override submenu: the record with what it points to, in one .yaml
+    private RelayCommand? _fullOverrideInlines;
+    public ICommand FullOverrideInlines =>
+        _fullOverrideInlines ??= new RelayCommand(() => ExecuteConvertToYAML(TweakDumpDepth.Inlines, false), () => true);
 
-    private RelayCommand? _convertToYAMLRecursive;
-    public ICommand ConvertToYAMLRecursive =>
-        _convertToYAMLRecursive ??= new RelayCommand(() => ExecuteConvertToYAML(TweakDumpDepth.Recursive), () => true);
+    private RelayCommand? _fullOverrideInlinesFlats;
+    public ICommand FullOverrideInlinesFlats =>
+        _fullOverrideInlinesFlats ??= new RelayCommand(() => ExecuteConvertToYAML(TweakDumpDepth.Inlines, true), () => true);
 
-    /// <summary>How much an override takes along besides the record.</summary>
+    private RelayCommand? _fullOverrideRecursive;
+    public ICommand FullOverrideRecursive =>
+        _fullOverrideRecursive ??= new RelayCommand(() => ExecuteConvertToYAML(TweakDumpDepth.Recursive, false), () => true);
+
+    private RelayCommand? _fullOverrideRecursiveFlats;
+    public ICommand FullOverrideRecursiveFlats =>
+        _fullOverrideRecursiveFlats ??= new RelayCommand(() => ExecuteConvertToYAML(TweakDumpDepth.Recursive, true), () => true);
+
+    /// <summary>Which records an override takes along besides the record.</summary>
     private enum TweakDumpDepth
     {
         /// <summary>The record alone.</summary>
         Record,
 
-        /// <summary>The record and its inline records (Item_inline0...), and theirs; with the flats they point to.</summary>
+        /// <summary>The record and its inline records (Item_inline0...), and theirs.</summary>
         Inlines,
 
-        /// <summary>The record and every record and flat it points to, and theirs, all the way down.</summary>
+        /// <summary>The record and every record it points to, and theirs, all the way down.</summary>
         Recursive,
     }
 
@@ -423,7 +433,7 @@ public partial class TweakBrowserViewModel : ToolViewModel
         : [];
 
     /// <summary>A TweakXL override (.yaml in the project's tweaks) for each record selected.</summary>
-    private void ExecuteConvertToYAML(TweakDumpDepth depth)
+    private void ExecuteConvertToYAML(TweakDumpDepth depth, bool withFlats)
     {
         if (_projectManager.ActiveProject is null)
         {
@@ -433,7 +443,7 @@ public partial class TweakBrowserViewModel : ToolViewModel
         var entries = RecordsToActOn();
         foreach (var entry in entries)
         {
-            WriteTweakXLOverride(entry, depth);
+            WriteTweakXLOverride(entry, depth, withFlats);
         }
 
         if (entries.Count > 1)
@@ -442,7 +452,7 @@ public partial class TweakBrowserViewModel : ToolViewModel
         }
     }
 
-    private void WriteTweakXLOverride(TweakEntry entry, TweakDumpDepth depth)
+    private void WriteTweakXLOverride(TweakEntry entry, TweakDumpDepth depth, bool withFlats)
     {
         if (_projectManager.ActiveProject is null)
         {
@@ -450,7 +460,7 @@ public partial class TweakBrowserViewModel : ToolViewModel
         }
 
         var txlFile = new TweakXLFile();
-        var unnamed = CollectTweaks(entry.Item, depth, txlFile);
+        var unnamed = CollectTweaks(entry.Item, depth, withFlats, txlFile);
         if (txlFile.Count == 0)
         {
             return;
@@ -464,7 +474,7 @@ public partial class TweakBrowserViewModel : ToolViewModel
             TweakDumpDepth.Inlines => "_with_inlines",
             TweakDumpDepth.Recursive => "_recursive",
             _ => "",
-        };
+        } + (withFlats ? "_flats" : "");
 
         var path = Path.Combine(
             tweakDirectory,
@@ -497,10 +507,11 @@ public partial class TweakBrowserViewModel : ToolViewModel
     }
 
     /// <summary>
-    /// Adds the record (and, by depth, what it points to) to the file: records with their properties, flats with their
-    /// value. Breadth first, each once. Returns how many were left out for lack of a name (TweakXL needs the name).
+    /// Adds the record (and, by depth, what it points to) to the file: records with their properties, and with
+    /// <paramref name="withFlats"/> the flats they point to, with their value. Breadth first, each once. Returns how
+    /// many were left out for lack of a name (TweakXL needs the name).
     /// </summary>
-    private int CollectTweaks(TweakDBID root, TweakDumpDepth depth, TweakXLFile file)
+    private int CollectTweaks(TweakDBID root, TweakDumpDepth depth, bool withFlats, TweakXLFile file)
     {
         var unnamed = 0;
         var seen = new HashSet<ulong> { (ulong)root };
@@ -549,9 +560,9 @@ public partial class TweakBrowserViewModel : ToolViewModel
                     continue;
                 }
 
-                if (!isRecord && TweakDBService.GetFlat(reference) is null)
+                if (!isRecord && (!withFlats || TweakDBService.GetFlat(reference) is null))
                 {
-                    // points to nothing in the TweakDB (e.g. an empty or removed record)
+                    // a flat without the flats option, or nothing in the TweakDB (an empty or removed record)
                     continue;
                 }
 
