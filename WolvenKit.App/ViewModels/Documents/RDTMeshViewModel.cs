@@ -84,6 +84,8 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
     {
         _loggerService = loggerService;
         _settingsManager = settingsManager;
+        // the Materials section's "Generate on Appearance Switch", as it was left
+        s_generateOnAppearanceSwitch = settingsManager.PreviewGenerateOnAppearanceSwitch;
         _gameController = gameController;
         _modTools = modTools;
         _geometryCacheService = geometryCacheService;
@@ -506,14 +508,20 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
     /// <summary>
     /// After Generate Materials, generate the materials of each appearance selected later (on),
     /// or leave a newly selected appearance as it is until Generate is pressed (off; appearances
-    /// already generated keep their materials). Shared by all preview tabs.
+    /// already generated keep their materials). Shared by all preview tabs, kept in the settings.
     /// </summary>
     public bool GenerateOnAppearanceSwitch
     {
         get => s_generateOnAppearanceSwitch;
         set
         {
-            if (SetProperty(ref s_generateOnAppearanceSwitch, value) && value && _materialsGenerated)
+            if (!SetProperty(ref s_generateOnAppearanceSwitch, value))
+            {
+                return;
+            }
+
+            _settingsManager.PreviewGenerateOnAppearanceSwitch = value;
+            if (value && _materialsGenerated)
             {
                 _ = AutoGenerateMaterialsAsync();
             }

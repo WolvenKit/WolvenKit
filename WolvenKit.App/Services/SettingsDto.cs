@@ -39,6 +39,7 @@ public class SettingsDto : ISettingsDto
 
         PinnedOrder = settings.PinnedOrder;
         RecentOrder = settings.RecentOrder;
+        PreviewGenerateOnAppearanceSwitch = settings.PreviewGenerateOnAppearanceSwitch;
 
         // Cyberpunk
         CP77ExecutablePath = settings.CP77ExecutablePath;
@@ -109,6 +110,7 @@ public class SettingsDto : ISettingsDto
 
     public int PinnedOrder { get; set; }
     public int RecentOrder { get; set; }
+    public bool PreviewGenerateOnAppearanceSwitch { get; set; } = true;
 
     #region Cyberpunk
 
@@ -197,6 +199,7 @@ public class SettingsDto : ISettingsDto
 
         settingsManager.PinnedOrder = PinnedOrder;
         settingsManager.RecentOrder = RecentOrder;
+        settingsManager.PreviewGenerateOnAppearanceSwitch = PreviewGenerateOnAppearanceSwitch;
 
         // Cyberpunk
         settingsManager.CP77ExecutablePath = CP77ExecutablePath;
