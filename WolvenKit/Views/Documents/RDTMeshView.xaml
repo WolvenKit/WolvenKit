@@ -619,13 +619,45 @@
                             Grid.Column="1"
                             Padding="{DynamicResource WolvenKitMarginTinyHorizontal}"
                             IsEditable="True"
+                            TextSearch.TextPath="Name"
                             ItemsSource="{Binding PreviewVariants,
                                                   Mode=OneWay}"
                             Text="{Binding PreviewVariant,
                                            Mode=TwoWay,
                                            UpdateSourceTrigger=PropertyChanged,
                                            Delay=600}"
-                            ToolTip="What {variant} stands for: the part after ! in the item's appearance name (my_item_!black). The list holds the appearances of the meshes. Empty: each mesh's first appearance." />
+                            ToolTip="What {variant} stands for: the part after ! in the item's appearance name (my_item_!black). The list holds the appearances of the meshes, in their order. Empty: each mesh's first appearance.">
+                            <!-- dividers (=====, ----- label) are lines with their label, not appearances to pick -->
+                            <ComboBox.ItemContainerStyle>
+                                <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsDivider}" Value="True">
+                                            <Setter Property="IsEnabled" Value="False" />
+                                            <Setter Property="IsHitTestVisible" Value="False" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ComboBox.ItemContainerStyle>
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock
+                                            Grid.Column="0"
+                                            Text="{Binding Label}" />
+                                        <Separator
+                                            Grid.Column="1"
+                                            Margin="6,0,0,0"
+                                            VerticalAlignment="Center"
+                                            Visibility="{Binding IsDivider,
+                                                                 Converter={StaticResource VisibilityConverter}}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
                     </Grid>
 
                     <!-- Level of Detail -->

@@ -41,7 +41,7 @@ public partial class RDTMeshViewModel
     [ObservableProperty] private bool _hasDynamicAppearances;
 
     /// <summary>The appearances of the meshes a dynamic mesh appearance (*{variant}) picks from.</summary>
-    [ObservableProperty] private IReadOnlyList<string> _previewVariants = [];
+    [ObservableProperty] private IReadOnlyList<PreviewVariantItem> _previewVariants = [];
 
     /// <summary>The body tags: the project's refits first, then the known body mods.</summary>
     [ObservableProperty] private IReadOnlyList<string> _previewBodyTags = s_knownBodyTags;
@@ -49,7 +49,9 @@ public partial class RDTMeshViewModel
     /// <summary>What the substitutions found: refits in the project, refits missing for the body tag.</summary>
     [ObservableProperty] private string? _dynamicAppearanceStatus;
 
-    private readonly SortedSet<string> _dynamicVariantsSeen = new(StringComparer.OrdinalIgnoreCase);
+    // in the meshes' order: dividers (=====, ----- name) only mean something there
+    private readonly List<string> _dynamicVariantsSeen = [];
+    private readonly HashSet<string> _dynamicVariantsSeenSet = new(StringComparer.OrdinalIgnoreCase);
     private readonly SortedSet<string> _dynamicRefitsMissing = new(StringComparer.OrdinalIgnoreCase);
     private readonly SortedSet<string> _dynamicUnresolved = new(StringComparer.Ordinal);
     private readonly SortedSet<string> _dynamicProjectBodyTags = new(StringComparer.OrdinalIgnoreCase);
@@ -80,6 +82,7 @@ public partial class RDTMeshViewModel
     private void BeginDynamicAppearances()
     {
         _dynamicVariantsSeen.Clear();
+        _dynamicVariantsSeenSet.Clear();
         _dynamicRefitsMissing.Clear();
         _dynamicUnresolved.Clear();
         _dynamicProjectBodyTags.Clear();
@@ -98,7 +101,7 @@ public partial class RDTMeshViewModel
         }
 
         FindProjectBodyTags();
-        PreviewVariants = [.. _dynamicVariantsSeen];
+        PreviewVariants = [.. _dynamicVariantsSeen.Select(PreviewVariantItem.From)];
         PreviewBodyTags = [.. _dynamicProjectBodyTags.Concat(s_knownBodyTags).Distinct(StringComparer.OrdinalIgnoreCase)];
 
         var status = new List<string>();
@@ -169,7 +172,10 @@ public partial class RDTMeshViewModel
     {
         foreach (var name in meshAppearances)
         {
-            _dynamicVariantsSeen.Add(name);
+            if (_dynamicVariantsSeenSet.Add(name))
+            {
+                _dynamicVariantsSeen.Add(name);
+            }
         }
     }
 
@@ -275,4 +281,21 @@ public partial class RDTMeshViewModel
 
         RefreshPreviewMorphs();
     }
+}
+
+/// <summary>
+/// A variant in the Variant list. Dividers (appearances named =====, ----- or ----- some label) only tell blocks of
+/// appearances apart in a mesh: they are shown as lines, with their label, and can't be picked.
+/// </summary>
+public sealed record PreviewVariantItem(string Name, bool IsDivider, string Label)
+{
+    private static readonly Regex s_divider = new("^[-=_]{3,}", RegexOptions.Compiled);
+
+    public static PreviewVariantItem From(string name)
+    {
+        var isDivider = WolvenKit.App.Helpers.DocumentTools.PlaceholderRegex.IsMatch(name) || s_divider.IsMatch(name);
+        return new PreviewVariantItem(name, isDivider, isDivider ? name.Trim('-', '=', '_', ' ') : name);
+    }
+
+    public override string ToString() => Name;
 }
