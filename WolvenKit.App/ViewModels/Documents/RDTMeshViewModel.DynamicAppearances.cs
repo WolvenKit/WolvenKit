@@ -196,7 +196,8 @@ public partial class RDTMeshViewModel
 
     /// <summary>
     /// A path with {variant}: each one gets the value picked for this path, else the first value the project's files
-    /// have there. One without any value stays as it is (and is named in the status line).
+    /// have there; side by side ones ({variant.1}{variant.2}) get one value together. One without any value stays as
+    /// it is (and is named in the status line).
     /// </summary>
     private string PickPathVariants(string template, string resolved)
     {
@@ -207,7 +208,11 @@ public partial class RDTMeshViewModel
 
         _dynamicProjectFiles ??= Parent?.GetActiveProject()?.ModFiles ?? [];
         var substitutions = WolvenKit.App.Helpers.ArchiveXlHelper.GetDepotPathSubstitutions(resolved, _dynamicProjectFiles);
-        foreach (var key in s_variantPlaceholder.Matches(resolved).Select(m => m.Value).Distinct().ToList())
+        // substitutions side by side come as one ({variant.1}{variant.2}: redgreen), the others one by one
+        var runs = substitutions.Keys.Where(k => k.Contains("}{", StringComparison.Ordinal)).Select(k => "{" + k + "}")
+            .Where(k => resolved.Contains(k, StringComparison.Ordinal)).ToList();
+        var rest = runs.Aggregate(resolved, (path, run) => path.Replace(run, string.Empty, StringComparison.Ordinal));
+        foreach (var key in runs.Concat(s_variantPlaceholder.Matches(rest).Select(m => m.Value)).Distinct().ToList())
         {
             var values = substitutions.GetValueOrDefault(key[1..^1]) ?? [];
             var pickKey = template + "|" + key;
