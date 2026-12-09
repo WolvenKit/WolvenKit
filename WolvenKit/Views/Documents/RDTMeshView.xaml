@@ -1148,6 +1148,13 @@
                                                         </Style>
                                                     </MenuItem.Style>
                                                 </MenuItem>
+                                                <Separator />
+                                                <MenuItem
+                                                    Header="Multilayer Shader"
+                                                    IsCheckable="True"
+                                                    IsChecked="{Binding MultilayerShaderEnabled}"
+                                                    StaysOpenOnClick="True"
+                                                    ToolTip="Draw multilayer materials (most clothing) with the multilayer shader, which follows edits quickly. Off: their layers are baked into textures, which looks close but takes longer to generate. Off by default under Wine / Proton on AMD GPUs, where the GPU driver (Steam Deck) crashes on the shader. Turning it on applies to previews opened afterwards; shared by all previews." />
                                             </ContextMenu>
                                         </Button.ContextMenu>
                                     </Button>
