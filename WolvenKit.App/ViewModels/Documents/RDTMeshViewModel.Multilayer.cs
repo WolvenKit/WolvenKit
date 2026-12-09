@@ -30,14 +30,37 @@ namespace WolvenKit.App.ViewModels.Documents;
 /// </summary>
 public partial class RDTMeshViewModel
 {
-    private bool _useMultilayerShader = true;
-
-    /// <summary>Evaluate multilayer materials in the shader instead of baking them (needs Generate Materials).</summary>
+    /// <summary>
+    /// Evaluate multilayer materials in the shader instead of baking them (needs Generate Materials). Shared by all
+    /// previews (<see cref="MultilayerShader.IsEnabled"/>); turning it on applies to previews opened afterwards, whose
+    /// effects have the shader's pass.
+    /// </summary>
     public bool UseMultilayerShader
     {
-        get => _useMultilayerShader;
-        set => SetProperty(ref _useMultilayerShader, value);
+        get => MultilayerShader.IsEnabled && _effectsHaveMultilayerPass;
+        set
+        {
+            if (MultilayerShader.IsEnabled == value)
+            {
+                return;
+            }
+
+            MultilayerShader.IsEnabled = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(MultilayerShaderEnabled));
+        }
     }
+
+    /// <summary>The menu's check: the shared setting, also before this preview's effects are built.</summary>
+    public bool MultilayerShaderEnabled
+    {
+        get => MultilayerShader.IsEnabled;
+        set => UseMultilayerShader = value;
+    }
+
+    // Whether this preview's effects were built with the multilayer pass (MultilayerShader.IsEnabled at the time).
+    private bool _effectsHaveMultilayerPass;
+    private static bool s_multilayerDisabledLogged;
 
     /// <summary>
     /// The material and layer pickers only matter in the debug views: Shaded draws every
