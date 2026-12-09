@@ -216,24 +216,56 @@
                                     </MenuItem.Icon>
                                 </MenuItem>
 
-                                <!-- The record with what it points to, in one .yaml (TweakBrowserViewModel.CollectTweaks) -->
+                                <!-- The record with what it points to, in one .yaml (TweakBrowserViewModel.CollectTweaks); outline icons: without flats -->
                                 <MenuItem Header="Add Full Override">
                                     <MenuItem
                                         Command="{Binding FullOverrideInlines}"
                                         Header="With Inlines"
-                                        ToolTip="The record, its inline records (…_inline0) and theirs, in one .yaml (record name_with_inlines.yaml)" />
+                                        ToolTip="The record, its inline records (…_inline0) and theirs, in one .yaml (record name_with_inlines.yaml)">
+                                        <MenuItem.Icon>
+                                            <templates:IconBox
+                                                IconPack="Material"
+                                                Kind="FileTreeOutline"
+                                                Size="{DynamicResource WolvenKitIconTiny}"
+                                                Foreground="{DynamicResource WolvenKitCyan}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
                                     <MenuItem
                                         Command="{Binding FullOverrideInlinesFlats}"
                                         Header="With Inlines and Flats"
-                                        ToolTip="As With Inlines, plus the flats they point to (record name_with_inlines_flats.yaml)" />
+                                        ToolTip="As With Inlines, plus the flats they point to (record name_with_inlines_flats.yaml)">
+                                        <MenuItem.Icon>
+                                            <templates:IconBox
+                                                IconPack="Material"
+                                                Kind="FileTree"
+                                                Size="{DynamicResource WolvenKitIconTiny}"
+                                                Foreground="{DynamicResource WolvenKitCyan}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
                                     <MenuItem
                                         Command="{Binding FullOverrideRecursive}"
                                         Header="Fully Recursive"
-                                        ToolTip="The record and every record it points to, and theirs, all the way down, in one .yaml (record name_recursive.yaml). Can be thousands of entries: remove what you don't change before packing, since everything in it overrides the game's." />
+                                        ToolTip="The record and every record it points to, and theirs, all the way down, in one .yaml (record name_recursive.yaml). Can be thousands of entries: remove what you don't change before packing, since everything in it overrides the game's.">
+                                        <MenuItem.Icon>
+                                            <templates:IconBox
+                                                IconPack="Material"
+                                                Kind="SitemapOutline"
+                                                Size="{DynamicResource WolvenKitIconTiny}"
+                                                Foreground="{DynamicResource WolvenKitCyan}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
                                     <MenuItem
                                         Command="{Binding FullOverrideRecursiveFlats}"
                                         Header="Fully Recursive with Flats"
-                                        ToolTip="As Fully Recursive, plus the flats they point to (record name_recursive_flats.yaml)" />
+                                        ToolTip="As Fully Recursive, plus the flats they point to (record name_recursive_flats.yaml)">
+                                        <MenuItem.Icon>
+                                            <templates:IconBox
+                                                IconPack="Material"
+                                                Kind="Sitemap"
+                                                Size="{DynamicResource WolvenKitIconTiny}"
+                                                Foreground="{DynamicResource WolvenKitCyan}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
                                 </MenuItem>
                             </ContextMenu>
                         </ListBox.ContextMenu>
