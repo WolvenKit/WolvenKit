@@ -1,7 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Text.RegularExpressions;
 using HelixToolkit.SharpDX.Core;
 using Splat;
@@ -175,6 +177,8 @@ public static partial class ArchiveXlHelper
     /// </code>
     /// A path can have several substitutions (*path\to\{variant.1}\{variant.37}\file.mesh); a file only counts
     /// when all of them match, with the same value where one is used twice. Values hold no folder separator.
+    /// Substitutions side by side ({variant.1}{variant.2}) are told apart where the path pins one down elsewhere
+    /// ({variant.1}\{variant.1}{variant.2}); a file they could split in more than one way is skipped.
     /// </summary>
     /// <param name="depotPath">The dynamic depot path, with or without its leading *.</param>
     /// <param name="activeProject">The project whose files are searched; the active project if null.</param>
@@ -205,10 +209,12 @@ public static partial class ArchiveXlHelper
             return result;
         }
 
+        var (shortest, longest, keys) = SubstitutionPatterns(split);
+
         var seen = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
         foreach (var file in files)
         {
-            if (MatchSubstitutions(split, file.Replace('/', '\\')) is not { } values)
+            if (MatchSubstitutions(shortest, longest, keys, file.Replace('/', '\\')) is not { } values)
             {
                 continue;
             }
@@ -232,52 +238,61 @@ public static partial class ArchiveXlHelper
         return result;
     }
 
-    /// <summary>The substitution values a file gives the split path, or null if it doesn't match it.</summary>
-    private static Dictionary<string, string>? MatchSubstitutions(string[] split, string file)
+    /// <summary>
+    /// The whole path as one regex: its parts as they are, each substitution a group of anything but a folder
+    /// separator, the same substitution again a backreference to it. Once with the shortest values first, once with
+    /// the longest: where they differ, the file can be split in more than one way.
+    /// </summary>
+    private static (Regex Shortest, Regex Longest, List<string> Keys) SubstitutionPatterns(string[] split)
     {
-        if (!file.StartsWith(split[0], StringComparison.OrdinalIgnoreCase))
+        var keys = new List<string>();
+        var shortest = new StringBuilder("^");
+        var longest = new StringBuilder("^");
+        for (var i = 0; i < split.Length; i++)
+        {
+            if (i % 2 == 0)
+            {
+                shortest.Append(Regex.Escape(split[i]));
+                longest.Append(Regex.Escape(split[i]));
+                continue;
+            }
+
+            var key = split[i][1..^1];
+            var index = keys.IndexOf(key);
+            if (index >= 0)
+            {
+                shortest.Append(CultureInfo.InvariantCulture, $@"\k<s{index}>");
+                longest.Append(CultureInfo.InvariantCulture, $@"\k<s{index}>");
+                continue;
+            }
+
+            shortest.Append(CultureInfo.InvariantCulture, $@"(?<s{keys.Count}>[^\\]+?)");
+            longest.Append(CultureInfo.InvariantCulture, $@"(?<s{keys.Count}>[^\\]+)");
+            keys.Add(key);
+        }
+
+        const RegexOptions options = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
+        return (new Regex(shortest.Append('$').ToString(), options), new Regex(longest.Append('$').ToString(), options), keys);
+    }
+
+    /// <summary>The substitution values a file gives the path, or null if it doesn't match it or not in one way only.</summary>
+    private static Dictionary<string, string>? MatchSubstitutions(Regex shortest, Regex longest, List<string> keys, string file)
+    {
+        if (shortest.Match(file) is not { Success: true } first || longest.Match(file) is not { Success: true } last)
         {
             return null;
         }
 
         var values = new Dictionary<string, string>(StringComparer.Ordinal);
-        var rest = file[split[0].Length..];
-        for (var i = 1; i < split.Length; i += 2)
+        for (var i = 0; i < keys.Count; i++)
         {
-            var key = split[i][1..^1];
-            var next = split[i + 1];
-            string value;
-            if (i + 2 >= split.Length)
-            {
-                // the last substitution: the rest of the file up to the path's end
-                if (!rest.EndsWith(next, StringComparison.OrdinalIgnoreCase))
-                {
-                    return null;
-                }
-
-                value = rest[..^next.Length];
-                rest = string.Empty;
-            }
-            else
-            {
-                // two substitutions side by side ({variant.1}{variant.2}) can't be told apart
-                var end = next.Length == 0 ? -1 : rest.IndexOf(next, StringComparison.OrdinalIgnoreCase);
-                if (end < 0)
-                {
-                    return null;
-                }
-
-                value = rest[..end];
-                rest = rest[(end + next.Length)..];
-            }
-
-            if (value.Length == 0 || value.Contains('\\') ||
-                (values.TryGetValue(key, out var earlier) && !earlier.Equals(value, StringComparison.OrdinalIgnoreCase)))
+            var value = first.Groups[$"s{i}"].Value;
+            if (!value.Equals(last.Groups[$"s{i}"].Value, StringComparison.OrdinalIgnoreCase))
             {
                 return null;
             }
 
-            values[key] = value;
+            values[keys[i]] = value;
         }
 
         return values;
