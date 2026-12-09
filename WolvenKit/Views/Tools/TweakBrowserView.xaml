@@ -217,15 +217,24 @@
                                 </MenuItem>
 
                                 <!-- The record with what it points to, in one .yaml (TweakBrowserViewModel.CollectTweaks) -->
-                                <MenuItem
-                                    Command="{Binding ConvertToYAMLWithInlines}"
-                                    Header="Add TweakXL Override with Inlines"
-                                    ToolTip="The record, its inline records (…_inline0) and theirs, and the flats they point to, in one .yaml (record name_with_inlines.yaml)" />
-
-                                <MenuItem
-                                    Command="{Binding ConvertToYAMLRecursive}"
-                                    Header="Add TweakXL Override (Recursive)"
-                                    ToolTip="The record and every record and flat it points to, and theirs, all the way down, in one .yaml (record name_recursive.yaml). Can be thousands of entries: for reading and analysis, remove what you don't change before packing, since everything in it overrides the game's." />
+                                <MenuItem Header="Add Full Override">
+                                    <MenuItem
+                                        Command="{Binding FullOverrideInlines}"
+                                        Header="With Inlines"
+                                        ToolTip="The record, its inline records (…_inline0) and theirs, in one .yaml (record name_with_inlines.yaml)" />
+                                    <MenuItem
+                                        Command="{Binding FullOverrideInlinesFlats}"
+                                        Header="With Inlines and Flats"
+                                        ToolTip="As With Inlines, plus the flats they point to (record name_with_inlines_flats.yaml)" />
+                                    <MenuItem
+                                        Command="{Binding FullOverrideRecursive}"
+                                        Header="Fully Recursive"
+                                        ToolTip="The record and every record it points to, and theirs, all the way down, in one .yaml (record name_recursive.yaml). Can be thousands of entries: remove what you don't change before packing, since everything in it overrides the game's." />
+                                    <MenuItem
+                                        Command="{Binding FullOverrideRecursiveFlats}"
+                                        Header="Fully Recursive with Flats"
+                                        ToolTip="As Fully Recursive, plus the flats they point to (record name_recursive_flats.yaml)" />
+                                </MenuItem>
                             </ContextMenu>
                         </ListBox.ContextMenu>
 
