@@ -1,0 +1,6 @@
+changes:
+    - type: "added"
+      packages: ["App"]
+      pr-number: 3345
+      author: "Ametis81"
+      description: "Mesh and entity previews apply the project's ArchiveXL resource patches (resource: patch: in .xl) from the first Generate Materials, as ArchiveXL does on mesh load; the files are not changed."

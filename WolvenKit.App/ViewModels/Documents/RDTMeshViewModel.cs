@@ -811,8 +811,11 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
             materials[name] = material;
         }
 
+        // with the project's resource patches merged, once Generate Materials turned them on
+        var appearanceSource = AppearanceSource(data, null);
+        var patchMaterials = new Dictionary<CMesh, Dictionary<string, Material>>();
         var appIndex = 0;
-        foreach (var handle in data.Appearances)
+        foreach (var handle in appearanceSource.Appearances)
         {
             if (handle.GetValue() is not meshMeshAppearance mmapp)
             {
@@ -822,9 +825,9 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
 
             var appMaterials = new List<Material>();
 
-            foreach (var materialName in ChunkMaterialNames(data, appIndex))
+            foreach (var materialName in ChunkMaterialNames(appearanceSource, appIndex))
             {
-                appMaterials.Add(ChunkMaterial(materials, materialName, data));
+                appMaterials.Add(AppearanceChunkMaterial(materials, materialName, data, null, appearanceSource, mmapp, patchMaterials));
             }
 
             var appearance = new Appearance(mmapp.Name.ToString().NotNull());
@@ -840,6 +843,13 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
             appearance.Models.Add(model);
             appearance.BindableModels.Add(model);
             foreach (var material in materials.Values)
+            {
+                _buildingAppearance = appearance;
+                appearance.RawMaterials[material.Name] = material;
+            }
+
+            // a patched appearance's materials, from its patch mesh, over the mesh's of the same name
+            foreach (var material in appMaterials.Where(m => patchMaterials.Values.Any(p => p.ContainsValue(m))))
             {
                 _buildingAppearance = appearance;
                 appearance.RawMaterials[material.Name] = material;
@@ -1313,8 +1323,10 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
         {
             materials.Add("default", CreateDefaultMaterial());
         }
+        // with the project's resource patches merged, once Generate Materials turned them on
+        var appearanceSource = AppearanceSource(mesh, meshPath);
         var apps = new List<string>();
-        foreach (var handle in mesh.Appearances)
+        foreach (var handle in appearanceSource.Appearances)
         {
             var app = handle.GetValue();
             if (app is meshMeshAppearance mmapp)
@@ -1339,15 +1351,17 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
         var appMaterials = new List<Material>();
         var chunkMaterialNames = new List<string>();
 
-        if (appIndex >= 0 && appIndex < mesh.Appearances.Count)
+        if (appIndex >= 0 && appIndex < appearanceSource.Appearances.Count)
         {
-            var handle = mesh.Appearances[appIndex];
+            var handle = appearanceSource.Appearances[appIndex];
             if (handle.GetValue() is meshMeshAppearance mmApp)
             {
-                foreach (var m in ChunkMaterialNames(mesh, appIndex))
+                var patchMaterials = new Dictionary<CMesh, Dictionary<string, Material>>();
+                foreach (var m in ChunkMaterialNames(appearanceSource, appIndex))
                 {
                     chunkMaterialNames.Add(m.ToString() ?? string.Empty);
-                    appMaterials.Add(ChunkMaterial(materials, m.ToString().NotNull(), mesh, meshPath));
+                    appMaterials.Add(AppearanceChunkMaterial(materials, m.ToString().NotNull(), mesh, meshPath,
+                        appearanceSource, mmApp, patchMaterials));
                 }
             }
         }
@@ -1700,6 +1714,9 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
 
         var list = new List<SubmeshComponent>();
 
+        // the appearances the chunk materials come from (with resource patches merged once they're on)
+        var appearanceSource = AppearanceSource(cMesh, meshPath);
+
         var index = 0;
         foreach (var mesh in expMeshes)
         {
@@ -1853,7 +1870,7 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
 
             // Mesh material preview in WolvenKit - safe material selection
             var chosenMatName = "default";
-            if (ChunkMaterialNames(cMesh, appearanceIndex) is { } chunkNames && index < chunkNames.Count)
+            if (ChunkMaterialNames(appearanceSource, appearanceIndex) is { } chunkNames && index < chunkNames.Count)
             {
                 chosenMatName = chunkNames[index];
             }
@@ -3857,20 +3874,24 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
 
         var appMaterials = new List<Material>();
 
+        // with the project's resource patches merged, once Generate Materials turned them on
+        var appearanceSource = AppearanceSource(mesh, meshPath);
+
         // Mesh without appearances: nothing to map (previously threw on Appearances[0]).
-        var meshApp = mesh.Appearances
+        var meshApp = appearanceSource.Appearances
                           .Select(x => x?.Chunk)
                           .FirstOrDefault(x => x is not null && x.Name == appearance)
-                      ?? mesh.Appearances.Select(x => x?.Chunk).FirstOrDefault(x => x is not null);
+                      ?? appearanceSource.Appearances.Select(x => x?.Chunk).FirstOrDefault(x => x is not null);
         if (meshApp == null)
         {
             return materials.Values.ToList();
         }
 
-        var meshAppIndex = mesh.Appearances.Select(x => x?.Chunk).ToList().IndexOf(meshApp);
-        foreach (var materialName in ChunkMaterialNames(mesh, meshAppIndex))
+        var meshAppIndex = appearanceSource.Appearances.Select(x => x?.Chunk).ToList().IndexOf(meshApp);
+        var patchMaterials = new Dictionary<CMesh, Dictionary<string, Material>>();
+        foreach (var materialName in ChunkMaterialNames(appearanceSource, meshAppIndex))
         {
-            appMaterials.Add(ChunkMaterial(materials, materialName, mesh, meshPath));
+            appMaterials.Add(AppearanceChunkMaterial(materials, materialName, mesh, meshPath, appearanceSource, meshApp, patchMaterials));
         }
 
         return appMaterials;
@@ -4171,6 +4192,8 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
         {
             // the mesh may have changed in the editor while the preview was shown (toolbar actions)
             RebuildMeshIfChanged();
+            // the project's resource patches of the meshes shown (RDTMeshViewModel.ResourcePatches.cs)
+            ApplyResourcePatchesIfAny();
         }
 
         if (IsLoadingMaterials || SelectedAppearance == null)
