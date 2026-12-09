@@ -1226,6 +1226,8 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
         // ArchiveXL dynamic appearances: *...{gender}_{body}.mesh and *{variant} as the game fills them in
         depotPath = ResolveDynamicDepotPath(depotPath);
         var isDynamicAppearance = meshApp?.StartsWith('*') is true;
+        // a component whose mesh appearance is the variant: its mesh's appearances are the variants to pick from
+        var usesVariant = isDynamicAppearance && meshApp!.Contains("{variant", StringComparison.Ordinal);
         if (isDynamicAppearance)
         {
             meshApp = ResolveDynamicName(meshApp!);
@@ -1331,7 +1333,7 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
             apps.Add("default");
         }
 
-        if (isDynamicAppearance)
+        if (usesVariant)
         {
             NoteDynamicVariants(apps);
         }

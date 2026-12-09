@@ -41,7 +41,15 @@ public partial class RDTMeshViewModel
     [ObservableProperty] private bool _hasDynamicAppearances;
 
     /// <summary>The appearances of the meshes a dynamic mesh appearance (*{variant}) picks from.</summary>
-    [ObservableProperty] private IReadOnlyList<PreviewVariantItem> _previewVariants = [];
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPreviewVariants))]
+    private IReadOnlyList<PreviewVariantItem> _previewVariants = [];
+
+    /// <summary>
+    /// A component uses *{variant} as its mesh appearance: the Variant picker is shown, with that mesh's appearances
+    /// (the other components follow by substitution). Without one, components show their first appearance.
+    /// </summary>
+    public bool HasPreviewVariants => PreviewVariants.Count > 0;
 
     /// <summary>The body tags: the project's refits first, then the known body mods.</summary>
     [ObservableProperty] private IReadOnlyList<string> _previewBodyTags = s_knownBodyTags;
@@ -97,6 +105,7 @@ public partial class RDTMeshViewModel
         if (!_dynamicSeen)
         {
             DynamicAppearanceStatus = null;
+            PreviewVariants = [];
             return;
         }
 

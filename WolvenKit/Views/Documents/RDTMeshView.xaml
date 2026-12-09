@@ -588,7 +588,7 @@
                     </Grid>
 
                     <!-- Variant: ArchiveXL dynamic appearances, what {variant} stands for (RDTMeshViewModel.DynamicAppearances.cs) -->
-                    <Grid Visibility="{Binding HasDynamicAppearances, Converter={StaticResource VisibilityConverter}}">
+                    <Grid Visibility="{Binding HasPreviewVariants, Converter={StaticResource VisibilityConverter}}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition SharedSizeGroup="ColumnHeader" />
                             <ColumnDefinition Width="*" />
