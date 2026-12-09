@@ -83,7 +83,8 @@ public static partial class ArchiveXlHelper
         return openBracesCount;
     }
 
-    private static IEnumerable<string> Substitute(string depotPath, Cp77Project? activeProject = null)
+    private static IEnumerable<string> Substitute(string depotPath, Cp77Project? activeProject = null,
+        List<string>? modFiles = null)
     {
         // Base case: if the string does not contain '{', return the string as the only element in a list
         if (!depotPath.Contains('{'))
@@ -115,20 +116,36 @@ public static partial class ArchiveXlHelper
 
 
         List<string> results = [];
+        Dictionary<string, List<string>>? variantValues = null;
 
         var placeholders = PlaceholderPattern().Matches(depotPath);
         foreach (var placeholder in placeholders.Where(p => p.Success))
         {
             var key = placeholder.Value;
 
-            // If the key is not in the dictionary, return early. Empty array will result in a warning.
-            if (key.Contains("variant") || !s_keysAndValues.TryGetValue(key, out var substitutionList))
+            // {variant}, {variant.N}: the values the project's files have there
+            if (key.Contains("variant"))
             {
-                if (placeholders.Count == 1 && activeProject is not null)
+                if (activeProject is not null)
                 {
-                    results.AddRange(ExtractVariants());
+                    // the project's files are listed once for the whole substitution, not per recursion
+                    modFiles ??= activeProject.ModFiles;
+                    variantValues ??= GetDepotPathSubstitutions(depotPath, modFiles);
+                    if (variantValues.TryGetValue(key[1..^1], out var values))
+                    {
+                        foreach (var value in values)
+                        {
+                            results.AddRange(Substitute(depotPath.Replace(key, value), activeProject, modFiles));
+                        }
+                    }
                 }
 
+                continue;
+            }
+
+            // If the key is not in the dictionary, return early. Empty array will result in a warning.
+            if (!s_keysAndValues.TryGetValue(key, out var substitutionList))
+            {
                 continue;
             }
 
@@ -136,7 +153,7 @@ public static partial class ArchiveXlHelper
             foreach (var substitution in substitutionList)
             {
                 var newPath = depotPath.Replace(key, substitution);
-                results.AddRange(Substitute(newPath, activeProject));
+                results.AddRange(Substitute(newPath, activeProject, modFiles));
             }
         }
 
@@ -146,35 +163,124 @@ public static partial class ArchiveXlHelper
         }
 
         return results.Distinct();
+    }
 
-        List<string> ExtractVariants()
+    /// <summary>
+    /// The values each substitution of a dynamic depot path has in the project's files: the path is split at its
+    /// substitutions ({variant}, {variant.1}, {gender}...), and for each file starting with the first part, what
+    /// lies between one part and the next is a value of the substitution between them.
+    /// <code>
+    /// project files: path\to\hood_up\file.mesh, path\to\hood_down\file.mesh
+    /// *path\to\{variant}\file.mesh -> { "variant": ["hood_up", "hood_down"] }
+    /// </code>
+    /// A path can have several substitutions (*path\to\{variant.1}\{variant.37}\file.mesh); a file only counts
+    /// when all of them match, with the same value where one is used twice. Values hold no folder separator.
+    /// </summary>
+    /// <param name="depotPath">The dynamic depot path, with or without its leading *.</param>
+    /// <param name="activeProject">The project whose files are searched; the active project if null.</param>
+    /// <returns>Substitution name without braces (variant, variant.1, gender) to its values, in the files' order.</returns>
+    public static Dictionary<string, List<string>> GetDepotPathSubstitutions(string depotPath, Cp77Project? activeProject = null)
+    {
+        activeProject ??= ProjectManager?.ActiveProject;
+        return activeProject is null
+            ? []
+            : GetDepotPathSubstitutions(depotPath, activeProject.ModFiles);
+    }
+
+    /// <inheritdoc cref="GetDepotPathSubstitutions(string, Cp77Project?)"/>
+    /// <param name="depotPath">The dynamic depot path, with or without its leading *.</param>
+    /// <param name="files">Relative paths of the files to search (the project's archive files).</param>
+    public static Dictionary<string, List<string>> GetDepotPathSubstitutions(string depotPath, IEnumerable<string> files)
+    {
+        var result = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        if (depotPath.StartsWith(ArchiveXLSubstitutionPrefix, StringComparison.Ordinal))
         {
-            var parts1 = depotPath.Split("{");
-            var parts2 = depotPath.Split("}");
-            if (parts1.Length != 2 || parts2.Length != 2)
-            {
-                return [depotPath];
-            }
-
-            var pathStart = parts1[0];
-            HashSet<string> variantMatches = [];
-
-            foreach (var path in activeProject.ModFiles)
-            {
-                if (!string.IsNullOrEmpty(pathStart) && path.StartsWith(pathStart) &&
-                    path.Replace(pathStart, "").Split(Path.DirectorySeparatorChar) is
-                    {
-                        Length: > 1
-                    } variantParts)
-                {
-                    variantMatches.Add(variantParts[0]);
-                }
-            }
-
-            return variantMatches.Distinct()
-                .Select((variant) => PlaceholderPattern().Replace(depotPath, variant)).ToList();
+            depotPath = depotPath[1..];
         }
 
+        // literal, key, literal, key, ..., literal
+        var split = PlaceholderSplitPattern().Split(depotPath.Replace('/', '\\'));
+        if (split.Length < 3)
+        {
+            return result;
+        }
+
+        var seen = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+        foreach (var file in files)
+        {
+            if (MatchSubstitutions(split, file.Replace('/', '\\')) is not { } values)
+            {
+                continue;
+            }
+
+            foreach (var (key, value) in values)
+            {
+                if (!seen.TryGetValue(key, out var known))
+                {
+                    known = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    seen[key] = known;
+                    result[key] = [];
+                }
+
+                if (known.Add(value))
+                {
+                    result[key].Add(value);
+                }
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>The substitution values a file gives the split path, or null if it doesn't match it.</summary>
+    private static Dictionary<string, string>? MatchSubstitutions(string[] split, string file)
+    {
+        if (!file.StartsWith(split[0], StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        var values = new Dictionary<string, string>(StringComparer.Ordinal);
+        var rest = file[split[0].Length..];
+        for (var i = 1; i < split.Length; i += 2)
+        {
+            var key = split[i][1..^1];
+            var next = split[i + 1];
+            string value;
+            if (i + 2 >= split.Length)
+            {
+                // the last substitution: the rest of the file up to the path's end
+                if (!rest.EndsWith(next, StringComparison.OrdinalIgnoreCase))
+                {
+                    return null;
+                }
+
+                value = rest[..^next.Length];
+                rest = string.Empty;
+            }
+            else
+            {
+                // two substitutions side by side ({variant.1}{variant.2}) can't be told apart
+                var end = next.Length == 0 ? -1 : rest.IndexOf(next, StringComparison.OrdinalIgnoreCase);
+                if (end < 0)
+                {
+                    return null;
+                }
+
+                value = rest[..end];
+                rest = rest[(end + next.Length)..];
+            }
+
+            if (value.Length == 0 || value.Contains('\\') ||
+                (values.TryGetValue(key, out var earlier) && !earlier.Equals(value, StringComparison.OrdinalIgnoreCase)))
+            {
+                return null;
+            }
+
+            values[key] = value;
+        }
+
+        return values;
     }
 
     /// <summary>

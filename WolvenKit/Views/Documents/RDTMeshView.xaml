@@ -587,7 +587,7 @@
                         </Button>
                     </Grid>
 
-                    <!-- ArchiveXL dynamic appearances: one picker per component whose mesh appearance has {variant} (RDTMeshViewModel.DynamicAppearances.cs) -->
+                    <!-- ArchiveXL dynamic appearances: one picker per component whose mesh appearance has {variant}, and per {variant} of a dynamic path (RDTMeshViewModel.DynamicAppearances.cs) -->
                     <ItemsControl ItemsSource="{Binding PreviewVariants}"
                                   Visibility="{Binding HasPreviewVariants, Converter={StaticResource VisibilityConverter}}">
                         <ItemsControl.ItemTemplate>
@@ -611,7 +611,7 @@
                                         Padding="{DynamicResource WolvenKitMarginTinyVertical}"
                                         VerticalAlignment="Center"
                                         Text="{Binding Label}"
-                                        ToolTip="{Binding MeshAppearance}" />
+                                        ToolTip="{Binding Detail}" />
 
                                     <Border
                                         Grid.Row="0"
@@ -631,7 +631,7 @@
                                                        Mode=TwoWay,
                                                        UpdateSourceTrigger=PropertyChanged,
                                                        Delay=600}"
-                                        ToolTip="The appearance this component shows. Its mesh appearance has {variant}, which comes from the item records: the list holds all of its mesh's appearances, in their order. Empty: the first one that fits the rest of the name (emissive_ for *emissive_{variant.2}), else the mesh's first appearance.">
+                                        ToolTip="{}{variant} comes from the item records, so it is picked here. For a component: the appearance it shows, from all of its mesh's appearances (empty: the first that fits the rest of the name, emissive_ for *emissive_{variant.2}). For a path: the value the project's files have there (path\to\{variant}\file.mesh: hood_up for path\to\hood_up\file.mesh).">
                                         <!-- dividers (rows of = or - with an optional label) are lines with their label, not appearances to pick -->
                                         <ComboBox.ItemContainerStyle>
                                             <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">

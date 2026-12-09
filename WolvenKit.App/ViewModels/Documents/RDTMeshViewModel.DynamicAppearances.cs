@@ -11,9 +11,10 @@ namespace WolvenKit.App.ViewModels.Documents;
 /// <summary>
 /// ArchiveXL dynamic appearances in entity previews: paths and mesh appearances starting with '*' have their
 /// substitutions ({gender}, {body}...) filled in as the game would for the chosen body and body tag. A refit missing
-/// for the chosen body tag is drawn from base_body and named in the status line. Mesh appearances with {variant} (or
-/// {variant.N}, emissive_{variant.2}...) get an appearance picker per component: what the variant stands for comes
-/// from the item records, which the preview doesn't follow.
+/// for the chosen body tag is drawn from base_body and named in the status line. What {variant} (or {variant.N})
+/// stands for comes from the item records, which the preview doesn't follow: mesh appearances with it get an
+/// appearance picker per component, paths with it a picker per substitution, with the values the project's files
+/// have there (ArchiveXlHelper.GetDepotPathSubstitutions).
 /// </summary>
 public partial class RDTMeshViewModel
 {
@@ -39,18 +40,19 @@ public partial class RDTMeshViewModel
     [ObservableProperty] private bool _hasDynamicAppearances;
 
     /// <summary>
-    /// One appearance picker per component whose mesh appearance has {variant}, with all its mesh's appearances
-    /// (the game accepts any of them). Shown first: the one the hardcoded parts of the name fit (emissive_ for
-    /// *emissive_{variant.2}), else the mesh's first appearance.
+    /// The {variant} pickers. One per component whose mesh appearance has {variant}, with all its mesh's appearances
+    /// (the game accepts any of them); shown first: the one the hardcoded parts of the name fit (emissive_ for
+    /// *emissive_{variant.2}), else the mesh's first appearance. One per {variant} of a dynamic path, with the values
+    /// the project's files have there (path\to\{variant}\file.mesh: path\to\hood_up\file.mesh -> hood_up).
     /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasPreviewVariants))]
-    private IReadOnlyList<PreviewComponentAppearance> _previewVariants = [];
+    private IReadOnlyList<PreviewDynamicPick> _previewVariants = [];
 
     public bool HasPreviewVariants => PreviewVariants.Count > 0;
 
-    // picked per component name, kept while the entity is rebuilt (body, body tag)
-    private readonly Dictionary<string, string> _componentAppearancePicks = new(StringComparer.OrdinalIgnoreCase);
+    // picked per component name, or per path and substitution; kept while the entity is rebuilt (body, body tag)
+    private readonly Dictionary<string, string> _dynamicPicks = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The body tags: the project's refits first, then the known body mods.</summary>
     [ObservableProperty] private IReadOnlyList<string> _previewBodyTags = s_knownBodyTags;
@@ -59,8 +61,9 @@ public partial class RDTMeshViewModel
     [ObservableProperty] private string? _dynamicAppearanceStatus;
 
     // the components with a {variant} mesh appearance, in build order (one row per component name)
-    private readonly List<PreviewComponentAppearance> _dynamicComponentsSeen = [];
-    private const char VariantMarker = '\u001F';
+    private readonly List<PreviewDynamicPick> _dynamicComponentsSeen = [];
+    private static readonly Regex s_variantPlaceholder = new(@"\{variant(?:\.\d+)?\}", RegexOptions.Compiled);
+    private List<string>? _dynamicProjectFiles;
     private readonly SortedSet<string> _dynamicRefitsMissing = new(StringComparer.OrdinalIgnoreCase);
     private readonly SortedSet<string> _dynamicUnresolved = new(StringComparer.Ordinal);
     private readonly SortedSet<string> _dynamicProjectBodyTags = new(StringComparer.OrdinalIgnoreCase);
@@ -89,6 +92,7 @@ public partial class RDTMeshViewModel
     private void BeginDynamicAppearances()
     {
         _dynamicComponentsSeen.Clear();
+        _dynamicProjectFiles = null;
         _dynamicRefitsMissing.Clear();
         _dynamicUnresolved.Clear();
         _dynamicProjectBodyTags.Clear();
@@ -145,22 +149,17 @@ public partial class RDTMeshViewModel
         _dynamicSeen = true;
         var template = text[1..];
         var resolved = SubstituteDynamic(template, PreviewBodyTag);
-        if (resolved.Contains(VariantMarker))
-        {
-            // {variant} comes from the item records: a path with it can't be followed
-            _dynamicUnresolved.Add("{variant}");
-            return depotPath;
-        }
+        resolved = PickPathVariants(template, resolved);
 
         if (template.Contains("{body}", StringComparison.Ordinal))
         {
-            _dynamicBodyTemplates.Add(SubstituteDynamic(template, "{body}"));
+            _dynamicBodyTemplates.Add(PickPathVariants(template, SubstituteDynamic(template, "{body}")));
 
             if (!PreviewBodyTag.Equals(BaseBodyTag, StringComparison.OrdinalIgnoreCase) &&
                 GetProjectOrDepotFile((ResourcePath)resolved) is null)
             {
                 _dynamicRefitsMissing.Add(Path.GetFileName(resolved));
-                resolved = SubstituteDynamic(template, BaseBodyTag);
+                resolved = PickPathVariants(template, SubstituteDynamic(template, BaseBodyTag));
             }
         }
 
@@ -176,48 +175,85 @@ public partial class RDTMeshViewModel
     {
         _dynamicSeen = true;
         var resolved = SubstituteDynamic(template, PreviewBodyTag);
-        if (!resolved.Contains(VariantMarker))
+        if (!s_variantPlaceholder.IsMatch(resolved))
         {
             return resolved.Length > 0 ? resolved : "default";
         }
 
-        var pattern = new Regex("^" + string.Join(".*", resolved.Split(VariantMarker).Select(Regex.Escape)) + "$",
+        var pattern = new Regex("^" + string.Join(".*", s_variantPlaceholder.Split(resolved).Select(Regex.Escape)) + "$",
             RegexOptions.IgnoreCase);
         var items = meshAppearances.Select(PreviewVariantItem.From).ToList();
         var candidates = items.Where(i => !i.IsDivider).Select(i => i.Name).ToList();
 
-        var shown = _componentAppearancePicks.TryGetValue(componentName, out var picked) &&
+        var shown = _dynamicPicks.TryGetValue(componentName, out var picked) &&
                     candidates.Contains(picked, StringComparer.OrdinalIgnoreCase)
             ? picked
             : candidates.FirstOrDefault(pattern.IsMatch) ?? candidates.FirstOrDefault() ?? "default";
 
-        if (!_dynamicComponentsSeen.Any(c => c.ComponentName.Equals(componentName, StringComparison.OrdinalIgnoreCase)))
-        {
-            _dynamicComponentsSeen.Add(new PreviewComponentAppearance(componentName, "*" + template, shown, items,
-                SetComponentAppearance));
-        }
-
+        AddDynamicPick(componentName, componentName, "*" + template, shown, items);
         return shown;
     }
 
-    /// <summary>A component's picker changed: the entity is built again with it.</summary>
-    private void SetComponentAppearance(string componentName, string appearance)
+    /// <summary>
+    /// A path with {variant}: each one gets the value picked for this path, else the first value the project's files
+    /// have there. One without any value stays as it is (and is named in the status line).
+    /// </summary>
+    private string PickPathVariants(string template, string resolved)
     {
-        _componentAppearancePicks.TryGetValue(componentName, out var before);
-        if (string.IsNullOrWhiteSpace(appearance))
+        if (!s_variantPlaceholder.IsMatch(resolved))
         {
-            if (!_componentAppearancePicks.Remove(componentName))
+            return resolved;
+        }
+
+        _dynamicProjectFiles ??= Parent?.GetActiveProject()?.ModFiles ?? [];
+        var substitutions = WolvenKit.App.Helpers.ArchiveXlHelper.GetDepotPathSubstitutions(resolved, _dynamicProjectFiles);
+        foreach (var key in s_variantPlaceholder.Matches(resolved).Select(m => m.Value).Distinct().ToList())
+        {
+            var values = substitutions.GetValueOrDefault(key[1..^1]) ?? [];
+            var pickKey = template + "|" + key;
+            var shown = _dynamicPicks.TryGetValue(pickKey, out var picked) && values.Contains(picked, StringComparer.OrdinalIgnoreCase)
+                ? picked
+                : values.FirstOrDefault();
+
+            if (shown is null)
+            {
+                _dynamicUnresolved.Add(key);
+                continue;
+            }
+
+            AddDynamicPick(pickKey, key, "*" + template, shown, [.. values.Select(PreviewVariantItem.From)]);
+            resolved = resolved.Replace(key, shown, StringComparison.Ordinal);
+        }
+
+        return resolved;
+    }
+
+    private void AddDynamicPick(string key, string name, string detail, string shown, IReadOnlyList<PreviewVariantItem> items)
+    {
+        if (!_dynamicComponentsSeen.Any(c => c.Key.Equals(key, StringComparison.OrdinalIgnoreCase)))
+        {
+            _dynamicComponentsSeen.Add(new PreviewDynamicPick(key, name, detail, shown, items, SetDynamicPick));
+        }
+    }
+
+    /// <summary>A picker changed: the entity is built again with it.</summary>
+    private void SetDynamicPick(string key, string value)
+    {
+        _dynamicPicks.TryGetValue(key, out var before);
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            if (!_dynamicPicks.Remove(key))
             {
                 return;
             }
         }
-        else if (string.Equals(before, appearance, StringComparison.OrdinalIgnoreCase))
+        else if (string.Equals(before, value, StringComparison.OrdinalIgnoreCase))
         {
             return;
         }
         else
         {
-            _componentAppearancePicks[componentName] = appearance;
+            _dynamicPicks[key] = value;
         }
 
         RebuildDynamicAppearances();
@@ -236,8 +272,8 @@ public partial class RDTMeshViewModel
                 case "body":
                     return body;
                 case "variant":
-                    // comes from the item records: mesh appearances are picked per component, paths can't be
-                    return VariantMarker.ToString();
+                    // comes from the item records: picked per component or path (PickDynamicAppearance, PickPathVariants)
+                    return match.Value;
                 case "camera":
                     return "tpp";
                 case "arms":
@@ -341,29 +377,37 @@ public sealed record PreviewVariantItem(string Name, bool IsDivider, string Labe
     public override string ToString() => Name;
 }
 
-/// <summary>One component with a {variant} mesh appearance and the appearance it shows.</summary>
-public sealed partial class PreviewComponentAppearance : ObservableObject
+/// <summary>
+/// One {variant} picker: a component with a {variant} mesh appearance and the appearance it shows, or one {variant}
+/// of a dynamic path and the value it gets.
+/// </summary>
+public sealed partial class PreviewDynamicPick : ObservableObject
 {
     private readonly Action<string, string> _changed;
     private readonly bool _ready;
 
-    public PreviewComponentAppearance(string componentName, string meshAppearance, string value,
+    public PreviewDynamicPick(string key, string name, string detail, string value,
         IReadOnlyList<PreviewVariantItem> items, Action<string, string> changed)
     {
-        ComponentName = componentName;
-        MeshAppearance = meshAppearance;
+        Key = key;
+        Name = name;
+        Detail = detail;
         Items = items;
         _changed = changed;
         Value = value;
         _ready = true;
     }
 
-    public string ComponentName { get; }
+    /// <summary>What the pick is kept under: the component name, or the path and its substitution.</summary>
+    public string Key { get; }
 
-    /// <summary>The component's mesh appearance as written in the entity (*emissive_{variant.2}).</summary>
-    public string MeshAppearance { get; }
+    /// <summary>The component name, or the substitution ({variant.1}).</summary>
+    public string Name { get; }
 
-    public string Label => ComponentName + ": ";
+    /// <summary>The mesh appearance or path as written in the entity (*emissive_{variant.2}).</summary>
+    public string Detail { get; }
+
+    public string Label => Name + ": ";
 
     public IReadOnlyList<PreviewVariantItem> Items { get; }
 
@@ -373,7 +417,7 @@ public sealed partial class PreviewComponentAppearance : ObservableObject
     {
         if (_ready)
         {
-            _changed(ComponentName, value);
+            _changed(Key, value);
         }
     }
 }
