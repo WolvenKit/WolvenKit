@@ -1,0 +1,6 @@
+changes:
+    - type: "added"
+      packages: ["App"]
+      pr-number: 3346
+      author: "Ametis81"
+      description: "Mesh and entity previews: a Body section draws a body under the clothes (player woman or man, or a body mod's meshes), with a Clipping check that shows where the body pokes through."
