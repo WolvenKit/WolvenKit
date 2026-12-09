@@ -4247,6 +4247,7 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
             else
                 PreviewTrace("Materials updated");
             _materialsGenerated = true;
+            ShowSectorDecalTextures();
             EnsureLiveMaterialUpdate();
         }
         catch (Exception ex)
@@ -10077,9 +10078,13 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
                         i => (wcgpmnb.InnerNodes[i].Mesh.DepotPath, wcgpmnb.InnerNodes[i].MeshAppearance));
                 }
             }
+            else if (handle.Chunk is worldStaticDecalNode decalNode)
+            {
+                AddSectorDecal(groups, name, typeStr, handleIndex, buffer, transforms, decalNode);
+            }
             else if (handle.Chunk is worldCookedStaticDecalNode wcsdn)
             {
-
+                AddCookedSectorDecals(groups, name, typeStr, handleIndex, buffer, transforms, wcsdn);
             }
             else if (handle.Chunk is worldCookedStaticMeshNode wcsmn)
             {
