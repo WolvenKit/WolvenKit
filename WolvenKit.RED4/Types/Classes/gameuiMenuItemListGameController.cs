@@ -4,7 +4,7 @@ namespace WolvenKit.RED4.Types
 {
 	public partial class gameuiMenuItemListGameController : gameuiSaveHandlingController
 	{
-		[Ordinal(4)] 
+		[Ordinal(6)] 
 		[RED("menuList")] 
 		public inkCompoundWidgetReference MenuList
 		{
@@ -12,7 +12,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<inkCompoundWidgetReference>(value);
 		}
 
-		[Ordinal(5)] 
+		[Ordinal(7)] 
 		[RED("menuEventDispatcher")] 
 		public CWeakHandle<inkMenuEventDispatcher> MenuEventDispatcher
 		{
@@ -20,12 +20,20 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CWeakHandle<inkMenuEventDispatcher>>(value);
 		}
 
-		[Ordinal(6)] 
+		[Ordinal(8)] 
 		[RED("menuListController")] 
 		public CWeakHandle<inkListController> MenuListController
 		{
 			get => GetPropertyValue<CWeakHandle<inkListController>>();
 			set => SetPropertyValue<CWeakHandle<inkListController>>(value);
+		}
+
+		[Ordinal(9)] 
+		[RED("isMenuItemActivated")] 
+		public CBool IsMenuItemActivated
+		{
+			get => GetPropertyValue<CBool>();
+			set => SetPropertyValue<CBool>(value);
 		}
 
 		public gameuiMenuItemListGameController()
