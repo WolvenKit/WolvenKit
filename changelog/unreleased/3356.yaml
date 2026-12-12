@@ -1,0 +1,11 @@
+changes:
+    - type: "fixed"
+      packages: ["App", "CLI", "Nuget Packages"]
+      pr-number: 3356
+      author: "notaspirit"
+      description: "IsBendedRoad and removeFromRainMap are now read in the correct order in worldCookedBendedMeshNode"
+    - type: "changed"
+      packages: ["Nuget Packages"]
+      pr-number: 3356
+      author: "notaspirit"
+      description: "Index properties in InnerNodes now have more descriptive property names"
