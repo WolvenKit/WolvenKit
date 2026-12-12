@@ -1,6 +1,8 @@
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
+using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WolvenKit.App.Extensions;
@@ -84,7 +86,7 @@ public partial class MenuBarViewModel : ObservableObject
             allItems.AddRange(YamlHelper.GetItemRecordsFromYaml(Path.Join(project.ResourcesDirectory, file)));
         }
 
-        return allItems;
+        return allItems.Where(x => x.Value.Count > 0).ToDictionary(x => x.Key, x => x.Value);
     }
 
     [ObservableProperty]
@@ -183,6 +185,7 @@ public partial class MenuBarViewModel : ObservableObject
 
         MainViewModel.ProjectResourceTools.AddItemCodesToStoreFiles(
             dialogVm.ItemCodes,
+            dialogVm.GetAtelierRecord(),
             dialogVm.YamlPath,
             dialogVm.RedsPath
         );

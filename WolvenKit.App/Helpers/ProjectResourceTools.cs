@@ -1,13 +1,11 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Dynamic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
-using HelixToolkit.SharpDX.Core;
 using Splat;
 using WolvenKit.App.Controllers;
 using WolvenKit.App.Extensions;
@@ -19,10 +17,10 @@ using WolvenKit.Common.Extensions;
 using WolvenKit.Core.Exceptions;
 using WolvenKit.Core.Interfaces;
 using WolvenKit.Core.Services;
-using WolvenKit.Helpers;
 using WolvenKit.Interfaces.Extensions;
 using WolvenKit.RED4.Archive.CR2W;
 using WolvenKit.RED4.Types;
+using YamlDotNet.RepresentationModel;
 using IMaterial = WolvenKit.RED4.Types.IMaterial;
 
 namespace WolvenKit.App.Helpers;
@@ -1221,10 +1219,11 @@ public partial class ProjectResourceTools
     /// Add a list of item codes to an atelier store and/or a VendorsXL vendor
     /// </summary>
     /// <param name="dialogVmItemCodes"></param>
+    /// <param name="dialogVmAtelierRecord"></param>
     /// <param name="relativeYamlPath"></param>
     /// <param name="relativeRedsPath"></param>
-    /// <exception cref="NotImplementedException"></exception>
-    public void AddItemCodesToStoreFiles(List<string> dialogVmItemCodes, string relativeYamlPath,
+    public void AddItemCodesToStoreFiles(List<string> dialogVmItemCodes, string dialogVmAtelierRecord,
+        string relativeYamlPath,
         string relativeRedsPath)
     {
         if (_projectManager.ActiveProject is not { } project)
@@ -1232,71 +1231,137 @@ public partial class ProjectResourceTools
             return;
         }
 
-        AddToYaml();
+        var absoluteYamlPath = Path.Join(project.ResourcesDirectory, relativeYamlPath);
 
+        if (!File.Exists(absoluteYamlPath) && string.IsNullOrEmpty(dialogVmAtelierRecord))
+        {
+            throw new WolvenKitException(0x5002, "Can only add item odes to existing vendors");
+        }
+
+        AddItemCodesToYamlFile();
         AddToReds();
 
         return;
 
-        void AddToYaml()
+        void AddItemCodesToYamlFile()
         {
-            if (string.IsNullOrEmpty(relativeYamlPath) ||
-                YamlHelper.ReadYamlAsObject(Path.Join(project.ResourcesDirectory, relativeYamlPath)) is not
-                    ExpandoObject yaml)
+            var rootNode =
+                YamlHelper.ReadYamlAsNodes(Path.Join(project.ResourcesDirectory, relativeYamlPath)) ?? [];
+
+            List<string> existingItems = [];
+
+            var characterRecords = rootNode.Children.Keys.OfType<YamlScalarNode>()
+                .Where(s => s.Value?.StartsWith("Character") == true).ToList();
+
+            if (characterRecords.Count > 1)
             {
-                return;
+                throw new WolvenKitException(0x5002,
+                    "Yaml contains multiple character records - don't know which one to use. Please use a file with only one character record.");
             }
 
-            // Get the backing dictionary for mutability
-            IDictionary<string, object> yamlDict = yaml!;
-            if (yamlDict.Count == 0)
-            {
-                return;
-            }
-
-            var modified = false;
-
-            foreach (var key in yamlDict.Keys)
-            {
-                if (!key.StartsWith("Character") || yamlDict.Get(key) is not ExpandoObject characterRecord)
-                {
-                    continue;
-                }
-
-                IDictionary<string, object> characterDict = characterRecord!;
-                if (!characterDict.AsReadOnly().TryGetValue("items", out var value) ||
-                    value is not List<object> items)
-                {
-                    _loggerService.Error($"Failed finding 'items' entry in '{key}' ({relativeRedsPath})");
-                    continue;
-                }
-
-                if (dialogVmItemCodes.All(c => items.Contains(c)))
-                {
-                    _loggerService.Info("All item codes already listed in " + relativeYamlPath);
-                    continue;
-                }
-
-                items.AddRange(dialogVmItemCodes);
-
-                characterDict["items"] = items.Distinct().ToList();
-                modified = true;
-            }
-
-            if (!modified)
-            {
-                return;
-            }
 
             try
             {
-                YamlHelper.WriteYaml(Path.Join(project.ResourcesDirectory, relativeYamlPath), yaml);
+                if (string.IsNullOrEmpty(dialogVmAtelierRecord))
+                {
+                    if (characterRecords.Count == 0)
+                    {
+                        throw new WolvenKitException(0x5002,
+                            "Failed to find a VendorsXL record (starting with 'Character') in " + relativeYamlPath);
+                    }
+                    AddToVendorYaml();
+                }
+                else
+                {
+                    if (characterRecords.Count > 0)
+                    {
+                        throw new WolvenKitException(0x5002,
+                            "Cowardly refusing to add item records to a yaml containing character data. Please use an extra file!");
+                    }
+                    AddToItemYaml();
+                }
             }
             catch (Exception ex)
             {
                 _loggerService.Error("Failed writing yaml: " + ex.Message);
             }
+
+            return;
+
+            void AddToItemYaml()
+            {
+                var itemList = new YamlScalarNode(dialogVmAtelierRecord);
+                var itemKey = new YamlScalarNode("$value");
+                YamlMappingNode? existingNode = null;
+                var isOverwrite = false;
+
+                if (rootNode.Children.TryGetValue(itemList, out var itemRecord) &&
+                    itemRecord is YamlMappingNode recordNode &&
+                    recordNode.Children.TryGetValue(itemKey, out var itemsNode) && itemsNode is
+                        YamlSequenceNode sequenceNode)
+                {
+                    isOverwrite = true;
+                    existingItems.AddRange(YamlHelper.FromSequenceNode(sequenceNode));
+                }
+
+                existingNode ??= new YamlMappingNode { { "$type", new YamlScalarNode("array:String") } };
+
+                if (dialogVmItemCodes.All(c => existingItems.Contains(c)))
+                {
+                    return;
+                }
+
+                existingItems.AddRange(dialogVmItemCodes.Where(c => !existingItems.Contains(c)));
+                existingNode!.Children["$value"] = YamlHelper.ToSequenceNode(existingItems, "!append-once");
+
+                // recreate the sequence node with the updated list of items
+                rootNode.Children[itemKey] = existingNode;
+
+                if (isOverwrite)
+                {
+                    // overwrite only list of items
+                    YamlHelper.ReplaceInYaml(absoluteYamlPath, YamlHelper.ToSequenceNode(existingItems, "!append-once"),
+                        dialogVmAtelierRecord, "$value");
+                }
+                else
+                {
+                    // regenerate the whole record
+                    YamlHelper.RemoveInExistingFileAndAppend(absoluteYamlPath, dialogVmAtelierRecord,
+                        new YamlMappingNode { { dialogVmAtelierRecord, existingNode } });
+                }
+            }
+
+            void AddToVendorYaml()
+            {
+                var vendorChildKey = characterRecords.FirstOrDefault();
+                if (vendorChildKey is null ||
+                    !rootNode.Children.TryGetValue(vendorChildKey, out var vendorRecord) ||
+                    vendorRecord is not YamlMappingNode recordNode)
+                {
+                    throw new WolvenKitException(0x5002,
+                        "Failed to find vendor record (starting with 'Character' in " + relativeYamlPath);
+                }
+
+                var itemKey = new YamlScalarNode("items");
+                if (recordNode.Children.TryGetValue(itemKey, out var itemsNode) &&
+                    itemsNode is YamlSequenceNode sequenceNode)
+                {
+                    existingItems.AddRange(YamlHelper.FromSequenceNode(sequenceNode));
+                }
+
+                if (dialogVmItemCodes.All(c => existingItems.Contains(c)))
+                {
+                    return;
+                }
+
+                existingItems.AddRange(dialogVmItemCodes.Where(c => !existingItems.Contains(c)));
+
+                YamlHelper.ReplaceInYaml(absoluteYamlPath, YamlHelper.ToSequenceNode(existingItems, "!append-once"),
+                    $"{vendorChildKey.Value!}", "items");
+            }
         }
+
+
 
         void AddToReds()
         {
