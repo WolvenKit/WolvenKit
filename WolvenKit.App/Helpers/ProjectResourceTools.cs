@@ -1293,12 +1293,14 @@ public partial class ProjectResourceTools
                 var itemList = new YamlScalarNode(dialogVmAtelierRecord);
                 var itemKey = new YamlScalarNode("$value");
                 YamlMappingNode? existingNode = null;
+                var isOverwrite = false;
 
                 if (rootNode.Children.TryGetValue(itemList, out var itemRecord) &&
                     itemRecord is YamlMappingNode recordNode &&
                     recordNode.Children.TryGetValue(itemKey, out var itemsNode) && itemsNode is
                         YamlSequenceNode sequenceNode)
                 {
+                    isOverwrite = true;
                     existingItems.AddRange(YamlHelper.FromSequenceNode(sequenceNode));
                 }
 
@@ -1315,8 +1317,18 @@ public partial class ProjectResourceTools
                 // recreate the sequence node with the updated list of items
                 rootNode.Children[itemKey] = existingNode;
 
-                YamlHelper.RemoveInExistingFileAndAppend(absoluteYamlPath, dialogVmAtelierRecord,
-                    new YamlMappingNode { { dialogVmAtelierRecord, existingNode } });
+                if (isOverwrite)
+                {
+                    // overwrite only list of items
+                    YamlHelper.ReplaceInYaml(absoluteYamlPath, YamlHelper.ToSequenceNode(existingItems, "!append-once"),
+                        dialogVmAtelierRecord, "$value");
+                }
+                else
+                {
+                    // regenerate the whole record
+                    YamlHelper.RemoveInExistingFileAndAppend(absoluteYamlPath, dialogVmAtelierRecord,
+                        new YamlMappingNode { { dialogVmAtelierRecord, existingNode } });
+                }
             }
 
             void AddToVendorYaml()
@@ -1343,9 +1355,9 @@ public partial class ProjectResourceTools
                 }
 
                 existingItems.AddRange(dialogVmItemCodes.Where(c => !existingItems.Contains(c)));
-                recordNode.Children[itemKey] = YamlHelper.ToSequenceNode(existingItems, "!append-once");
 
-                YamlHelper.RemoveInExistingFileAndAppend(absoluteYamlPath, vendorChildKey.Value!, rootNode);
+                YamlHelper.ReplaceInYaml(absoluteYamlPath, YamlHelper.ToSequenceNode(existingItems, "!append-once"),
+                    $"{vendorChildKey.Value!}", "items");
             }
         }
 

@@ -112,25 +112,25 @@
                                    Mode=TwoWay,
                                    UpdateSourceTrigger=PropertyChanged}" />
 
-                <!-- vendor files: select the vendor .yaml and the atelier store .reds -->
-                <editors:FilterableDropdownMenu
-                    x:Name="YamlDropdownMenu"
-                    Grid.Row="4"
-                    Grid.Column="0"
-                    Grid.ColumnSpan="2"
-                    Height="Auto"
-                    Options="{Binding YamlFiles}"
-                    SelectedOption="{Binding YamlPath}" />
-
                 <editors:FilterableDropdownMenu
                     x:Name="RedsDropdownMenu"
-                    Grid.Row="6"
+                    Grid.Row="4"
                     Grid.Column="0"
                     Grid.ColumnSpan="2"
                     Height="Auto"
                     Label="Atelier store .reds file"
                     Options="{Binding RedsFiles}"
                     SelectedOption="{Binding RedsPath}" />
+
+                <!-- vendor files: select the vendor .yaml and the atelier store .reds -->
+                <editors:FilterableDropdownMenu
+                    x:Name="YamlDropdownMenu"
+                    Grid.Row="6"
+                    Grid.Column="0"
+                    Grid.ColumnSpan="2"
+                    Height="Auto"
+                    Options="{Binding YamlFiles}"
+                    SelectedOption="{Binding YamlPath}" />
 
                 <Label
                     Grid.Row="8"
