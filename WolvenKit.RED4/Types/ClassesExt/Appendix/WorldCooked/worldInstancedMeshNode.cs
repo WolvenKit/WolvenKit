@@ -57,7 +57,7 @@ public partial class worldInstancedMeshNode
         {
             var entry = new TransformRange();
 
-            entry.TransformIndex = br.ReadCUInt16();
+            entry.StartIndex = br.ReadCUInt16();
             entry.TransformCount = br.ReadCUInt16();
 
             result.TransformRanges.Add(entry);
@@ -110,7 +110,7 @@ public partial class worldInstancedMeshNode
         bw.BaseWriter.WriteVLQInt32(data.TransformRanges.Count);
         foreach (var entry in data.TransformRanges)
         {
-            bw.Write(entry.TransformIndex);
+            bw.Write(entry.StartIndex);
             bw.Write(entry.TransformCount);
         }
 
@@ -226,9 +226,9 @@ public class worldInstancedMeshInnerNode : RedBaseClass
 
 public class TransformRange : RedBaseClass
 {
-    [RED("transformIndex")]
+    [RED("startIndex")]
     [REDProperty(IsIgnored = true)]
-    public CUInt16 TransformIndex
+    public CUInt16 StartIndex
     {
         get => GetPropertyValue<CUInt16>();
         set => SetPropertyValue<CUInt16>(value);
