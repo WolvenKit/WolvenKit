@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
@@ -183,6 +184,7 @@ public partial class MenuBarViewModel : ObservableObject
 
         MainViewModel.ProjectResourceTools.AddItemCodesToStoreFiles(
             dialogVm.ItemCodes,
+            dialogVm.GetAtelierRecord(),
             dialogVm.YamlPath,
             dialogVm.RedsPath
         );

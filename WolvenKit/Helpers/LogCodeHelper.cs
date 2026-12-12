@@ -41,6 +41,7 @@ public static class LogCodeHelper
         // 5: everything else
         s_mapping.Add(0x5000, "https://wiki.redmodding.org/wolvenkit/wolvenkit-app/error-codes#id-0x5000-invalid-settings");
         s_mapping.Add(0x5001, "https://wiki.redmodding.org/wolvenkit/wolvenkit-app/error-codes#id-0x5001-invalid-game-file-executable");
+        s_mapping.Add(0x5002, WikiLinks.CustomVendors);
 
         // fallback
         s_mapping.Add(0x9999, Constants.IssueTrackerUrl);

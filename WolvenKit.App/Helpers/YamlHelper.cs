@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Dynamic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using DynamicData;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
@@ -121,7 +122,13 @@ public static class YamlHelper
             .Build();
         var yaml = serializer.Serialize(rootNode).Replace("'", "");
 
-        existingFileContents.AddRange(yaml.Split(Environment.NewLine), 0);
+        // Append record at end of file
+        if (!string.IsNullOrWhiteSpace(existingFileContents.Last()))
+        {
+            existingFileContents.Add("");
+        }
+
+        existingFileContents.AddRange(yaml.Split(Environment.NewLine));
 
         if (prependingFileComment is not null && prependingFileComment.Length > 0)
         {
@@ -302,5 +309,20 @@ public static class YamlHelper
         return ret;
     }
 
+    public static YamlNode ToSequenceNode(List<string> existingItems, string tag)
+    {
+        if (!tag.StartsWith($"!"))
+        {
+            tag = $"!{tag}";
+        }
 
+        return new YamlSequenceNode(existingItems.Distinct()
+            .Select(i => i.Replace(tag, "").Replace(tag.Replace("!", ""), "").Trim())
+            .Select(i => new YamlScalarNode(i) { Tag = tag }));
+    }
+
+    public static List<string> FromSequenceNode(YamlSequenceNode sequenceNode) => sequenceNode.Children
+        .OfType<YamlScalarNode>().Select(x => x.Value).OfType<string>()
+        .Select(x => x.Split(" ").Last()) // remove tags
+        .ToList();
 }
