@@ -3,6 +3,7 @@ using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using WolvenKit.App.Extensions;
 using WolvenKit.App.Models.ProjectManagement.Project;
+using WolvenKit.App.Services;
 using WolvenKit.Interfaces.Extensions;
 
 namespace WolvenKit.App.ViewModels.Dialogs;
@@ -21,8 +22,8 @@ public partial class AddItemsToStoreDialogViewModel : ObservableObject
     [ObservableProperty] private Dictionary<string, string> _yamlFiles = [];
     [ObservableProperty] private Dictionary<string, string> _redsFiles = [];
 
-    public AddItemsToStoreDialogViewModel(Cp77Project project, bool rememberValues, string prevYamlPath,
-        string prevRedsPath)
+    public AddItemsToStoreDialogViewModel(Cp77Project project, ISettingsManager settings, List<string> itemCodes,
+        bool rememberValues, string prevYamlPath, string prevRedsPath)
     {
         RememberValues = rememberValues;
 
@@ -30,6 +31,7 @@ public partial class AddItemsToStoreDialogViewModel : ObservableObject
         yamlFiles.AddRange(project.ResourceFiles.Where(f => f.HasFileExtension("yaml"))
             .ToDictionary(f => f, f => f.Replace(project.ModDirectory, "")));
 
+        ItemCodes = itemCodes;
         YamlFiles = yamlFiles;
 
         if (rememberValues && YamlFiles.ContainsValue(prevYamlPath))

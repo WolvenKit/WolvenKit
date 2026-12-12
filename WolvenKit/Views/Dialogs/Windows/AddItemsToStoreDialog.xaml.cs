@@ -8,6 +8,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using ReactiveUI;
 using WolvenKit.App.Models.ProjectManagement.Project;
+using WolvenKit.App.Services;
 using WolvenKit.App.ViewModels.Dialogs;
 using Window = System.Windows.Window;
 
@@ -21,11 +22,12 @@ namespace WolvenKit.Views.Dialogs.Windows
         private static bool s_rememberValues = false;
 
 
-        public AddItemsToStoreDialog(Cp77Project project)
+        public AddItemsToStoreDialog(Cp77Project project, ISettingsManager settings, List<string> itemCodes)
         {
             InitializeComponent();
 
-            ViewModel = new AddItemsToStoreDialogViewModel(project, s_rememberValues, s_lastYamlFile, s_lastRedsFile);
+            ViewModel = new AddItemsToStoreDialogViewModel(project, settings, itemCodes, s_rememberValues, s_lastYamlFile,
+                s_lastRedsFile);
 
             DataContext = ViewModel;
 
