@@ -314,7 +314,9 @@ public partial class MenuBarView : ReactiveUserControl<MenuBarViewModel>
             return;
         }
 
-        var dialogVm = Interactions.AddItemsToStore(project);
+        var itemCodes = vm.GenerateItemCodesFromYaml().SelectMany((k) => k.Value)
+            .Where(k => !string.IsNullOrWhiteSpace(k)).ToList();
+        var dialogVm = Interactions.AddItemsToStore((project, _mainViewModel.SettingsManager, itemCodes));
 
         vm.AddItemCodesToFiles(dialogVm);
     }

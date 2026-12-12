@@ -344,7 +344,7 @@ public partial class RED4Controller : ObservableObject, IGameController
         }
         catch (Exception)
         {
-            throw new WolvenKitException(0x5002, "Failed to launch game executable");
+            throw new WolvenKitException(0x9999, "Failed to launch game executable");
         }
 
         return true;

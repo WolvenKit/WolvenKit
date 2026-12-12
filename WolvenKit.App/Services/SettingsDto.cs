@@ -73,6 +73,7 @@ public class SettingsDto : ISettingsDto
         DefaultProjectPath = settings.DefaultProjectPath;
         ModderName = settings.ModderName;
         ModderEmail = settings.ModderEmail;
+        ModderCustomAtelierRecord = settings.ModderCustomAtelierRecord;
 
         // Interface
         UiScale = settings.UiScale;
@@ -153,6 +154,7 @@ public class SettingsDto : ISettingsDto
     public string? DefaultProjectPath { get; set; }
     public string? ModderName { get; set; }
     public string? ModderEmail { get; set; }
+    public string? ModderCustomAtelierRecord { get; set; }
 
     #endregion
 
@@ -231,6 +233,7 @@ public class SettingsDto : ISettingsDto
         settingsManager.DefaultProjectPath = DefaultProjectPath;
         settingsManager.ModderName = ModderName;
         settingsManager.ModderEmail = ModderEmail;
+        settingsManager.ModderCustomAtelierRecord = ModderCustomAtelierRecord;
 
         // Interface
         settingsManager.UiScale = UiScale;

@@ -1,0 +1,43 @@
+<UserControl
+    x:Class="WolvenKit.Views.Controls.TextboxAsList"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:WolvenKit.Views.Controls"
+    xmlns:syncfusion="http://schemas.syncfusion.com/wpf">
+
+    <!--
+        The UserControl itself must not draw anything: background, border and padding
+        are forwarded to the text box, so that they can be set inline like on a TextBox.
+    -->
+    <UserControl.Template>
+        <ControlTemplate TargetType="{x:Type controls:TextboxAsList}">
+            <ContentPresenter />
+        </ControlTemplate>
+    </UserControl.Template>
+
+    <syncfusion:SfTextBoxExt
+        Padding="{Binding Padding,
+                          RelativeSource={RelativeSource AncestorType={x:Type controls:TextboxAsList}}}"
+        HorizontalContentAlignment="{Binding HorizontalContentAlignment,
+                                             RelativeSource={RelativeSource AncestorType={x:Type controls:TextboxAsList}}}"
+        VerticalContentAlignment="{Binding VerticalContentAlignment,
+                                           RelativeSource={RelativeSource AncestorType={x:Type controls:TextboxAsList}}}"
+        Background="{DynamicResource BackgroundColor_Frame_Background}"
+        BorderBrush="{DynamicResource WolvenKitLabelBrush}"
+        BorderThickness="{Binding BorderThickness,
+                                  RelativeSource={RelativeSource AncestorType={x:Type controls:TextboxAsList}}}"
+        AcceptsReturn="{Binding AcceptsReturn,
+                                RelativeSource={RelativeSource AncestorType={x:Type controls:TextboxAsList}}}"
+        AutoCompleteMode="None"
+        IsReadOnly="{Binding IsReadOnly,
+                             RelativeSource={RelativeSource AncestorType={x:Type controls:TextboxAsList}}}"
+        Text="{Binding Text,
+                       RelativeSource={RelativeSource AncestorType={x:Type controls:TextboxAsList}},
+                       Mode=TwoWay,
+                       UpdateSourceTrigger=PropertyChanged}"
+        TextWrapping="{Binding TextWrapping,
+                               RelativeSource={RelativeSource AncestorType={x:Type controls:TextboxAsList}}}"
+        Watermark="{Binding Watermark,
+                            RelativeSource={RelativeSource AncestorType={x:Type controls:TextboxAsList}}}"
+        WatermarkTemplate="{StaticResource PlaceholderTemplate}" />
+</UserControl>

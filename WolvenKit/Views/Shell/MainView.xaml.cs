@@ -251,9 +251,9 @@ namespace WolvenKit.Views.Shell
                     return dialog.ViewModel;
                 };
 
-                Interactions.AddItemsToStore = (project) =>
+                Interactions.AddItemsToStore = (args) =>
                 {
-                    var dialog = new AddItemsToStoreDialog(project);
+                    var dialog = new AddItemsToStoreDialog(args.project, args.settings, args.itemCodes);
                     if (dialog.ShowDialog() != true)
                     {
                         return null;

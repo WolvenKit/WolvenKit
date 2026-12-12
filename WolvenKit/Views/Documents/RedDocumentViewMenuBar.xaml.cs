@@ -158,7 +158,7 @@ namespace WolvenKit.Views.Documents
                     "If that doesn't help either, please get in touch with the devs!"
 
                 ];
-                throw new WolvenKitException(0x5002, string.Join('\n', exceptionMsg));
+                throw new WolvenKitException(0x9999, string.Join('\n', exceptionMsg));
             }
 
             if (_isRunning)

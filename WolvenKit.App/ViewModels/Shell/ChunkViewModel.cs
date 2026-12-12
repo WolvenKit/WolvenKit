@@ -1757,7 +1757,7 @@ public partial class ChunkViewModel : ObservableObject, ISelectableTreeViewItemM
 
             if (types.Count == 0)
             {
-                throw new WolvenKitException(0x5002,
+                throw new WolvenKitException(0x9999,
                     $"You can't create new items for {Data.RedType} yet. Please create a ticket and tell us what you need here.");
             }
 

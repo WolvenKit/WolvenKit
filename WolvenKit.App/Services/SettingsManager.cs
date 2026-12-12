@@ -81,6 +81,7 @@ public partial class SettingsManager : ObservableObject, ISettingsManager
             nameof(DefaultProjectPath),
             nameof(ModderName),
             nameof(ModderEmail),
+            nameof(ModderCustomAtelierRecord),
 
             // Interface
             nameof(UiScale),
@@ -338,6 +339,11 @@ public partial class SettingsManager : ObservableObject, ISettingsManager
     [Display(Name = "Your e-Mail", Description = "Will be used for project properties on creation", GroupName = "General")]
     [ObservableProperty]
     private string? _modderEmail;
+
+    [Display(Name = "Your Custom Atelier Record", Description = "Name of the list for your self-updating atelier store",
+        GroupName = "General")]
+    [ObservableProperty]
+    private string? _modderCustomAtelierRecord;
 
     #endregion
 

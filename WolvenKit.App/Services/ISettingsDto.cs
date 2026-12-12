@@ -65,6 +65,7 @@ public interface ISettingsDto
     public string? DefaultProjectPath { get; set; }
     public string? ModderName { get; set; }
     public string? ModderEmail { get; set; }
+    string? ModderCustomAtelierRecord { get; set; }
 
     #endregion
 

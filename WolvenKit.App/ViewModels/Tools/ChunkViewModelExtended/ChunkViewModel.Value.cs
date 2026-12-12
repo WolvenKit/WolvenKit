@@ -587,11 +587,9 @@ public partial class ChunkViewModel
                     referencedNodeIndex < wss.Nodes.Count)
                 {
                     var node = wss.Nodes[referencedNodeIndex].Chunk;
-                    Value = $"#{referencedNodeIndex}";
-                    if (node?.GetType().Name is {  } nodeName && !string.IsNullOrEmpty(node?.GetType().Name))
-                    {
-                        Value = $"{Value} => {nodeName}";
-                    }
+
+                    // the node index and the instance are in the descriptor ([101] · instance 9)
+                    Value = node?.GetType().Name is { Length: > 0 } nodeName ? $"=> {nodeName}" : string.Empty;
                     IsValueExtrapolated = true;
                 }
 

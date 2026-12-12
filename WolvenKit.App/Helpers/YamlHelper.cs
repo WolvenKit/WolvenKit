@@ -3,10 +3,12 @@ using System.Collections.Generic;
 using System.Dynamic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using DynamicData;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
 using YamlDotNet.Core;
+using YamlDotNet.Core.Events;
 using YamlDotNet.RepresentationModel;
 using YamlDotNet.Serialization;
 
@@ -58,6 +60,143 @@ public static class YamlHelper
         }
 
         return currentNode;
+    }
+
+    /// <summary>
+    /// Replaces an existing mapping entry in place. Comments and formatting within that entry
+    /// are replaced; text outside it is left unchanged. Paths contain mapping keys, not indexes.
+    /// </summary>
+    public static void ReplaceInYaml(string absolutePath, YamlNode replacement, params string[] names)
+    {
+        ArgumentNullException.ThrowIfNull(replacement);
+        if (names.Length == 0)
+        {
+            throw new ArgumentException("A YAML mapping path is required.", nameof(names));
+        }
+
+        string text;
+        Encoding encoding;
+        using (var reader = new StreamReader(absolutePath, new UTF8Encoding(false, true), true))
+        {
+            text = reader.ReadToEnd();
+            encoding = reader.CurrentEncoding;
+        }
+
+        var stream = new YamlStream();
+        stream.Load(new StringReader(text));
+        if (stream.Documents.Count != 1 || stream.Documents[0].RootNode is not YamlMappingNode mapping)
+        {
+            throw new InvalidOperationException("The YAML file must contain one document with a mapping root.");
+        }
+
+        YamlScalarNode? key = null;
+        YamlNode? value = null;
+        for (var i = 0; i < names.Length; i++)
+        {
+            if (mapping.Style == MappingStyle.Flow)
+            {
+                throw new InvalidOperationException("Replacing an entry inside a flow mapping is not supported.");
+            }
+
+            var entry = mapping.Children.FirstOrDefault(pair => pair.Key is YamlScalarNode scalar && scalar.Value == names[i]);
+            if (entry.Key is not YamlScalarNode foundKey)
+            {
+                throw new KeyNotFoundException($"YAML mapping key '{names[i]}' was not found.");
+            }
+
+            key = foundKey;
+            value = entry.Value;
+            if (value.Start.Index < key.End.Index)
+            {
+                throw new InvalidOperationException("Replacing or traversing an alias is not supported.");
+            }
+            if (i < names.Length - 1)
+            {
+                mapping = value as YamlMappingNode
+                    ?? throw new InvalidOperationException($"YAML mapping key '{names[i]}' is not a mapping.");
+            }
+        }
+
+        var start = checked((int)key!.Start.Index);
+        var lineStart = text.LastIndexOf('\n', Math.Max(0, start - 1)) + 1;
+        var indentation = text[lineStart..start];
+        if (indentation.Any(c => c != ' '))
+        {
+            throw new InvalidOperationException("Replacing an entry that does not start on its own line is not supported.");
+        }
+
+        var parser = new Parser(new StringReader(text));
+        var found = false;
+        var depth = 0;
+        var end = start;
+        while (parser.MoveNext())
+        {
+            var current = parser.Current ?? throw new InvalidOperationException("The YAML parser returned no event.");
+            if (!found)
+            {
+                if (current.Start.Index != value!.Start.Index ||
+                    !((value is YamlScalarNode && current is Scalar) ||
+                      (value is YamlMappingNode && current is MappingStart) ||
+                      (value is YamlSequenceNode && current is SequenceStart)))
+                {
+                    continue;
+                }
+
+                found = true;
+            }
+
+            depth += current.NestingIncrease;
+            if (current.End.Index > current.Start.Index || current is Scalar)
+            {
+                end = Math.Max(end, checked((int)current.End.Index));
+            }
+            else if (current.Start.Index < text.Length &&
+                     ((current is MappingEnd && text[checked((int)current.Start.Index)] == '}') ||
+                      (current is SequenceEnd && text[checked((int)current.Start.Index)] == ']')))
+            {
+                end = Math.Max(end, checked((int)current.Start.Index + 1));
+            }
+
+            if (depth == 0)
+            {
+                break;
+            }
+        }
+
+        if (!found || end <= start)
+        {
+            throw new InvalidOperationException("Could not locate the YAML entry in the source text.");
+        }
+
+        var lineEnd = text.IndexOfAny(['\r', '\n'], end);
+        if (lineEnd < 0)
+        {
+            lineEnd = text.Length;
+        }
+        if (text[end..lineEnd].TrimStart().StartsWith('#'))
+        {
+            end = lineEnd;
+        }
+
+        var newline = text.Contains("\r\n") ? "\r\n" : "\n";
+        var serializer = new SerializerBuilder().WithIndentedSequences().Build();
+        var serialized = serializer.Serialize(new YamlMappingNode { { key, replacement } })
+            .Replace("\r\n", "\n");
+        if (serialized.EndsWith('\n'))
+        {
+            serialized = serialized[..^1];
+        }
+        serialized = serialized.Replace("\n", newline + indentation);
+        if ((end > 0 && text[end - 1] == '\n') || end == text.Length)
+        {
+            serialized += newline;
+        }
+
+        var result = text[..start] + serialized + text[end..];
+        var validated = new YamlStream();
+        validated.Load(new StringReader(result));
+        using var writer = new StreamWriter(absolutePath, false, encoding);
+        writer.Write(result);
     }
 
 
@@ -188,7 +327,13 @@ public static class YamlHelper
             .Build();
         var yaml = serializer.Serialize(rootNode).Replace("'", "");
 
-        existingFileContents.AddRange(yaml.Split(Environment.NewLine), 0);
+        // Append record at end of file
+        if (!string.IsNullOrWhiteSpace(existingFileContents.Last()))
+        {
+            existingFileContents.Add("");
+        }
+
+        existingFileContents.AddRange(yaml.Split(Environment.NewLine));
 
         if (prependingFileComment is not null && prependingFileComment.Length > 0)
         {
@@ -369,7 +514,6 @@ public static class YamlHelper
         return ret;
     }
 
-
     public static void AddResourcePatchEntry(string xlAbsolutePath, string patchSource,
         HashSet<string> patchlings)
     {
@@ -397,4 +541,22 @@ public static class YamlHelper
 
         WriteYaml(xlAbsolutePath, rootNode);
     }
+
+
+    public static YamlNode ToSequenceNode(List<string> existingItems, string tag)
+    {
+        if (!tag.StartsWith($"!"))
+        {
+            tag = $"!{tag}";
+        }
+
+        return new YamlSequenceNode(existingItems.Distinct()
+            .Select(i => i.Replace(tag, "").Replace(tag.Replace("!", ""), "").Trim())
+            .Select(i => new YamlScalarNode(i) { Tag = tag }));
+    }
+
+    public static List<string> FromSequenceNode(YamlSequenceNode sequenceNode) => sequenceNode.Children
+        .OfType<YamlScalarNode>().Select(x => x.Value).OfType<string>()
+        .Select(x => x.Split(" ").Last()) // remove tags
+        .ToList();
 }

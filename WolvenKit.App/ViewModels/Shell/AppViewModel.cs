@@ -851,7 +851,7 @@ public partial class AppViewModel : ObservableObject/*, IAppViewModel*/
         if (_recentlyUsedItemsService.Items.Items.All(x => x.Name != location))
         {
             projectExplorer.CancelProjectLoad();
-            throw new WolvenKitException(0x5002,
+            throw new WolvenKitException(0x9999,
                 "Failed to load project. Please open a github issue and attach a zip so that we can fix it!");
         }
 
