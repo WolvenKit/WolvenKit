@@ -544,8 +544,13 @@ public class MultilayerEffectsManager : DefaultEffectsManager
         }
 
         var mesh = GetTechnique(DefaultRenderTechniqueNames.Mesh);
-        mesh.AddPass(CreatePass(MultilayerShader.PassName,
-            new ShaderDescription(nameof(MultilayerShader), ShaderStage.Pixel, new ShaderReflector(), bytecode)));
+
+        // Without this pass multilayer materials are baked (MultilayerShader.IsEnabled); the other passes stay.
+        if (MultilayerShader.IsEnabled)
+        {
+            mesh.AddPass(CreatePass(MultilayerShader.PassName,
+                new ShaderDescription(nameof(MultilayerShader), ShaderStage.Pixel, new ShaderReflector(), bytecode)));
+        }
 
         var pbr = MultilayerShader.GetPbrBytecode();
         if (pbr != null)

@@ -585,7 +585,9 @@ public partial class AppViewModel : ObservableObject/*, IAppViewModel*/
 
     private static void CheckForLongPathSupport()
     {
-        if (Core.CommonFunctions.AreLongPathsEnabled())
+        // Wine / Proton: the Windows setting isn't in Wine's registry, and paths go through Linux, which has no
+        // 260-character limit. The warning came up on every start there.
+        if (Core.CommonFunctions.AreLongPathsEnabled() || WolvenKit.App.Helpers.WineHelper.IsWine)
         {
             return;
         }

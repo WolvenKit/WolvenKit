@@ -223,8 +223,9 @@ public class WolvenKitViewport3DX : Viewport3DX
     /// issue #2996), so Helix can't load its shaders; Microsoft's, installed with protontricks, has them.
     /// </summary>
     private const string WineHint =
-        "Running under Wine / Proton: install Microsoft's shader compiler into the prefix " +
-        "(protontricks <appid> d3dcompiler_47) and use DXVK.";
+        "Running under Wine / Proton: install Microsoft's shader compiler into the prefix, and only that " +
+        "(protontricks <appid> d3dcompiler_47). Proton already uses DXVK: don't install the dxvk component, " +
+        "and don't set PROTON_USE_WINED3D. Under plain Wine, install DXVK.";
 
     private static bool IsWine => WolvenKit.App.Helpers.WineHelper.IsWine;
 

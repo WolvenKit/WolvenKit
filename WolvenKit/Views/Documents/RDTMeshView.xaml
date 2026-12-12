@@ -720,7 +720,7 @@
                                     ToolTip="Sector variants are node sets a quest switches on and off (intact / destroyed, decorations...). Nodes that are always loaded always show." />
                             </Grid>
 
-                            <!-- What shows: one box per kind, two columns ("Color areas by type" only with the areas) -->
+                            <!-- What shows: one box per kind, two columns -->
                             <UniformGrid Columns="2">
                                 <!-- Proxy meshes: low detail stand-ins for content of other sectors -->
                                 <CheckBox
@@ -728,30 +728,18 @@
                                     IsChecked="{Binding ShowSectorProxies}"
                                     Content="Show proxy meshes"
                                     ToolTip="Proxy meshes are low detail stand-ins the game shows from far away instead of the real content. Off: hidden, so they don't cover the real meshes." />
-
                                 <!-- Foliage: grass, bushes, trees; can be thousands of instances -->
                                 <CheckBox
                                     Margin="{DynamicResource WolvenKitMarginTiny}"
                                     IsChecked="{Binding ShowSectorFoliage}"
                                     Content="Show foliage"
                                     ToolTip="Grass, bushes and trees (foliage nodes). Turn off to see the ground and the meshes under them, or when a sector with a lot of foliage is slow to move around." />
-
-                                <!-- Area volumes (triggers, light channels, GI spaces...): quick switch for all of them -->
+                                <!-- Decals: see-through amber planes until Generate Materials, then textured -->
                                 <CheckBox
                                     Margin="{DynamicResource WolvenKitMarginTiny}"
-                                    IsChecked="{Binding ShowSectorAreas}"
-                                    Content="Show areas"
-                                    ToolTip="Area volumes: triggers, interiors, ambient (sound), light channel and GI areas, world boundaries... Off: all hidden; single areas can still be switched in the tree." />
-
-                                <!-- Area volumes colored by kind (trigger, light channel, GI space...) or all plain; shown with the areas -->
-                                <CheckBox
-                                    Margin="{DynamicResource WolvenKitMarginTiny}"
-                                    Visibility="{Binding ShowSectorAreas,
-                                                         Converter={StaticResource VisibilityConverter}}"
-                                    IsChecked="{Binding ColorSectorAreas}"
-                                    Content="Color areas by type"
-                                    ToolTip="On: triggers orange, kill triggers red, world boundaries crimson, light channels purple, GI spaces teal, ambient (sound) areas blue, interiors light blue; other areas in the color the node carries. Off: all areas faint white. The Material column of an area's volume row names its kind." />
-
+                                    IsChecked="{Binding ShowSectorDecals}"
+                                    Content="Show decals"
+                                    ToolTip="Static decals (signs, dirt, cracks...), drawn as a plane through the middle of their projection box. See-through amber until Generate Materials, then with their texture; magenta when it isn't found. Off: all hidden; single decals can still be switched in the tree." />
                                 <!-- Collision nodes -->
                                 <CheckBox
                                     Margin="{DynamicResource WolvenKitMarginTiny}"
@@ -760,6 +748,23 @@
                                     IsChecked="{Binding ShowCollision}"
                                     Content="Show collision"
                                     ToolTip="Collision nodes (the shapes the game uses for physics). Off: hidden." />
+                            </UniformGrid>
+
+                            <!-- Areas and their colors side by side: the colors only switch with the areas on -->
+                            <UniformGrid Columns="2">
+                                <!-- Area volumes (triggers, light channels, GI spaces...): quick switch for all of them -->
+                                <CheckBox
+                                    Margin="{DynamicResource WolvenKitMarginTiny}"
+                                    IsChecked="{Binding ShowSectorAreas}"
+                                    Content="Show areas"
+                                    ToolTip="Area volumes: triggers, interiors, ambient (sound), light channel and GI areas, world boundaries... Off: all hidden; single areas can still be switched in the tree." />
+                                <!-- Area volumes colored by kind (trigger, light channel, GI space...) or all plain; only with the areas on -->
+                                <CheckBox
+                                    Margin="{DynamicResource WolvenKitMarginTiny}"
+                                    IsEnabled="{Binding ShowSectorAreas}"
+                                    IsChecked="{Binding ColorSectorAreas}"
+                                    Content="Color areas by type"
+                                    ToolTip="On: triggers orange, kill triggers red, world boundaries crimson, light channels purple, GI spaces teal, ambient (sound) areas blue, interiors light blue; other areas in the color the node carries. Off: all areas faint white. The Material column of an area's volume row names its kind." />
                             </UniformGrid>
 
                             <Border
@@ -977,6 +982,62 @@
                         </StackPanel>
                     </Expander>
 
+                    <!-- A body under the clothes, to see if they fit it (RDTMeshViewModel.PreviewBody.cs) -->
+                    <Expander
+                        Margin="{DynamicResource WolvenKitMarginTiny}"
+                        Visibility="{Binding CanPreviewBody,
+                                             Converter={StaticResource VisibilityConverter}}"
+                        Header="Body"
+                        IsExpanded="{Binding IsBodySectionExpanded}">
+                        <StackPanel Orientation="Vertical">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition SharedSizeGroup="ColumnHeader" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    Grid.Column="0"
+                                    Margin="{DynamicResource WolvenKitMarginTinyHorizontal}"
+                                    VerticalAlignment="Center"
+                                    Text="Body: " />
+                                <ComboBox
+                                    Grid.Column="1"
+                                    Margin="{DynamicResource WolvenKitMarginTiny}"
+                                    Padding="{DynamicResource WolvenKitMarginTinyHorizontal}"
+                                    ItemsSource="{Binding PreviewBodyOptions,
+                                                          Mode=OneWay}"
+                                    SelectedItem="{Binding PreviewBody,
+                                                           Mode=TwoWay,
+                                                           UpdateSourceTrigger=PropertyChanged}"
+                                    ToolTip="A body drawn under the clothes as its meshes are stored, like the clothes: meshes made for that body line up with it. Custom meshes: a body mod's meshes from the project or the game." />
+                            </Grid>
+
+                            <!-- Custom meshes: one path per line, or separated by ; -->
+                            <TextBox
+                                Margin="{DynamicResource WolvenKitMarginTiny}"
+                                Visibility="{Binding IsPreviewBodyCustom,
+                                                     Converter={StaticResource VisibilityConverter}}"
+                                AcceptsReturn="True"
+                                MinHeight="48"
+                                TextWrapping="NoWrap"
+                                Text="{Binding PreviewBodyPaths,
+                                               UpdateSourceTrigger=LostFocus}"
+                                ToolTip="The body's meshes (torso, arms, legs, head...), one depot path per line or separated by ;. Project files are used before the game's." />
+
+                            <CheckBox
+                                Margin="{DynamicResource WolvenKitMarginTiny}"
+                                IsChecked="{Binding PreviewBodyClippingCheck}"
+                                Content="Clipping check"
+                                ToolTip="Draws the body in one bright color, unlit: any of that color showing through or out of the clothes is the body poking through." />
+
+                            <TextBlock
+                                Margin="{DynamicResource WolvenKitMarginTiny}"
+                                Opacity="0.7"
+                                TextWrapping="Wrap"
+                                Text="{Binding PreviewBodyStatus}" />
+                        </StackPanel>
+                    </Expander>
+
                     <!-- Sections; their expanded state is kept for the session (see RDTMeshViewModel.PreviewImage.cs) -->
                     <Expander
                         Margin="{DynamicResource WolvenKitMarginTiny}"
@@ -1059,13 +1120,41 @@
                                                 <MenuItem
                                                     Header="Clear Cache and Regenerate"
                                                     Command="{Binding RegenerateMaterialsCommand}" />
-                                                <Separator />
+                                                <!-- Sector / block previews have no appearances to switch: no switch for them -->
+                                                <Separator>
+                                                    <Separator.Style>
+                                                        <Style TargetType="Separator" BasedOn="{StaticResource {x:Type Separator}}">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding PanelVisibility.ShowSearchPanel}" Value="True">
+                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Separator.Style>
+                                                </Separator>
                                                 <MenuItem
                                                     Header="Generate on Appearance Switch"
                                                     IsCheckable="True"
                                                     IsChecked="{Binding GenerateOnAppearanceSwitch}"
                                                     StaysOpenOnClick="True"
-                                                    ToolTip="After Generate Materials, also generate the materials of each appearance you switch to. Off: a newly selected appearance stays as it is until Generate is pressed; appearances already generated keep their materials." />
+                                                    ToolTip="After Generate Materials, also generate the materials of each appearance you switch to. Off: a newly selected appearance stays as it is until Generate is pressed; appearances already generated keep their materials.">
+                                                    <MenuItem.Style>
+                                                        <Style TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding PanelVisibility.ShowSearchPanel}" Value="True">
+                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </MenuItem.Style>
+                                                </MenuItem>
+                                                <Separator />
+                                                <MenuItem
+                                                    Header="Multilayer Shader"
+                                                    IsCheckable="True"
+                                                    IsChecked="{Binding MultilayerShaderEnabled}"
+                                                    StaysOpenOnClick="True"
+                                                    ToolTip="Draw multilayer materials (most clothing) with the multilayer shader, which follows edits quickly. Off: their layers are baked into textures, which looks close but takes longer to generate. Off by default under Wine / Proton on AMD GPUs, where the GPU driver (Steam Deck) crashes on the shader. Turning it on applies to previews opened afterwards; shared by all previews." />
                                             </ContextMenu>
                                         </Button.ContextMenu>
                                     </Button>

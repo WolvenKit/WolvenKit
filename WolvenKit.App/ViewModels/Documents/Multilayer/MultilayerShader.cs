@@ -183,6 +183,65 @@ public static class MultilayerShader
 
     public static bool IsAvailable => GetBytecode() != null;
 
+    private static bool? s_isEnabled;
+
+    /// <summary>
+    /// Whether previews opened from now on draw multilayer materials with this shader (off: they are baked).
+    /// Off by default under Wine / Proton on an AMD GPU: Mesa's RADV driver (Steam Deck) crashes while building the
+    /// pipeline for it (vkCreateGraphicsPipelines in libvulkan_radeon.so), and the bake looks the same. Shared by
+    /// all preview tabs, for the session.
+    /// </summary>
+    public static bool IsEnabled
+    {
+        get => s_isEnabled ??= DetectDefault();
+        set => s_isEnabled = value;
+    }
+
+    /// <summary>Why <see cref="IsEnabled"/> started off, for the log; null when it didn't.</summary>
+    public static string? DisabledReason { get; private set; }
+
+    private static bool DetectDefault()
+    {
+        if (!WolvenKit.App.Helpers.WineHelper.IsWine)
+        {
+            return true;
+        }
+
+        try
+        {
+            // The first hardware adapter, the one Helix renders with.
+            using var factory = new SharpDX.DXGI.Factory1();
+            for (var i = 0; i < factory.GetAdapterCount1(); i++)
+            {
+                using var adapter = factory.GetAdapter1(i);
+                var description = adapter.Description1;
+                if ((description.Flags & SharpDX.DXGI.AdapterFlags.Software) != 0)
+                {
+                    continue;
+                }
+
+                if (description.VendorId != AmdVendorId)
+                {
+                    return true;
+                }
+
+                DisabledReason = $"Running under Wine / Proton on an AMD GPU ({description.Description.TrimEnd('\0')}): " +
+                                 "multilayer materials are baked instead of drawn by the multilayer shader, which crashes " +
+                                 "Mesa's RADV driver (Steam Deck). To try the shader anyway: Materials > \u25BE > Multilayer Shader, " +
+                                 "then open the preview again.";
+                return false;
+            }
+        }
+        catch (SharpDX.SharpDXException)
+        {
+            // no adapter to tell: keep the shader
+        }
+
+        return true;
+    }
+
+    private const int AmdVendorId = 0x1002;
+
     /// <summary>Compiles the shaders on a background thread (no-op once done); GetBytecode waits for it.</summary>
     public static void WarmUp()
     {

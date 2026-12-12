@@ -7,6 +7,7 @@ using System.Text.Json;
 using SharpGLTF.Schema2;
 using SharpGLTF.Validation;
 using WolvenKit.Core.Extensions;
+using WolvenKit.Core.Interfaces;
 using WolvenKit.Modkit.RED4.Animation;
 using WolvenKit.Modkit.RED4.GeneralStructs;
 using WolvenKit.Modkit.RED4.RigFile;
@@ -54,8 +55,10 @@ namespace WolvenKit.Modkit.RED4
             return true;
         }
 
-        public bool GetAnimation(CR2WFile animsFile, CR2WFile rigFile, string animsFileName, ref ModelRoot gltfModel, bool includeRig = true, bool additiveAddRelative = true, bool incRootMotion = true)
+        public bool GetAnimation(CR2WFile animsFile, CR2WFile rigFile, string animsFileName, ref ModelRoot gltfModel, bool includeRig = true, bool additiveAddRelative = true, bool incRootMotion = true, ILoggerService? logger = null)
         {
+            // the animation preview passes its own, quieter logger
+            var log = logger ?? _loggerService;
 
             if (animsFile.RootChunk is not animAnimSet anims)
             {
@@ -99,9 +102,9 @@ namespace WolvenKit.Modkit.RED4
             ArgumentNullException.ThrowIfNull(gltfSkin);
 
             var rigFileName = anims.Rig.DepotPath.GetResolvedText() ?? "<unknown rig depotpath??>";
-            _loggerService.Info($"{animsFileName}: Found {anims.Animations.Count} animations to export, using rig {rigFileName}");
+            log.Info($"{animsFileName}: Found {anims.Animations.Count} animations to export, using rig {rigFileName}");
 
-            _loggerService.Info($"{animsFileName}: Root motion export: {(incRootMotion ? "enabled" : "disabled")}");
+            log.Info($"{animsFileName}: Root motion export: {(incRootMotion ? "enabled" : "disabled")}");
 
             var stats = new
             {
@@ -130,11 +133,11 @@ namespace WolvenKit.Modkit.RED4
                 {
                     stats = stats with { SimdAnims = stats.SimdAnims + 1 };
 
-                    SIMD.DecodeSimdAnimationData(out bufferData, ref gltfModel, ref animBuffSimd, ref animDataBuffers, animAnimDes.Name!, animAnimDes, _loggerService);
+                    SIMD.DecodeSimdAnimationData(out bufferData, ref gltfModel, ref animBuffSimd, ref animDataBuffers, animAnimDes.Name!, animAnimDes, log);
                 }
                 else if (animAnimDes.AnimBuffer.Chunk is animAnimationBufferCompressed)
                 {
-                    CompressedBuffer.DecodeAnimationData(out bufferData, animAnimDes, _loggerService);
+                    CompressedBuffer.DecodeAnimationData(out bufferData, animAnimDes, log);
                 }
                 else
                 {
@@ -149,7 +152,7 @@ namespace WolvenKit.Modkit.RED4
                 var motionEx = animAnimDes.MotionExtraction?.Chunk;
 
                 var rootMotionType = incRootMotion
-                    ? ROOT_MOTION.DecodeRootMotion(out rootMotionTranslations, out rootMotionRotations, ref motionEx, _loggerService)
+                    ? ROOT_MOTION.DecodeRootMotion(out rootMotionTranslations, out rootMotionRotations, ref motionEx, log)
                     : RootMotionType.Unknown;
 
                 if (rootMotionType is not RootMotionType.None and not RootMotionType.Unknown)
@@ -170,11 +173,11 @@ namespace WolvenKit.Modkit.RED4
                         rootMotionRotations.Count > 1 || (rootMotionRotations.Count == 1 && rmRootRotations is null))
                     {
                         // One of the RM encodings leaves this possibility open
-                        _loggerService.Warning($"{animsFileName}: {animAnimDes.Name}: Root Motion encoded in joints outside `root` joint {RootJointIndex}! Only `root` RM will be exported.");
+                        log.Warning($"{animsFileName}: {animAnimDes.Name}: Root Motion encoded in joints outside `root` joint {RootJointIndex}! Only `root` RM will be exported.");
                     }
                     if (rootCTs?.Count > 0 || rootCRs?.Count > 0 || rootCSs?.Count > 0 || rootTs?.Count > 0 || rootRs?.Count > 0 || rootSs?.Count > 0)
                     {
-                        _loggerService.Debug($"{animsFileName}: {animAnimDes.Name}: Ignoring non-Root Motion root joint transforms.");
+                        log.Debug($"{animsFileName}: {animAnimDes.Name}: Ignoring non-Root Motion root joint transforms.");
                         stats = stats with { RootMotionConflicts = stats.RootMotionConflicts + 1 };
                     }
 
@@ -238,7 +241,7 @@ namespace WolvenKit.Modkit.RED4
 
                     if (translationConflict || rotationConflict || scaleConflict)
                     {
-                        _loggerService.Warning($"{animsFileName}: {animAnimDes.Name}: {node.Name} ({jointIdx}): Joint has both LINEAR and STEP transforms! Only exporting LINEAR.");
+                        log.Warning($"{animsFileName}: {animAnimDes.Name}: {node.Name} ({jointIdx}): Joint has both LINEAR and STEP transforms! Only exporting LINEAR.");
                     }
 
                     if (hasTranslationsToExport)
@@ -295,6 +298,8 @@ namespace WolvenKit.Modkit.RED4
                         SimdQuantizationBits = bufferData.SimdQuantizationBits,
                     },
                     AnimEvents = SerializeAnimEvents(anim.Chunk),
+                    AdditionalTracks = AdditionalData.ToSerializable(animAnimDes.AdditionalTracks),
+                    AdditionalTransforms = AdditionalData.ToSerializable(animAnimDes.AdditionalTransforms),
                 };
 
                 // -.-
@@ -310,17 +315,17 @@ namespace WolvenKit.Modkit.RED4
 
             if (stats.RootMotionConflicts > 0)
             {
-                _loggerService.Warning($"{animsFileName}: {stats.RootMotionConflicts} animations had regular root joint transforms in addition to Root Motion. Only exporting Root Motion. Re-importing with Root Motion will delete the non-RM. This is probably correct, but you can additionally export without Root Motion to get the regular transforms.");
+                log.Warning($"{animsFileName}: {stats.RootMotionConflicts} animations had regular root joint transforms in addition to Root Motion. Only exporting Root Motion. Re-importing with Root Motion will delete the non-RM. This is probably correct, but you can additionally export without Root Motion to get the regular transforms.");
             }
             if (stats.AdditiveAnims > 0)
             {
                 if (additiveAddRelative)
                 {
-                    _loggerService.Info($"{animsFileName}: Exported {stats.AdditiveAnims} additive animations added on top of the local transform.");
+                    log.Info($"{animsFileName}: Exported {stats.AdditiveAnims} additive animations added on top of the local transform.");
                 }
                 else
                 {
-                    _loggerService.Info($"{animsFileName}: {stats.AdditiveAnims} additive anims exported as-is, without relative local transform.");
+                    log.Info($"{animsFileName}: {stats.AdditiveAnims} additive anims exported as-is, without relative local transform.");
                 }
             }
 
@@ -390,6 +395,7 @@ namespace WolvenKit.Modkit.RED4
                 RootMotions = 0,
                 RootTransformsStripped = 0,
                 SIMDs = 0,
+                StaticPosesWithoutTracks = 0,
             };
 
             var newAnimSetEntries = new CArray<CHandle<animAnimSetEntry>>();
@@ -522,6 +528,17 @@ namespace WolvenKit.Modkit.RED4
                 var jointsCountActual = Convert.ToUInt16(numJoints - numExtraJoints);
                 var numTracks = Convert.ToUInt16(rig.ReferenceTracks?.Length ?? 0);
                 var numExtraTracks = extras.NumExtraTracks;
+
+                // A static pose (one frame, or two as Blender exports them) without any track key: no float tracks at
+                // all. With the rig's count every track would be written as 0, and the pose would override what the
+                // game drives through them (photo mode's look at jitters). Animations keep the rig's tracks.
+                var isStaticPose = incomingAnim.Duration <= 1.5 / FramesPerDurationSecond;
+                if (isStaticPose && (extras.TrackKeys?.Count ?? 0) == 0 && (extras.ConstTrackKeys?.Count ?? 0) == 0 && numTracks > 0)
+                {
+                    numTracks = 0;
+                    numExtraTracks = 0;
+                    stats = stats with { StaticPosesWithoutTracks = stats.StaticPosesWithoutTracks + 1 };
+                }
                 var tracksCountActual = Convert.ToUInt16(numTracks - numExtraTracks);
 
                 // Have all the raw data in hand now, let's mangle it into CR2W
@@ -532,9 +549,12 @@ namespace WolvenKit.Modkit.RED4
 
                 // Currently SIMD not supported
 
+                // Engine clips are a whole number of 30 fps frames: duration = (numFrames - 1) / 30 for every
+                // vanilla clip. A glTF clip's end is snapped to that grid (Blender writes e.g. 7.2999 for 7.3).
+                var frameIntervals = Math.Max(1u, (uint)Math.Round(incomingAnim.Duration * FramesPerDurationSecond));
                 var incomingAnimData = new AnimationBufferData {
-                    Duration = incomingAnim.Duration,
-                    FrameCount = FramesToAccommodateDuration(incomingAnim.Duration),
+                    Duration = (float)(frameIntervals / FramesPerDurationSecond),
+                    FrameCount = frameIntervals + 1,
                     Translations = keyframeTranslations[AnimationInterpolationMode.LINEAR],
                     ConstTranslations = keyframeTranslations[AnimationInterpolationMode.STEP],
                     Rotations = keyframeRotations[AnimationInterpolationMode.LINEAR],
@@ -611,6 +631,16 @@ namespace WolvenKit.Modkit.RED4
                     newAnimDesc.Tags = (redTagList)oldAnimDesc.Tags.DeepCopy();
                 }
 
+                // Schema 6 carries them in the glTF: always take those (also when empty). Older schemas keep the above.
+                if (extras.AdditionalTracks is { } additionalTracks)
+                {
+                    newAnimDesc.AdditionalTracks = AdditionalData.FromSerializable(additionalTracks);
+                }
+                if (extras.AdditionalTransforms is { } additionalTransforms)
+                {
+                    newAnimDesc.AdditionalTransforms = AdditionalData.FromSerializable(additionalTransforms);
+                }
+
                 var newAnim = new animAnimSetEntry()
                 {
                     Animation = new(newAnimDesc),
@@ -670,6 +700,10 @@ namespace WolvenKit.Modkit.RED4
             if (stats.RootMotions > 0)
             {
                 _loggerService.Info($"{gltfFileName}: Root Motion: {stats.RootMotions} animations with Root Motion extracted.");
+            }
+            if (stats.StaticPosesWithoutTracks > 0)
+            {
+                _loggerService.Info($"{gltfFileName}: Tracks: {stats.StaticPosesWithoutTracks} static poses without track keys written with no float tracks (numTracks 0).");
             }
 
             _loggerService.Success($"{gltfFileName}: total: {newAnimSetEntries.Count} animations ({updatedAnims.Count} updated, {newAnimsImported.Count} new, {originalAnimsNotInImport.Count} originals kept)");

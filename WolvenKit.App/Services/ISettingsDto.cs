@@ -72,6 +72,7 @@ public interface ISettingsDto
     #region Interface
 
     public bool ShowFilePreview { get; set; }
+    public ProjectExplorerSortOrder ProjectExplorerSortOrder { get; set; }
     public bool UseSwapChainRendering { get; set; }
     public bool ShowAdvancedOptions { get; set; }
     public bool MultilayerPaletteGrid { get; set; }

@@ -6,6 +6,7 @@ using WolvenKit.Core.CRC;
 using WolvenKit.Core.Extensions;
 using WolvenKit.RED4.Archive.Buffer;
 using WolvenKit.RED4.Archive.CR2W;
+using WolvenKit.RED4.Archive.IO.Legacy.V2310;
 using WolvenKit.RED4.Archive.IO.PreProcessor;
 using WolvenKit.RED4.Types;
 using WolvenKit.RED4.Types.Exceptions;
@@ -389,6 +390,18 @@ public partial class CR2WWriter
             using var transformWriter = new IO.Legacy.V2310.WorldTransformsWriter(ms);
 
             transformWriter.WriteBuffer(legacyWtb);
+
+            var newData = ms.ToArray();
+
+            buffer.SetBytes(newData);
+        }
+
+        if (buffer.Data is CookedInstanceTransformsBuffer citb)
+        {
+            using var ms = new MemoryStream();
+            using var cookedInstanceTransformsWriter = new CookedInstanceTransformsWriter(ms);
+
+            cookedInstanceTransformsWriter.WriteBuffer(citb);
 
             var newData = ms.ToArray();
 

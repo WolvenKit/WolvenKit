@@ -84,6 +84,8 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
     {
         _loggerService = loggerService;
         _settingsManager = settingsManager;
+        // the Materials section's "Generate on Appearance Switch", as it was left
+        s_generateOnAppearanceSwitch = settingsManager.PreviewGenerateOnAppearanceSwitch;
         _gameController = gameController;
         _modTools = modTools;
         _geometryCacheService = geometryCacheService;
@@ -317,6 +319,14 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
             // process; if that fails the pass is missing and multilayer materials are baked.
             var sw = System.Diagnostics.Stopwatch.StartNew();
             EffectsManager = new MultilayerEffectsManager();
+            _effectsHaveMultilayerPass = MultilayerShader.IsEnabled;
+            OnPropertyChanged(nameof(UseMultilayerShader));
+            if (!MultilayerShader.IsEnabled && MultilayerShader.DisabledReason is { } reason && !s_multilayerDisabledLogged)
+            {
+                s_multilayerDisabledLogged = true;
+                _loggerService.Info(reason);
+            }
+
             if (!MultilayerShader.IsAvailable)
             {
                 _loggerService.Warning($"[ML shader] not available, multilayer materials will be baked: {MultilayerShader.LastError}");
@@ -472,6 +482,8 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
         {
             // before the node tree is filled, so its check boxes read the carried state
             CarryChunkVisibility(SelectedAppearance);
+            // the body under the clothes moves along to the appearance shown
+            AttachPreviewBody(SelectedAppearance);
             if (SelectedAppearance.ModelGroup is not null)
             {
                 SelectedModelGroup = SelectedAppearance.ModelGroup.ToList();
@@ -504,14 +516,20 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
     /// <summary>
     /// After Generate Materials, generate the materials of each appearance selected later (on),
     /// or leave a newly selected appearance as it is until Generate is pressed (off; appearances
-    /// already generated keep their materials). Shared by all preview tabs.
+    /// already generated keep their materials). Shared by all preview tabs, kept in the settings.
     /// </summary>
     public bool GenerateOnAppearanceSwitch
     {
         get => s_generateOnAppearanceSwitch;
         set
         {
-            if (SetProperty(ref s_generateOnAppearanceSwitch, value) && value && _materialsGenerated)
+            if (!SetProperty(ref s_generateOnAppearanceSwitch, value))
+            {
+                return;
+            }
+
+            _settingsManager.PreviewGenerateOnAppearanceSwitch = value;
+            if (value && _materialsGenerated)
             {
                 _ = AutoGenerateMaterialsAsync();
             }
@@ -4231,6 +4249,7 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
             else
                 PreviewTrace("Materials updated");
             _materialsGenerated = true;
+            ShowSectorDecalTextures();
             EnsureLiveMaterialUpdate();
         }
         catch (Exception ex)
@@ -10061,9 +10080,13 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
                         i => (wcgpmnb.InnerNodes[i].Mesh.DepotPath, wcgpmnb.InnerNodes[i].MeshAppearance));
                 }
             }
+            else if (handle.Chunk is worldStaticDecalNode decalNode)
+            {
+                AddSectorDecal(groups, name, typeStr, handleIndex, buffer, transforms, decalNode);
+            }
             else if (handle.Chunk is worldCookedStaticDecalNode wcsdn)
             {
-
+                AddCookedSectorDecals(groups, name, typeStr, handleIndex, buffer, transforms, wcsdn);
             }
             else if (handle.Chunk is worldCookedStaticMeshNode wcsmn)
             {

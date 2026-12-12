@@ -39,6 +39,7 @@ public class SettingsDto : ISettingsDto
 
         PinnedOrder = settings.PinnedOrder;
         RecentOrder = settings.RecentOrder;
+        PreviewGenerateOnAppearanceSwitch = settings.PreviewGenerateOnAppearanceSwitch;
 
         // Cyberpunk
         CP77ExecutablePath = settings.CP77ExecutablePath;
@@ -78,6 +79,7 @@ public class SettingsDto : ISettingsDto
         // Interface
         UiScale = settings.UiScale;
         ShowFilePreview = settings.ShowFilePreview;
+        ProjectExplorerSortOrder = settings.ProjectExplorerSortOrder;
         UseSwapChainRendering = settings.UseSwapChainRendering;
         ShowAdvancedOptions = settings.ShowAdvancedOptions;
         MultilayerPaletteGrid = settings.MultilayerPaletteGrid;
@@ -110,6 +112,7 @@ public class SettingsDto : ISettingsDto
 
     public int PinnedOrder { get; set; }
     public int RecentOrder { get; set; }
+    public bool PreviewGenerateOnAppearanceSwitch { get; set; } = true;
 
     #region Cyberpunk
 
@@ -163,6 +166,7 @@ public class SettingsDto : ISettingsDto
     // Default to 0 to automatically scale on first launch
     public int UiScale { get; set; }
     public bool ShowFilePreview { get; set; }
+    public ProjectExplorerSortOrder ProjectExplorerSortOrder { get; set; }
     public bool UseSwapChainRendering { get; set; }
     public bool ShowAdvancedOptions { get; set; }
     public bool MultilayerPaletteGrid { get; set; } = true;
@@ -199,6 +203,7 @@ public class SettingsDto : ISettingsDto
 
         settingsManager.PinnedOrder = PinnedOrder;
         settingsManager.RecentOrder = RecentOrder;
+        settingsManager.PreviewGenerateOnAppearanceSwitch = PreviewGenerateOnAppearanceSwitch;
 
         // Cyberpunk
         settingsManager.CP77ExecutablePath = CP77ExecutablePath;
@@ -238,6 +243,7 @@ public class SettingsDto : ISettingsDto
         // Interface
         settingsManager.UiScale = UiScale;
         settingsManager.ShowFilePreview = ShowFilePreview;
+        settingsManager.ProjectExplorerSortOrder = ProjectExplorerSortOrder;
         settingsManager.UseSwapChainRendering = UseSwapChainRendering;
         settingsManager.ShowAdvancedOptions = ShowAdvancedOptions;
         settingsManager.MultilayerPaletteGrid = MultilayerPaletteGrid;

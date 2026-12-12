@@ -47,6 +47,7 @@ public partial class SettingsManager : ObservableObject, ISettingsManager
 
             nameof(PinnedOrder),
             nameof(RecentOrder),
+            nameof(PreviewGenerateOnAppearanceSwitch),
 
             // Cyberpunk
             nameof(CP77ExecutablePath),
@@ -86,6 +87,7 @@ public partial class SettingsManager : ObservableObject, ISettingsManager
             // Interface
             nameof(UiScale),
             nameof(ShowFilePreview),
+            nameof(ProjectExplorerSortOrder),
             nameof(ShowAdvancedOptions),
             nameof(MultilayerPaletteGrid),
             nameof(ShowColorScaleDropdown),
@@ -211,6 +213,11 @@ public partial class SettingsManager : ObservableObject, ISettingsManager
     [property: System.ComponentModel.Browsable(false)]
     private int _recentOrder;
 
+    /// <summary>Mesh and entity previews: "Generate on Appearance Switch" in the Materials section.</summary>
+    [ObservableProperty]
+    [property: System.ComponentModel.Browsable(false)]
+    private bool _previewGenerateOnAppearanceSwitch = true;
+
     #region Cyberpunk
 
     [Display(Name = "Game Executable Path (.exe)", GroupName = "Cyberpunk")]
@@ -243,7 +250,7 @@ public partial class SettingsManager : ObservableObject, ISettingsManager
     #region Display
 
     [Display(Name = "3D previews: render to their own window (swap chain)",
-        Description = "Try this when 3D previews stay empty or say Direct3D failed, e.g. on Linux / Proton: the previews then skip the WPF image interop. The preview then draws over WPF content on top of it (it hides while settings or a dialog are open). Leave off when previews work. Open previews switch when this changes.",
+        Description = "On automatically under Linux / Proton, keep it on there. On Windows, only for empty or black previews (virtual machine, Remote Desktop).",
         GroupName = "Display")]
     [ObservableProperty]
     private bool _useSwapChainRendering;
@@ -398,6 +405,10 @@ public partial class SettingsManager : ObservableObject, ISettingsManager
     [Display(Name = "Show File Preview", GroupName = "Interface")]
     [ObservableProperty]
     private bool _showFilePreview = true;
+
+    [Display(Name = "Project Explorer: sort order", Description = "FoldersOnTop: folders above files. Alphabetical: folders and files together, by name.", GroupName = "Interface")]
+    [ObservableProperty]
+    private ProjectExplorerSortOrder _projectExplorerSortOrder;
 
     [Display(Name = "Import/Export: Show advanced Options", GroupName = "Interface")]
     [ObservableProperty]

@@ -165,6 +165,19 @@ namespace WolvenKit.Views.Tools
             TreeGridFlat.SortComparers.Add(new() { Comparer = new FileComparer.Paths(), PropertyName = "GameRelativePath" });
             TreeGridFlat.SortComparers.Add(new() { Comparer = new FileComparer.Sizes(), PropertyName = "FileSizeStr" });
 
+            // Folders on top or all by name (Settings > Interface), applied again when the setting changes
+            if (Locator.Current.GetService<ISettingsManager>() is { } settings)
+            {
+                FileComparer.Nodes.FoldersOnTop = settings.ProjectExplorerSortOrder == ProjectExplorerSortOrder.FoldersOnTop;
+                settings.PropertyChanged += (_, e) =>
+                {
+                    if (e.PropertyName == nameof(ISettingsManager.ProjectExplorerSortOrder))
+                    {
+                        _ = Dispatcher.InvokeAsync(() => ApplySortOrder(settings.ProjectExplorerSortOrder));
+                    }
+                };
+            }
+
             TreeGrid.NodeExpanding += TreeGrid_OnNodeExpanding;
             TreeGrid.NodeExpanded += TreeGrid_OnNodeExpanded;
             TreeGrid.NodeCollapsing += TreeGrid_OnNodeCollapsing;
@@ -334,6 +347,21 @@ namespace WolvenKit.Views.Tools
             });
 
             this.ExecuteWhenLoaded(() => IndicateProjectLoading());
+        }
+
+        /// <summary>The Name column sorted again with the Project Explorer sort order setting.</summary>
+        private void ApplySortOrder(ProjectExplorerSortOrder order)
+        {
+            FileComparer.Nodes.FoldersOnTop = order == ProjectExplorerSortOrder.FoldersOnTop;
+
+            // the grids sort again when their sort descriptions are set again
+            var tree = TreeGrid.SortColumnDescriptions.ToList();
+            TreeGrid.SortColumnDescriptions.Clear();
+            tree.ForEach(TreeGrid.SortColumnDescriptions.Add);
+
+            var flat = TreeGridFlat.SortColumnDescriptions.ToList();
+            TreeGridFlat.SortColumnDescriptions.Clear();
+            flat.ForEach(TreeGridFlat.SortColumnDescriptions.Add);
         }
 
         #endregion
@@ -1104,6 +1132,10 @@ namespace WolvenKit.Views.Tools
             }
         }
 
+        // the search as the Asset Browser's (CyberSearch): words in order, !exclude, a|b, .ext, > refines, h:hash
+        private string _searchMatcherQuery; // no nullable context in this file: null until the first search
+        private Func<FileSystemModel, bool> _searchMatcher = static _ => true;
+
         private bool MatchesSearchQuery(FileSystemModel fm)
         {
             if (string.IsNullOrWhiteSpace(_currentFolderQuery))
@@ -1111,8 +1143,13 @@ namespace WolvenKit.Views.Tools
                 return true;
             }
 
-            return fm.Name.Contains(_currentFolderQuery, StringComparison.OrdinalIgnoreCase)
-                   || fm.RawRelativePath.Contains(_currentFolderQuery, StringComparison.OrdinalIgnoreCase);
+            if (_searchMatcherQuery != _currentFolderQuery)
+            {
+                _searchMatcher = CyberSearch.Compile<FileSystemModel>(_currentFolderQuery, m => m.RawRelativePath, m => m.Hash);
+                _searchMatcherQuery = _currentFolderQuery;
+            }
+
+            return _searchMatcher(fm);
         }
 
         private void RebuildSearchVisiblePaths()
