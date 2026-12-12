@@ -785,7 +785,18 @@ public class PhysicsGeometryBaseData : RedBaseClass
 
 }
 
-public class PhysicsGeometryBoxData : PhysicsGeometryBaseData
+public interface IPhysicsGeometrySizeData
+{
+    Vector3 Size { get; set; }
+}
+
+public interface IPhysicsGeometryHashData
+{
+    CUInt64 Hash { get; set; }
+    CArrayFixedSize<CUInt8> Data { get; set; }
+}
+
+public class PhysicsGeometryBoxData : PhysicsGeometryBaseData, IPhysicsGeometrySizeData
 {
     [RED("size")]
     [REDProperty(IsIgnored = true)]
@@ -801,7 +812,7 @@ public class PhysicsGeometryBoxData : PhysicsGeometryBaseData
     }
 }
 
-public class PhysicsGeometrySphereData : PhysicsGeometryBaseData
+public class PhysicsGeometrySphereData : PhysicsGeometryBaseData, IPhysicsGeometrySizeData
 {
     [RED("size")]
     [REDProperty(IsIgnored = true)]
@@ -817,7 +828,7 @@ public class PhysicsGeometrySphereData : PhysicsGeometryBaseData
     }
 }
 
-public class PhysicsGeometryCapsuleData : PhysicsGeometryBaseData
+public class PhysicsGeometryCapsuleData : PhysicsGeometryBaseData, IPhysicsGeometrySizeData
 {
     [RED("size")]
     [REDProperty(IsIgnored = true)]
@@ -833,7 +844,7 @@ public class PhysicsGeometryCapsuleData : PhysicsGeometryBaseData
     }
 }
 
-public class PhysicsGeometryConvexMeshData : PhysicsGeometryBaseData
+public class PhysicsGeometryConvexMeshData : PhysicsGeometryBaseData, IPhysicsGeometryHashData
 {
     [RED("hash")]
     [REDProperty(IsIgnored = true)]
@@ -857,7 +868,7 @@ public class PhysicsGeometryConvexMeshData : PhysicsGeometryBaseData
     }
 }
 
-public class PhysicsGeometryTriangleMeshData : PhysicsGeometryBaseData
+public class PhysicsGeometryTriangleMeshData : PhysicsGeometryBaseData, IPhysicsGeometryHashData
 {
     [RED("hash")]
     [REDProperty(IsIgnored = true)]
