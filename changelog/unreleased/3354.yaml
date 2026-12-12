@@ -1,0 +1,6 @@
+changes:
+    - type: "changed"
+      packages: ["App"]
+      pr-number: 3227
+      author: "manavortex"
+      description: "'Add items to atelier store' now supports self-updating atelier stores. The corresponding record name will be stored in the user settings."
