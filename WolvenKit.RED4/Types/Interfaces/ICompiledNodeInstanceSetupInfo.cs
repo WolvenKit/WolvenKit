@@ -10,7 +10,11 @@ public interface ICompiledNodeInstanceSetupInfo : IRedType
     NodeRef PatchedNode { get; set; }
     worldGlobalNodeID GlobalNodeId { get; set; }
     worldGlobalNodeID ProxyMeshId { get; set; }
+    CResourceReference<worldCookedPrefabData> ExternalInplaceResourceHash { get; set; }
+    CFloat SecondaryRefPointDistance { get; set; }
+    CFloat StreamingDistance { get; set;  }
     CUInt64 NodeIdx { get; set; }
+    CBitField<Enums.ENodeFlags> NodeFlags { get; set; }
     CUInt64 StreamingPriority { get; set; }
     CUInt64 TodvisMask { get; set; }
     CEnum<Enums.worldStreamingDataGroup> DataGroup { get; set; }

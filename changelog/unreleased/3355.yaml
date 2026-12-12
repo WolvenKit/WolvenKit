@@ -1,0 +1,6 @@
+changes:
+    - type: "fixed"
+      packages: [ "Nuget Packages"]
+      pr-number: 3355
+      author: "notaspirit"
+      description: "All common properties of CompiledNodeInstanceSetupInfo are now in the interface"
