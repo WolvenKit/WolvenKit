@@ -199,7 +199,6 @@ public static class YamlHelper
         writer.Write(result);
     }
 
-
     /// <summary>
     /// Finds an existing nested mapping without modifying the YAML tree.
     /// </summary>
