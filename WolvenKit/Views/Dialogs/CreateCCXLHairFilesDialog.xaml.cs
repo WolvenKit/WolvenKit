@@ -126,7 +126,9 @@ namespace WolvenKit.Views.Dialogs
             Close();
         }
 
-        private void WizardControl_OnFinish(object sender, RoutedEventArgs e) { }
+        private void WizardControl_OnFinish(object sender, RoutedEventArgs e)
+        {
+        }
 
     }
 

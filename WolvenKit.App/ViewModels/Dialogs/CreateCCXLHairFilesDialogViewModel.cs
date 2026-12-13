@@ -45,6 +45,8 @@ public partial class CreateCCXLHairFilesDialogViewModel : ObservableObject
     [ObservableProperty] private bool _isShadowMeshEnabled = false;
     [ObservableProperty] private bool _isMoveMesh = false;
 
+    [ObservableProperty] private bool _canSave;
+
     [ObservableProperty] private Dictionary<string, string> _projectFolders;
 
 
@@ -131,6 +133,7 @@ public partial class CreateCCXLHairFilesDialogViewModel : ObservableObject
         }
 
         base.OnPropertyChanged(e);
+        SetSaveButton();
     }
 
     [ObservableProperty]
@@ -152,9 +155,13 @@ public partial class CreateCCXLHairFilesDialogViewModel : ObservableObject
     private List<string> _jsonFileOption = [];
 
 
+    private void SetSaveButton()
+    {
+        CanSave = !string.IsNullOrEmpty(CcDisplayName);
 
+    }
     public void SetFiles() {
-        AxlFile = _activeProject.ModName + "_ccxl";
+        AxlFile = _activeProject.ModName;
 
         HairmodName = _activeProject.ModName;
 
