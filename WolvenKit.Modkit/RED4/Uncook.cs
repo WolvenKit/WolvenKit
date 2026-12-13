@@ -548,11 +548,11 @@ namespace WolvenKit.Modkit.RED4
                     {
                         if (settings.Get<MeshExportArgs>().MeshExporter == MeshExporterType.Experimental)
                         {
-                            _loggerService.Info("Using new mesh exporter.");
+                            _loggerService.Info($"Using new mesh exporter for {Path.GetFileName(outfile.FullName)}.");
                             return HandleMeshesAndRigs(cr2wFile, outfile, settings.Get<MeshExportArgs>());
                         }
 
-                        _loggerService.Info("Using classic mesh exporter.");
+                        _loggerService.Info($"Using classic mesh exporter for {Path.GetFileName(outfile.FullName)}.");
                         return HandleMesh(cr2wFile, outfile, settings.Get<MeshExportArgs>());
                     }
                     catch (Exception e)
@@ -1088,7 +1088,7 @@ namespace WolvenKit.Modkit.RED4
                 _loggerService.Error($"Error when exporting {cr2w.MetaData.FileName}: ${e.Message}");
                 return false;
             }
- 
+
         }
 
         private bool HandleMesh(CR2WFile cr2wFile, FileInfo cr2wFileName, MeshExportArgs meshargs)
