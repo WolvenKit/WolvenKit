@@ -2,16 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Security.Policy;
 using System.Text.Json;
-using System.Windows.Forms;
-using Cyotek.Drawing.BitmapFont;
+using System.Text.RegularExpressions;
+using System.Threading;
 using DynamicData;
-using Octokit;
-using Splat.ModeDetection;
 using WolvenKit.App.Extensions;
 using WolvenKit.App.Interaction;
-using WolvenKit.App.Models;
 using WolvenKit.App.Models.ProjectManagement.Project;
 using WolvenKit.App.Services;
 using WolvenKit.App.ViewModels.Dialogs;
@@ -22,7 +18,6 @@ using WolvenKit.Core.Services;
 using WolvenKit.Interfaces.Extensions;
 using WolvenKit.RED4.Archive.CR2W;
 using WolvenKit.RED4.Types;
-using static System.Resources.ResXFileRef;
 using PhotoModePlayerEntityComponent = WolvenKit.RED4.Types.PhotoModePlayerEntityComponent;
 
 // ReSharper disable UnreachableSwitchArmDueToIntegerAnalysis
@@ -1615,8 +1610,9 @@ public partial class TemplateFileTools
     {
         var modDir = activeProject.ModDirectory;
 
+
         var projPath = "";
-        if (paths.ParentFolderName != "")
+        if (!string.IsNullOrEmpty(paths.ParentFolderName))
         {
             projPath = Path.Combine(modDir, paths.ParentFolderName);
             Directory.CreateDirectory(projPath);
@@ -1629,12 +1625,13 @@ public partial class TemplateFileTools
             is { RootChunk: CMesh mesh }
             && mesh.Appearances.Count > 1)
         {
-            _loggerService.Warning("The selected mesh has more than one appearance!, utilize the Hair CCXL converter in the mesh's appearance tab to fix it");
-           
+            _loggerService.Warning("The selected mesh has more than one appearance!, make sure they are dynamic");
+            return;
         }
 
         if (paths.IsMoveMesh)
         {
+
             var relativePath = Path.Join(paths.ParentFolderName, "meshes", Path.GetFileName(paths.SelectedMainMeshFile));
             var sourcePath = Path.Join(modDir, paths.SelectedMainMeshFile);
             var destPath = Path.Join(modDir, relativePath);
@@ -1648,28 +1645,31 @@ public partial class TemplateFileTools
 
 
         if (!paths.IsCybMeshEnabled)
-         {
-             var relativePath = Path.Join(Path.GetDirectoryName(paths.SelectedMainMeshFile), $"{paths.HairmodName}_cyberware.mesh");
-             var sourcePath = Path.Join(modDir, paths.SelectedMainMeshFile);
-             var destPath = Path.Join(modDir, relativePath);
+        {
+            try
+            {
+                var relativePath = Path.Join(Path.GetDirectoryName(paths.SelectedMainMeshFile), $"{paths.HairmodName}_cyberware.mesh");
+                var sourcePath = Path.Join(modDir, paths.SelectedMainMeshFile);
+                var destPath = Path.Join(modDir, relativePath);
 
-             Directory.CreateDirectory(Path.GetDirectoryName(destPath)!);
-             File.Copy(sourcePath, destPath, overwrite: true);
+                Directory.CreateDirectory(Path.GetDirectoryName(destPath)!);
+                File.Copy(sourcePath, destPath, overwrite: true);
 
-             paths.SelectedCybMeshFile = relativePath;
-             _loggerService.Info("Created cyberware mesh from main mesh.");
+                paths.SelectedCybMeshFile = relativePath;
+                _loggerService.Info("Created cyberware mesh from main mesh.");
+            }
+            catch (Exception e)
+            {
+                _loggerService.Error($"Failed to create cyberware mesh from main, {e}");
+            }
 
-         }
+        }
 
-         //TODO:
-         /* 
-          -Copying Mesh to target folder
-          */
-
-         if (!HairCCXLJSONHelper(paths, modDir, projPath)
+        if (!HairCCXLJSONHelper(paths, modDir, projPath)
              || !HairCCXLAppHelper(paths, modDir)
              || !HairCCXLInkCCHelper(paths, modDir)
-             || !HairCCXLAxlHelper(paths))
+             || !HairCCXLAxlHelper(paths)
+             )
          {
              _loggerService.Error("Hair CCXL generation failed.");
 
@@ -1746,17 +1746,19 @@ public partial class TemplateFileTools
             }
         };
 
-        string jsonPath;
+        var jsonPath= modDir;
+        
         if (paths.IsJsonEnabled)
         {
-            jsonPath = Path.Combine(modDir, paths.SelectedJsonFile);
+            jsonPath = Path.Join(jsonPath, paths.SelectedJsonFile);
         }
         else
         {
-            jsonPath = Path.Combine(projPath, "localization", $"{hairName}_loc.json");
+            jsonPath = Path.Join(jsonPath, projPath, "localization", $"{hairName}_loc.json");
             paths.SelectedJsonFile = Path.GetRelativePath(modDir, jsonPath);
         }
 
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(jsonPath))!);
 
         _cr2WTools.WriteCr2W(cr2W, jsonPath);
         return true;
@@ -1924,6 +1926,7 @@ public partial class TemplateFileTools
 
             var rootComponent = app.Appearances.First().Chunk!;
 
+            //feels hardcoded lowkey, but hey it works
             foreach (var item in rootComponent.Components)
             {
                 switch (item)

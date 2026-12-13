@@ -33,7 +33,9 @@
         <syncfusion:WizardControl
             CancelButtonCancelsWindow="True"
             FinishButtonClosesWindow="True"
-            Finish="WizardControl_OnFinish">
+            FinishEnabled="{Binding CanSave,
+                                    UpdateSourceTrigger=PropertyChanged}">
+
             <syncfusion:WizardPage
                 BackVisibility="Collapsed"
                 CancelVisibility="Visible"
