@@ -5,7 +5,9 @@ using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Text.Json;
 using System.Threading.Tasks;
+using WolvenKit.App.Services;
 
 namespace WolvenKit.App.ViewModels.Documents;
 
@@ -140,36 +142,44 @@ public partial class RDTMeshViewModel
     /// Light presets of the preview (also used for saved images), shared by all preview tabs:
     /// Default = the usual work lights; Icon (soft) = key from the front upper left, weaker fill,
     /// rim and ambient, fixed in the scene; Icon (follow camera) = the same set turning with
-    /// the camera, so back and side views are lit like the front; Flat = ambient only, for
-    /// checking colors and textures without highlights.
+    /// the camera, so back and side views are lit like the front; Inventory = a bright light from
+    /// above the item with a weak fill and a rim, turning with the camera, as the game's inventory icons;
+    /// Flat = ambient only, for checking colors and textures without highlights.
     /// </summary>
-    public IReadOnlyList<string> PreviewLightingPresets { get; } = ["Default", "Icon", "Icon (soft)", "Icon (follow camera)", "Flat"];
+    public IReadOnlyList<string> PreviewLightingPresets { get; } = ["Default", "Icon", "Icon (soft)", "Icon (follow camera)", "Inventory", "Flat"];
 
     private static string s_previewLighting = "Default";
 
+    // Sector and block previews keep their own choice: a preset picked for icons doesn't carry over to them.
+    private static string s_sectorPreviewLighting = "Default";
+
     public string PreviewLighting
     {
-        get => s_previewLighting;
+        get => IsObjectPreview ? s_previewLighting : s_sectorPreviewLighting;
         set
         {
-            if (SetProperty(ref s_previewLighting, value))
+            var changed = IsObjectPreview
+                ? SetProperty(ref s_previewLighting, value)
+                : SetProperty(ref s_sectorPreviewLighting, value);
+            if (changed)
             {
                 OnPropertyChanged(nameof(UseWorkLighting));
                 OnPropertyChanged(nameof(UseIconContrastLighting));
                 OnPropertyChanged(nameof(UseIconLighting));
                 OnPropertyChanged(nameof(UseFollowLighting));
+                OnPropertyChanged(nameof(UseInventoryLighting));
                 OnPropertyChanged(nameof(UseFlatLighting));
             }
         }
     }
 
-    // Sector / block previews have no Camera section: they keep the default lights even when
-    // another preview tab picked a preset (the preset is shared by all tabs).
-    public bool UseWorkLighting => !IsObjectPreview || PreviewLighting == "Default";
-    public bool UseIconContrastLighting => IsObjectPreview && PreviewLighting == "Icon";
-    public bool UseIconLighting => IsObjectPreview && PreviewLighting == "Icon (soft)";
-    public bool UseFollowLighting => IsObjectPreview && PreviewLighting == "Icon (follow camera)";
-    public bool UseFlatLighting => IsObjectPreview && PreviewLighting == "Flat";
+    // Mesh and entity previews share one preset (Camera section), sector and block previews another (Sector section).
+    public bool UseWorkLighting => PreviewLighting == "Default";
+    public bool UseIconContrastLighting => PreviewLighting == "Icon";
+    public bool UseIconLighting => PreviewLighting == "Icon (soft)";
+    public bool UseFollowLighting => PreviewLighting == "Icon (follow camera)";
+    public bool UseInventoryLighting => PreviewLighting == "Inventory";
+    public bool UseFlatLighting => PreviewLighting == "Flat";
 
     /// <summary>
     /// Mesh and entity previews. The Camera, Image &amp; Icons and Shader Debug sections are made
@@ -224,50 +234,107 @@ public partial class RDTMeshViewModel
     public bool CancelSavingImages { get; set; }
 
     // ---- Panel sections ----
-    // Expanded / collapsed state of the side panel sections, shared by all preview tabs for
-    // the session: whoever never makes icons collapses that section once.
+    // Expanded / collapsed state of the side panel sections: shared by all preview tabs and
+    // kept between sessions (previewSections.json in the app data folder), so whoever never
+    // makes icons collapses that section once. All start open except Shader Debug. Shader
+    // Debug keeps one state for sectors and one for meshes / entities, so opening it to check
+    // terrain does not leave it open on every mesh (or the other way).
 
-    private static bool s_materialsSectionExpanded = true;
-    private static bool s_imageSectionExpanded = true;
-    private static bool s_cameraSectionExpanded = true;
-    private static bool s_debugSectionExpanded;
-    private static bool s_exportSectionExpanded = true;
-    private static bool s_sectorSectionExpanded = true;
+    private static readonly Dictionary<string, bool> s_sectionDefaults = new()
+    {
+        ["Materials"] = true,
+        ["Image"] = true,
+        ["Camera"] = true,
+        ["Export"] = true,
+        ["Sector"] = true,
+        ["Debug"] = false,
+        ["SectorDebug"] = false,
+    };
+
+    private static Dictionary<string, bool>? s_sections;
+
+    private static string SectionsPath => Path.Combine(ISettingsManager.GetAppData(), "previewSections.json");
+
+    private bool GetSection(string name)
+    {
+        if (s_sections == null)
+        {
+            s_sections = new Dictionary<string, bool>(s_sectionDefaults);
+            try
+            {
+                if (File.Exists(SectionsPath) &&
+                    System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, bool>>(File.ReadAllText(SectionsPath)) is { } saved)
+                {
+                    foreach (var (key, value) in saved)
+                    {
+                        s_sections[key] = value;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Parent?.GetLoggerService()?.Warning($"[Preview] panel section states could not be read: {ex.Message}");
+            }
+        }
+
+        return s_sections.TryGetValue(name, out var expanded) ? expanded : s_sectionDefaults.GetValueOrDefault(name, true);
+    }
+
+    private void SetSection(string name, bool value, [System.Runtime.CompilerServices.CallerMemberName] string? property = null)
+    {
+        if (GetSection(name) == value)
+        {
+            return;
+        }
+
+        s_sections![name] = value;
+        OnPropertyChanged(property);
+        try
+        {
+            var temp = SectionsPath + ".tmp";
+            File.WriteAllText(temp, System.Text.Json.JsonSerializer.Serialize(s_sections));
+            File.Move(temp, SectionsPath, true);
+        }
+        catch (Exception ex)
+        {
+            Parent?.GetLoggerService()?.Warning($"[Preview] panel section states could not be saved: {ex.Message}");
+        }
+    }
 
     public bool IsSectorSectionExpanded
     {
-        get => s_sectorSectionExpanded;
-        set => SetProperty(ref s_sectorSectionExpanded, value);
+        get => GetSection("Sector");
+        set => SetSection("Sector", value);
     }
 
     public bool IsExportSectionExpanded
     {
-        get => s_exportSectionExpanded;
-        set => SetProperty(ref s_exportSectionExpanded, value);
+        get => GetSection("Export");
+        set => SetSection("Export", value);
     }
 
     public bool IsMaterialsSectionExpanded
     {
-        get => s_materialsSectionExpanded;
-        set => SetProperty(ref s_materialsSectionExpanded, value);
+        get => GetSection("Materials");
+        set => SetSection("Materials", value);
     }
 
     public bool IsImageSectionExpanded
     {
-        get => s_imageSectionExpanded;
-        set => SetProperty(ref s_imageSectionExpanded, value);
+        get => GetSection("Image");
+        set => SetSection("Image", value);
     }
 
     public bool IsCameraSectionExpanded
     {
-        get => s_cameraSectionExpanded;
-        set => SetProperty(ref s_cameraSectionExpanded, value);
+        get => GetSection("Camera");
+        set => SetSection("Camera", value);
     }
 
     public bool IsDebugSectionExpanded
     {
-        get => s_debugSectionExpanded;
-        set => SetProperty(ref s_debugSectionExpanded, value);
+        get => GetSection(IsObjectPreview ? "Debug" : "SectorDebug");
+        set => SetSection(IsObjectPreview ? "Debug" : "SectorDebug", value);
     }
 
     // ---- Camera for icons ----
@@ -496,17 +563,103 @@ public partial class RDTMeshViewModel
         return folder;
     }
 
-    /// <summary>&lt;file name&gt;_&lt;appearance&gt;.png in the folder.</summary>
-    public string GetPreviewIconFileName(string folder, string appearanceName)
+    // ---- Icon file names: <prefix><appearance><suffix>.png, remembered per file ----
+
+    /// <summary>Prefix and suffix around the appearance name in icon file names.</summary>
+    public sealed record IconNameParts(string Prefix, string Suffix);
+
+    private static Dictionary<string, IconNameParts>? s_iconNames;
+
+    private static string IconNamesPath => Path.Combine(ISettingsManager.GetAppData(), "previewIconNames.json");
+
+    /// <summary>The default prefix: the file's name and an underscore (none without a file name).</summary>
+    public string DefaultIconNamePrefix =>
+        Path.GetFileNameWithoutExtension(GetDocumentDepotPath()) is { } baseName && !string.IsNullOrWhiteSpace(baseName)
+            ? baseName + "_"
+            : "";
+
+    private string IconNamesKey => GetDocumentDepotPath();
+
+    private Dictionary<string, IconNameParts> IconNames => s_iconNames ??= LoadIconNames();
+
+    private Dictionary<string, IconNameParts> LoadIconNames()
     {
-        var baseName = Path.GetFileNameWithoutExtension(GetDocumentDepotPath());
-        var name = string.IsNullOrWhiteSpace(baseName) ? appearanceName : $"{baseName}_{appearanceName}";
+        try
+        {
+            if (File.Exists(IconNamesPath) &&
+                JsonSerializer.Deserialize<Dictionary<string, IconNameParts>>(File.ReadAllText(IconNamesPath)) is { } map)
+            {
+                return new Dictionary<string, IconNameParts>(map, StringComparer.OrdinalIgnoreCase);
+            }
+        }
+        catch (Exception ex)
+        {
+            Parent?.GetLoggerService()?.Warning($"[Preview Image] icon names could not be read: {ex.Message}");
+        }
+
+        return new Dictionary<string, IconNameParts>(StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>The prefix and suffix saved for this file, or the default (file name, no suffix).</summary>
+    public IconNameParts GetIconNameParts() =>
+        IconNameKeyValid && IconNames.TryGetValue(IconNamesKey, out var parts)
+            ? parts
+            : new IconNameParts(DefaultIconNamePrefix, "");
+
+    private bool IconNameKeyValid => !string.IsNullOrEmpty(IconNamesKey);
+
+    /// <summary>Keeps the prefix and suffix for this file; the default ones remove its entry.</summary>
+    public void StoreIconNameParts(string prefix, string suffix)
+    {
+        if (!IconNameKeyValid)
+        {
+            return;
+        }
+
+        var isDefault = prefix == DefaultIconNamePrefix && suffix.Length == 0;
+        var changed = isDefault
+            ? IconNames.Remove(IconNamesKey)
+            : !IconNames.TryGetValue(IconNamesKey, out var old) || old != new IconNameParts(prefix, suffix);
+        if (!changed)
+        {
+            return;
+        }
+
+        if (!isDefault)
+        {
+            IconNames[IconNamesKey] = new IconNameParts(prefix, suffix);
+        }
+
+        try
+        {
+            var json = JsonSerializer.Serialize(IconNames, new JsonSerializerOptions { WriteIndented = true });
+            var temp = IconNamesPath + ".tmp";
+            File.WriteAllText(temp, json);
+            File.Move(temp, IconNamesPath, true);
+        }
+        catch (Exception ex)
+        {
+            Parent?.GetLoggerService()?.Warning($"[Preview Image] icon names could not be saved: {ex.Message}");
+        }
+    }
+
+    /// <summary>&lt;prefix&gt;&lt;appearance&gt;&lt;suffix&gt;.png, characters not allowed in file names replaced by '_'.</summary>
+    public static string BuildIconFileName(string prefix, string appearanceName, string suffix)
+    {
+        var name = prefix + appearanceName + suffix;
         foreach (var c in Path.GetInvalidFileNameChars())
         {
             name = name.Replace(c, '_');
         }
 
-        return Path.Combine(folder, name + ".png");
+        return name + ".png";
+    }
+
+    /// <summary>The icon file of an appearance in the folder, with this file's prefix and suffix.</summary>
+    public string GetPreviewIconFileName(string folder, string appearanceName)
+    {
+        var parts = GetIconNameParts();
+        return Path.Combine(folder, BuildIconFileName(parts.Prefix, appearanceName, parts.Suffix));
     }
 
     public void ReportPreviewIconsCancelled(int saved, int total, string folder) =>
@@ -555,7 +708,7 @@ public partial class RDTMeshViewModel
 
         var dlg = new Microsoft.Win32.SaveFileDialog
         {
-            Title = $"Save Preview Image ({PreviewImageSize.Width}x{PreviewImageSize.Height}, {PreviewBackground.Label.ToLowerInvariant()} background)",
+            Title = $"Save Image ({PreviewImageSize.Width}x{PreviewImageSize.Height}, {PreviewBackground.Label.ToLowerInvariant()} background)",
             Filter = "PNG image (*.png)|*.png",
             DefaultExt = ".png",
             AddExtension = true,
