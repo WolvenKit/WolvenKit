@@ -54,10 +54,10 @@ public class SectorObjectListTests
             "    - path: base\\worlds\\x\\interior_-25_30_0_0.streamingsector\n" +
             "      expectedNodes: 3112\n" +
             "      nodeDeletions:\n" +
-            "        # hedge_low_3m.mesh, 2 instances (Variant 7) at 1, 2, 3\n" +
+            "        # hedge_low_3m.mesh | 2 instances | Cooked Instance 0 | Variant 7 | 1, 2, 3\n" +
             "        - index: 253\n" +
             "          type: worldInstancedMeshNode\n" +
-            "        # poster_b.mesh (Persistent) at -782.64, 987.7, 30.09\n" +
+            "        # poster_b.mesh | Cooked Instance 0 | Persistent | -782.64, 987.7, 30.09\n" +
             "        - index: 2141\n" +
             "          type: worldCookedStaticMeshNode\n",
             xl.ReplaceLineEndings("\n"));
@@ -91,6 +91,7 @@ public class SectorObjectListTests
             "    - path: base\\worlds\\x\\exterior_51_7_1_0.streamingsector\n" +
             "      expectedNodes: 104\n" +
             "      nodeMutations:\n" +
+            "        # lamp.mesh | red | Cooked Instance 2\n" +
             "        - index: 12\n" +
             "          type: worldCookedStaticMeshNode\n" +
             "          # resource: base\\lamp.mesh\n" +
@@ -98,8 +99,8 @@ public class SectorObjectListTests
             "          position: [0.0, 0.0, 0.0, 0.0]\n" +
             "          orientation: [0.0, 0.0, 0.0, 1.0]\n" +
             "          scale: [1.0, 1.0, 1.0]\n" +
+            "        # electric_tower_b_base_metal.mesh\n" +
             "        - index: 75\n" +
-            "          # [Debug Name: electric_tower_b_base_metal]\n" +
             "          type: worldStaticMeshNode\n" +
             "          # resource: base\\environment\\architecture\\common\\electric_tower\\electric_tower_b_base_metal.mesh\n" +
             "          position: [3280.36, 458.198, 110.715, 0.0]\n" +
@@ -121,13 +122,14 @@ public class SectorObjectListTests
 
         var removal = SectorObjectList.BuildXlRemoval("x.streamingsector", 10, [poster], entriesOnly: true);
         Assert.Equal(
-            "        # poster_b.mesh (Persistent) at 1, 2, 3\n" +
+            "        # poster_b.mesh | Cooked Instance 0 | Persistent | 1, 2, 3\n" +
             "        - index: 2141\n" +
             "          type: worldCookedStaticMeshNode\n",
             removal.ReplaceLineEndings("\n"));
 
         var mutation = SectorObjectList.BuildXlMutation("x.streamingsector", 10, [poster], entriesOnly: true);
         Assert.Equal(
+            "        # poster_b.mesh | Cooked Instance 0 | Persistent\n" +
             "        - index: 2141\n" +
             "          type: worldCookedStaticMeshNode\n" +
             "          position: [1.0, 2.0, 3.0, 0.0]\n" +
@@ -183,5 +185,45 @@ public class SectorObjectListTests
                     ENodeFlags.FLAG_Culling_IsCullable | ENodeFlags.FLAG_AllowDistanceBoosting;
         Assert.Equal("Decoration, Interior, No collision", SectorObjectList.Categories(flags));
         Assert.Equal("", SectorObjectList.Categories(ENodeFlags.FLAG_None));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ObjectLabelsAreOptionalAndIndependentOfEditableFields(bool entriesOnly)
+    {
+        var row = new SectorObject
+        {
+            NodeDataIndex = 1, NodeIndex = 0, InnerIndex = -1, ClassName = "worldEntityNode",
+            Group = "Entity", Name = "vendor.ent", Variant = 0, VariantName = "Persistent",
+            DebugName = "EntityNode", Resource = @"base\vendor.ent", Appearance = "burrito"
+        };
+
+        var labeled = SectorObjectList.BuildXlMutation("x", 2, [row], entriesOnly);
+        Assert.Contains("# vendor.ent | burrito", labeled);
+        Assert.DoesNotContain("# EntityNode", labeled);
+        var shortCopy = SectorObjectList.BuildXlMutation("x", 2, [row], entriesOnly, includeComments: false);
+        Assert.DoesNotContain("# vendor.ent", shortCopy);
+        Assert.Contains(@"          # resource: base\vendor.ent", shortCopy);
+        Assert.Contains("          # appearance: burrito", shortCopy);
+        Assert.Contains("          position:", shortCopy);
+        Assert.DoesNotContain("#", SectorObjectList.BuildXlRemoval("x", 2, [row], entriesOnly, includeComments: false));
+    }
+
+    [Fact]
+    public void UsefulDebugNameStaysOnOneLineAndDecalsOnlyOfferResource()
+    {
+        var decal = new SectorObject
+        {
+            NodeDataIndex = 0, NodeIndex = 3, InnerIndex = 2, ClassName = "worldCookedStaticDecalNode",
+            Group = "Static decal", Name = "logo.mi", Variant = 0, VariantName = "Persistent",
+            DebugName = "Bar\r\nSign", Resource = @"base\logo.mi", Appearance = "red"
+        };
+        var yaml = SectorObjectList.BuildXlMutation("x", 1, [decal]);
+        Assert.Contains("# Bar Sign | logo.mi", yaml);
+        Assert.Contains("Cooked Instance 2", yaml);
+        Assert.Contains("# resource:", yaml);
+        Assert.DoesNotContain("# appearance:", yaml);
+        Assert.Single(Assert.Single(SectorXlCheck.Parse(yaml)).Mutations);
     }
 }

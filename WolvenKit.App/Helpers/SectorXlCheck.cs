@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using WolvenKit.RED4.Types;
 using YamlDotNet.RepresentationModel;
 
 namespace WolvenKit.App.Helpers;
@@ -14,7 +15,8 @@ public sealed record XlNodeDeletion(
     SectorElementKind ElementKind,
     int ExpectedElements,
     IReadOnlyList<int> Elements,
-    string? ParseProblem = null);
+    string? ParseProblem = null,
+    bool HasApplicableMutation = false);
 
 /// <summary>A sector of an ArchiveXL file (streaming / sectors[]) with its removals and mutations.</summary>
 public sealed record XlSectorBlock(
@@ -237,6 +239,84 @@ public static class SectorXlCheck
         return elements;
     }
 
+    // WorldStreaming/Extension.cpp checks the base classes too (e.g. destructible meshes are mesh nodes).
+    internal static (bool Resource, bool Appearance) SupportedFields(string className)
+    {
+        if (!className.StartsWith("world", StringComparison.Ordinal) ||
+            className.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '_'))
+        {
+            return (false, false);
+        }
+
+        var type = typeof(worldNode).Assembly.GetType($"WolvenKit.RED4.Types.{className}");
+        for (; type is not null && type != typeof(worldNode); type = type.BaseType)
+        {
+            switch (type.Name)
+            {
+                case nameof(worldMeshNode):
+                case nameof(worldInstancedMeshNode):
+                case nameof(worldCookedStaticMeshNode):
+                case nameof(worldCookedGenericProxyMeshNode):
+                case nameof(worldEntityNode):
+                case nameof(worldPhysicalDestructionNode):
+                case nameof(worldFoliageNode):
+                    return (true, true);
+                case nameof(worldPopulationSpawnerNode):
+                    return (false, true);
+                case nameof(worldCookedStaticDecalNode):
+                case nameof(worldCookedAcousticSectorNode):
+                case nameof(worldEffectNode):
+                case nameof(worldStaticDecalNode):
+                case nameof(worldStaticOccluderMeshNode):
+                case nameof(worldInstancedOccluderNode):
+                case nameof(worldTerrainMeshNode):
+                    return (true, false);
+            }
+        }
+
+        return (false, false);
+    }
+
+    private static bool CheckMutationFields(YamlMappingNode node, string type, List<string> issues)
+    {
+        var applicable = false;
+        var fields = SupportedFields(type);
+        foreach (var (key, value) in node.Children)
+        {
+            if (key is not YamlScalarNode { Value: { } name })
+            {
+                continue;
+            }
+
+            if (name is "position" or "orientation" or "scale")
+            {
+                // Transform sizes and values have already been checked.
+                applicable = true;
+                continue;
+            }
+
+            bool? supported = name switch
+            {
+                "resource" or "mesh" or "meshRef" or "material" or "effect" or "entityTemplate" => fields.Resource,
+                "appearance" or "appearanceName" or "meshAppearance" => fields.Appearance,
+                _ => null
+            };
+            if (supported == false)
+            {
+                issues.Add($"ArchiveXL ignores {name} on {type}");
+            }
+            else if (supported == true && value is not YamlScalarNode { Value.Length: > 0 })
+            {
+                issues.Add($"{name} needs a scalar value");
+            }
+            else if (supported == true)
+            {
+                applicable = true;
+            }
+        }
+        return applicable;
+    }
+
     // LoadYAML / ParseSubMutations: a malformed position (3 or 4 numbers), orientation (4) or scale (3) skips the
     // whole entry. Singles are maps with an index and a transform (position: 4 numbers); without a valid expected*
     // there are none and the node is mutated as a whole; an invalid or out-of-range single is skipped on its own.
@@ -284,10 +364,14 @@ public static class SectorXlCheck
             }
         }
 
-        var problem = skipped > 0
-            ? $"{skipped} single {(kind == SectorElementKind.Actor ? "actor" : "instance")} mutation(s) invalid or out of range; ArchiveXL skips them"
-            : null;
-        return new XlNodeDeletion(index, type, elements.Count > 0 ? kind : SectorElementKind.None, elements.Count > 0 ? expected : 0, elements, problem);
+        var issues = new List<string>();
+        var applicable = CheckMutationFields(node, type, issues);
+        if (skipped > 0)
+        {
+            issues.Add($"{skipped} single {(kind == SectorElementKind.Actor ? "actor" : "instance")} mutation(s) invalid or out of range; ArchiveXL skips them");
+        }
+        var problem = issues.Count == 0 ? null : string.Join("; ", issues);
+        return new XlNodeDeletion(index, type, elements.Count > 0 ? kind : SectorElementKind.None, elements.Count > 0 ? expected : 0, elements, problem, applicable || elements.Count > 0);
     }
 
     private static bool IsValidSingleTransform(YamlMappingNode map)
@@ -330,10 +414,6 @@ public static class SectorXlCheck
             // checked first: with another class ArchiveXL leaves the node alone, whatever else the entry says
             problem = $"is {o.ClassName}, the file expects {entry.Type}";
         }
-        else if (entry.ParseProblem is not null)
-        {
-            problem = entry.ParseProblem;
-        }
         else if (entry.ExpectedElements < 0)
         {
             problem = "expected* missing or a single index is invalid or out of range; ArchiveXL drops the singles and removes the whole node";
@@ -345,15 +425,16 @@ public static class SectorXlCheck
             problem = $"has {o.Elements.Count} {what}, the file expects {entry.ExpectedElements}";
         }
 
+        if (isMutation && problem is null && (entry.ParseProblem is null || entry.HasApplicableMutation))
+        {
+            result.Mutated.Add(entry.Index);
+        }
+
+        problem ??= entry.ParseProblem;
         if (problem is not null)
         {
             result.RowProblems[entry.Index] = problem;
             result.Problems.Add($"#{entry.Index} {o.Name} ({label}): {problem}.");
-        }
-
-        if (isMutation && problem is null)
-        {
-            result.Mutated.Add(entry.Index);
         }
 
         // removals as ArchiveXL applies them: dropped singles mean the whole node

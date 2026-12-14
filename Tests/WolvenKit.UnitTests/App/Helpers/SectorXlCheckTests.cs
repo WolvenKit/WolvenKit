@@ -242,4 +242,50 @@ public class SectorXlCheckTests
         Assert.Equal(game, SectorXlCheck.Parse(yaml, new ArchiveXlConditions(new Version(2, 5, 0), ep1)).Count == 0);
         Assert.Equal(ep1.HasValue, SectorXlCheck.Parse(yaml, new ArchiveXlConditions(conditions.GameVersion, ep1 != true)).Count == 0);
     }
+
+    [Theory]
+    [InlineData("worldEntityNode", "appearance: burrito", true)]
+    [InlineData("worldInstancedDestructibleMeshNode", "meshAppearance: red", true)]
+    [InlineData("worldPopulationSpawnerNode", "appearanceName: crowd", true)]
+    [InlineData("worldPopulationSpawnerNode", "resource: test.ent", false)]
+    [InlineData("worldCookedStaticDecalNode", "material: logo.mi", true)]
+    [InlineData("worldStaticDecalNode", "appearance: red", false)]
+    [InlineData("worldCookedCollisionNode", "resource: logo.mesh", false)]
+    [InlineData("worldCookedCollisionNode", "# appearance: red", true)]
+    [InlineData("worldMeshNode", "mesh: [one, two]", false)]
+    [InlineData("worldEntityNode", "appearance: {name: one}", false)]
+    public void CheckActiveMutationFieldsByNodeType(string type, string field, bool valid)
+    {
+        var yaml = $"""
+            streaming:
+              sectors:
+                - path: x
+                  expectedNodes: 1
+                  nodeMutations:
+                    - index: 0
+                      type: {type}
+                      position: [1, 2, 3]
+                      {field}
+            """;
+        var result = SectorXlCheck.Check(Assert.Single(SectorXlCheck.Parse(yaml)), [Row(0, type)]);
+        Assert.Contains(0, result.Mutated); // The position still applies.
+        Assert.Equal(!valid, result.RowProblems.ContainsKey(0));
+        Assert.Equal(valid ? 0 : 1, result.Problems.Count);
+    }
+
+    [Fact]
+    public void UnsupportedAppearanceAloneDoesNotMarkNodeAsMutated()
+    {
+        const string yaml = """
+            streaming:
+              sectors:
+                - path: x
+                  expectedNodes: 1
+                  nodeMutations:
+                    - {index: 0, type: worldCollisionNode, appearance: red}
+            """;
+        var result = SectorXlCheck.Check(Assert.Single(SectorXlCheck.Parse(yaml)), [Row(0, "worldCollisionNode")]);
+        Assert.Empty(result.Mutated);
+        Assert.Contains("ignores appearance", result.RowProblems[0]);
+    }
 }

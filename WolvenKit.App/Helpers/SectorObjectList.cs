@@ -401,7 +401,7 @@ public static class SectorObjectList
     /// file already has.
     /// </summary>
     public static string BuildXlRemoval(string sectorPath, int expectedNodes, IEnumerable<SectorObject> objects, bool entriesOnly = false,
-        ArchiveXlConditions? conditions = null)
+        ArchiveXlConditions? conditions = null, bool includeComments = true)
     {
         var text = new StringBuilder();
         if (!entriesOnly)
@@ -411,8 +411,10 @@ public static class SectorObjectList
 
         foreach (var o in objects.OrderBy(o => o.NodeDataIndex))
         {
-            var detail = o.Detail is { Length: > 0 } d ? $", {d}" : "";
-            text.AppendLine(CultureInfo.InvariantCulture, $"        # {o.Name}{detail} ({o.VariantName}) at {o.Position}");
+            if (includeComments)
+            {
+                AppendObjectComment(text, o, removal: true);
+            }
             text.AppendLine(CultureInfo.InvariantCulture, $"        - index: {o.NodeDataIndex}");
             text.AppendLine(CultureInfo.InvariantCulture, $"          type: {o.ClassName}");
 
@@ -430,15 +432,54 @@ public static class SectorObjectList
         return text.ToString();
     }
 
+    private static void AppendObjectComment(StringBuilder text, SectorObject o, bool removal)
+    {
+        var parts = new List<string>();
+        var debug = o.DebugName?.Trim();
+        var name = o.Name == o.DebugName ? o.Group : o.Name;
+        if (!string.IsNullOrEmpty(debug) && debug is not ("EntityNode" or "MeshNode" or "StaticMeshNode" or "Node" or "None") &&
+            !o.ClassName.Equals("world" + debug, StringComparison.OrdinalIgnoreCase) &&
+            !o.ClassName.Equals(debug, StringComparison.OrdinalIgnoreCase) &&
+            !name.Equals(debug, StringComparison.OrdinalIgnoreCase) &&
+            !name.StartsWith(debug + ".", StringComparison.OrdinalIgnoreCase))
+        {
+            parts.Add(debug);
+        }
+
+        parts.Add(name);
+        if (!string.IsNullOrWhiteSpace(o.Appearance))
+        {
+            parts.Add(o.Appearance);
+        }
+        if (!string.IsNullOrWhiteSpace(o.Detail))
+        {
+            parts.Add(o.Detail);
+        }
+        if (o.InnerIndex >= 0)
+        {
+            parts.Add(FormattableString.Invariant($"Cooked Instance {o.InnerIndex}"));
+        }
+        if (removal || o.Resource is null)
+        {
+            parts.Add(o.VariantName);
+        }
+        if (removal)
+        {
+            parts.Add(o.Position);
+        }
+
+        text.Append("        # ").AppendLine(string.Join(" | ", parts).ReplaceLineEndings(" "));
+    }
+
     /// <summary>
     /// An ArchiveXL mutation of these objects: the same sector header as a removal, then for each object its
     /// <c>index</c> (the nodeData entry) and <c>type</c> with its current <c>position</c>, <c>orientation</c> (i, j, k, r)
-    /// and <c>scale</c>, ready to edit. Debug name, resource and appearance go in comments, as in WolvenBench's
-    /// "Copy AXL node mutation", so the file says what each entry is. With <paramref name="entriesOnly"/>, only the
+    /// and <c>scale</c>, ready to edit. Supported resource and appearance overrides stay commented out
+    /// even when object labels are off. With <paramref name="entriesOnly"/>, only the
     /// entries, indented to go under the nodeMutations of a sector the file already has.
     /// </summary>
     public static string BuildXlMutation(string sectorPath, int expectedNodes, IEnumerable<SectorObject> objects, bool entriesOnly = false,
-        ArchiveXlConditions? conditions = null)
+        ArchiveXlConditions? conditions = null, bool includeComments = true)
     {
         var text = new StringBuilder();
         if (!entriesOnly)
@@ -448,21 +489,21 @@ public static class SectorObjectList
 
         foreach (var o in objects.OrderBy(o => o.NodeDataIndex))
         {
+            if (includeComments)
+            {
+                AppendObjectComment(text, o, removal: false);
+            }
             text.AppendLine(CultureInfo.InvariantCulture, $"        - index: {o.NodeDataIndex}");
-            if (o.DebugName is { Length: > 0 })
-            {
-                text.AppendLine(CultureInfo.InvariantCulture, $"          # [Debug Name: {o.DebugName}]");
-            }
-
             text.AppendLine(CultureInfo.InvariantCulture, $"          type: {o.ClassName}");
-            if (o.Resource is { Length: > 0 })
-            {
-                text.AppendLine(CultureInfo.InvariantCulture, $"          # resource: {o.Resource}");
-            }
 
-            if (o.Appearance is { Length: > 0 })
+            var fields = SectorXlCheck.SupportedFields(o.ClassName);
+            if (fields.Resource && o.Resource is { Length: > 0 })
             {
-                text.AppendLine(CultureInfo.InvariantCulture, $"          # appearance: {o.Appearance}");
+                text.AppendLine($"          # resource: {o.Resource.ReplaceLineEndings(" ")}");
+            }
+            if (fields.Appearance && o.Appearance is { Length: > 0 })
+            {
+                text.AppendLine($"          # appearance: {o.Appearance.ReplaceLineEndings(" ")}");
             }
 
             var (x, y, z) = o.EntryPosition;
@@ -628,7 +669,7 @@ public static class SectorObjectList
         string? detail = null;
         if (Property(type, "NumActors")?.GetValue(inner) is CUInt16 actors)
         {
-            detail = $"{(ushort)actors} actors";
+            detail = (ushort)actors == 1 ? "1 actor" : $"{(ushort)actors} actors";
         }
         else if (node is worldInstancedMeshNode { Buffer.Data: worldInstancedMeshNodeBuffer buffer } && index < buffer.TransformRanges.Count)
         {
