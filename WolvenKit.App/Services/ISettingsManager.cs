@@ -196,6 +196,9 @@ public interface ISettingsManager : ISettingsDto, INotifyPropertyChanged
 
     string LastLaunchProfile { get; set; }
 
+    /// <summary>Mesh and entity previews: "Generate on Appearance Switch" in the Materials section.</summary>
+    bool PreviewGenerateOnAppearanceSwitch { get; set; }
+
     bool ShowRedmodInRibbon { get; set; }
 
     bool UseValidatingEditor { get; set; }
