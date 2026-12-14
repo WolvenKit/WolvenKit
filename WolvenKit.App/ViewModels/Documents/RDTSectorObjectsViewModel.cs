@@ -446,15 +446,21 @@ public partial class RDTSectorObjectsViewModel : RedDocumentTabViewModel
     /// </summary>
     public void CopyXlMutation(IEnumerable<SectorObject> selected, bool entriesOnly = false)
     {
-        var items = selected.ToList();
-        if (items.Count == 0)
+        var items = selected.Union(Objects.Where(o => o.Elements.Any(e => e.IsChecked))).ToList();
+        if (items.Count > 0 && TryGetCopyConditions(entriesOnly, out var conditions))
         {
-            return;
-        }
+            string yaml;
+            try
+            {
+                yaml = SectorObjectList.BuildXlMutation(RelativeFilePath, Objects.Count, items, entriesOnly, conditions, IncludeObjectComments);
+            }
+            catch (InvalidOperationException ex)
+            {
+                Interactions.ShowMessageBox(ex.Message, "Copy ArchiveXL", WMessageBoxButtons.Ok, WMessageBoxImage.Warning);
+                return;
+            }
 
-        if (TryGetCopyConditions(entriesOnly, out var conditions))
-        {
-            Clipboard.SetText(SectorObjectList.BuildXlMutation(RelativeFilePath, Objects.Count, items, entriesOnly, conditions, IncludeObjectComments));
+            Clipboard.SetText(yaml);
         }
     }
 
