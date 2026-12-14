@@ -46,6 +46,7 @@ public partial class RDTMeshViewModel
     [ObservableProperty] private bool _showSectorFoliage = true;
     [ObservableProperty] private bool _colorSectorAreas = true;
     [ObservableProperty] private bool _showSectorAreas = true;
+    [ObservableProperty] private bool _showSectorDecals = true;
 
     /// <summary>Area volumes without the color by type.</summary>
     private static readonly SharpDX.Color4 s_plainAreaColor = new(1f, 1f, 1f, 0.1f);
@@ -56,6 +57,8 @@ public partial class RDTMeshViewModel
     private List<Element3D>? _sectorFoliageGroups;
     private List<(PBRMaterial Material, SharpDX.Color4 Color)>? _sectorAreaMaterials;
     private List<Element3D>? _sectorAreaGroups;
+    private List<Element3D>? _sectorDecalGroups;
+    private List<(PBRMaterial Material, ResourcePath Texture, SharpDX.Color4 Color)>? _sectorDecalMaterials;
 
     private SectorGroup? _soloSector;
 
@@ -71,6 +74,8 @@ public partial class RDTMeshViewModel
 
     partial void OnShowSectorAreasChanged(bool value) => ApplySectorVisibility(SectorSwitches.Areas);
 
+    partial void OnShowSectorDecalsChanged(bool value) => ApplySectorVisibility(SectorSwitches.Decals);
+
     [System.Flags]
     private enum SectorSwitches
     {
@@ -79,7 +84,8 @@ public partial class RDTMeshViewModel
         Foliage = 4,
         Areas = 8,
         AreaColors = 16,
-        All = Variants | Proxies | Foliage | Areas | AreaColors,
+        Decals = 32,
+        All = Variants | Proxies | Foliage | Areas | AreaColors | Decals,
     }
 
     private void BeginSectorRegistry()
@@ -89,6 +95,8 @@ public partial class RDTMeshViewModel
         _sectorFoliageGroups = new();
         _sectorAreaMaterials = new();
         _sectorAreaGroups = new();
+        _sectorDecalGroups = new();
+        _sectorDecalMaterials = new();
     }
 
     private void EndSectorRegistry(SectorGroup element, worldStreamingSector data, int nodeDataCount)
@@ -99,6 +107,8 @@ public partial class RDTMeshViewModel
         element.FoliageGroups = _sectorFoliageGroups ?? new();
         element.AreaMaterials = _sectorAreaMaterials ?? new();
         element.AreaGroups = _sectorAreaGroups ?? new();
+        element.DecalGroups = _sectorDecalGroups ?? new();
+        element.DecalMaterials = _sectorDecalMaterials ?? new();
         element.RangeStarts = data.VariantIndices.Select(x => (int)x).ToArray();
         element.PersistentRange = data.PersisentNodeIndex;
         _sectorPlacements = null;
@@ -106,6 +116,8 @@ public partial class RDTMeshViewModel
         _sectorFoliageGroups = null;
         _sectorAreaMaterials = null;
         _sectorAreaGroups = null;
+        _sectorDecalGroups = null;
+        _sectorDecalMaterials = null;
     }
 
     /// <summary>A scene element placed by these nodeData entries (it shows when any of them does).</summary>
@@ -122,6 +134,11 @@ public partial class RDTMeshViewModel
     private void RegisterSectorFoliage(Element3D group) => _sectorFoliageGroups?.Add(group);
 
     private void RegisterSectorArea(Element3D group) => _sectorAreaGroups?.Add(group);
+
+    private void RegisterSectorDecal(Element3D group) => _sectorDecalGroups?.Add(group);
+
+    private void RegisterSectorDecalMaterial(PBRMaterial material, ResourcePath texture, SharpDX.Color4 color) =>
+        _sectorDecalMaterials?.Add((material, texture, color));
 
     /// <summary>An area volume material and its color by type; returns the color to start with.</summary>
     private SharpDX.Color4 RegisterSectorAreaMaterial(PBRMaterial material, SharpDX.Color4 color)
@@ -231,6 +248,14 @@ public partial class RDTMeshViewModel
             foreach (var group in sector.FoliageGroups)
             {
                 group.IsRendering = ShowSectorFoliage;
+            }
+        }
+
+        if (what.HasFlag(SectorSwitches.Decals))
+        {
+            foreach (var group in sector.DecalGroups)
+            {
+                group.IsRendering = ShowSectorDecals;
             }
         }
 
