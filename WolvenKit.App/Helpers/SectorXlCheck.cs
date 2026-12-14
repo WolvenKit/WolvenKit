@@ -318,7 +318,7 @@ public static class SectorXlCheck
     }
 
     // LoadYAML / ParseSubMutations: a malformed position (3 or 4 numbers), orientation (4) or scale (3) skips the
-    // whole entry. Singles are maps with an index and a transform (position: 4 numbers); without a valid expected*
+    // whole entry. Singles are maps with an index and a transform (position: 3 or 4 numbers); without a valid expected*
     // there are none and the node is mutated as a whole; an invalid or out-of-range single is skipped on its own.
     private static XlNodeDeletion ReadMutation(YamlMappingNode node, int index, string type)
     {
@@ -377,7 +377,7 @@ public static class SectorXlCheck
     private static bool IsValidSingleTransform(YamlMappingNode map)
     {
         var any = false;
-        foreach (var (name, sizes) in new[] { ("position", new[] { 4 }), ("orientation", new[] { 4 }), ("scale", new[] { 3 }) })
+        foreach (var (name, sizes) in new[] { ("position", new[] { 3, 4 }), ("orientation", new[] { 4 }), ("scale", new[] { 3 }) })
         {
             if (Child(map, name) is not { } value)
             {

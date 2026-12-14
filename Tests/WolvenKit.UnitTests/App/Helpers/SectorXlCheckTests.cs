@@ -103,7 +103,7 @@ public class SectorXlCheckTests
                   expectedInstances: 3
                   instanceMutations:
                     - index: 0
-                      position: [1, 2, 3, 0]
+                      position: [1, 2, 3]
                     - index: 9
                       position: [1, 2, 3, 0]
                 - index: 0

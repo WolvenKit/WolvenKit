@@ -134,15 +134,15 @@
                         Click="CopyXlRemoval_OnClick" />
                     <MenuItem
                         Header="Copy ArchiveXL removal entries only"
-                        ToolTip="Only the selected rows' entries, indented to go under nodeDeletions of this sector in a file that already has it"
+                        ToolTip="Only entries for selected rows and checked elements, indented to go under nodeDeletions of this sector in a file that already has it"
                         Click="CopyXlRemovalEntries_OnClick" />
                     <MenuItem
                         Header="Copy ArchiveXL mutation (.xl)"
-                        ToolTip="Streaming / sectors, this sector's path and expectedNodes, then nodeMutations for the selected rows: index, type and their current position, orientation and scale to edit"
+                        ToolTip="Copy transforms for selected rows and checked elements. With no checks, worldInstancedMeshNode exports all instances. Other nodes export the node transform."
                         Click="CopyXlMutation_OnClick" />
                     <MenuItem
                         Header="Copy ArchiveXL mutation entries only"
-                        ToolTip="Only the selected rows' entries, indented to go under nodeMutations of this sector in a file that already has it. A sector with only nodeDeletions so far needs a nodeMutations: line above them, at the same indent as nodeDeletions:"
+                        ToolTip="Only entries for selected rows and checked elements, indented to go under nodeMutations of this sector in a file that already has it. A sector with only nodeDeletions so far needs a nodeMutations: line above them, at the same indent as nodeDeletions:"
                         Click="CopyXlMutationEntries_OnClick" />
                     <Separator />
                     <MenuItem
@@ -290,7 +290,7 @@
                 </Style>
             </DataGrid.RowStyle>
 
-            <!-- instances / collision actors of the selected row: ticked ones are removed on their own by Copy ArchiveXL removal -->
+            <!-- instances / collision actors of the selected row: checked elements for ArchiveXL removals and mutations -->
             <DataGrid.RowDetailsTemplate>
                 <DataTemplate>
                     <!-- as wide as the grid, so the actor / instance boxes wrap instead of making one long line -->
@@ -302,7 +302,8 @@
                         <StackPanel>
                             <TextBlock
                                 Foreground="{DynamicResource ContentForegroundAlt}"
-                                Text="Tick the ones to remove on their own with Copy ArchiveXL removal (all or none: the whole object)" />
+                                TextWrapping="Wrap"
+                                Text="Check instances or actors to copy individual mutations or removals. For removal, all or none means the whole object." />
                             <ItemsControl ItemsSource="{Binding Elements}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>

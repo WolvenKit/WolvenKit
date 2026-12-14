@@ -13,7 +13,7 @@ using static WolvenKit.RED4.Types.Enums;
 
 namespace WolvenKit.App.Helpers;
 
-/// <summary>What the elements of an object are, for an .xl removal of single ones.</summary>
+/// <summary>What the elements of an object are, for individual .xl removals and mutations.</summary>
 public enum SectorElementKind
 {
     None,
@@ -25,13 +25,25 @@ public enum SectorElementKind
     Actor,
 }
 
-/// <summary>One instance or collision actor of an object, ticked to be removed on its own.</summary>
+internal readonly record struct SectorElementTransform(
+    (float X, float Y, float Z) Position,
+    (float I, float J, float K, float R) Orientation,
+    (float X, float Y, float Z)? Scale = null)
+{
+    public static SectorElementTransform FromWorld(WorldPosition p, Quaternion q, Vector3? scale = null) =>
+        new(((float)(CFloat)p.X, (float)(CFloat)p.Y, (float)(CFloat)p.Z),
+            (q.I, q.J, q.K, q.R), scale is null ? null : (scale.X, scale.Y, scale.Z));
+}
+
+/// <summary>One instance or collision actor selectable for removal or mutation.</summary>
 public sealed partial class SectorObjectElement : ObservableObject
 {
     public required int Index { get; init; }
 
     /// <summary>"instance 2 at -780.1, 985.6, 12.2", "actor 3".</summary>
     public required string Text { get; init; }
+
+    internal SectorElementTransform? Transform { get; init; }
 
     [ObservableProperty] private bool _isChecked;
 }
@@ -59,7 +71,7 @@ public sealed class SectorObject
     /// <summary>RedHotTools' target group of the class (Mesh, Collision, Area...).</summary>
     public string TargetGroup { get; init; } = SectorTargetGroups.Other;
 
-    /// <summary>Instances or actors that an .xl removal can remove one by one; none for other objects.</summary>
+    /// <summary>Instances or actors that ArchiveXL can remove or mutate individually; none for other objects.</summary>
     public SectorElementKind ElementKind { get; init; }
 
     public IReadOnlyList<SectorObjectElement> Elements { get; init; } = [];
@@ -250,13 +262,13 @@ public static class SectorObjectList
 
             // instanced meshes keep their transforms in world space in the node; the entry's own is the origin
             var (x, y, z) = ((float)entry.Transform.Position.X, (float)entry.Transform.Position.Y, (float)entry.Transform.Position.Z);
-            if (FirstInstancePosition(node, inner) is { } first)
+            var (elementKind, elements) = Elements(node, inner, entry);
+            if (node is worldInstancedMeshNode && elements.FirstOrDefault()?.Transform is { Position: var first })
             {
                 (x, y, z) = first;
             }
 
             var group = GroupName(className);
-            var (elementKind, elements) = Elements(node, inner, entry);
             result.Add(new SectorObject
             {
                 TargetGroup = SectorTargetGroups.Of(className),
@@ -301,11 +313,11 @@ public static class SectorObjectList
     }
 
     /// <summary>
-    /// The instances or collision actors of an object that ArchiveXL can remove one by one, counted as it counts them
+    /// The instances or collision actors of an object that ArchiveXL can remove or mutate individually, counted as it counts them
     /// (expectedInstances / expectedActors): the transform range of an instanced mesh, the instance transforms of a
     /// destructible instanced mesh, the actors of a collision node or of the inner node of a cooked one.
     /// </summary>
-    private static (SectorElementKind Kind, IReadOnlyList<SectorObjectElement> Elements) Elements(
+    internal static (SectorElementKind Kind, IReadOnlyList<SectorObjectElement> Elements) Elements(
         RedBaseClass? node, int inner, ICompiledNodeInstanceSetupInfo entry)
     {
         switch (node)
@@ -321,13 +333,17 @@ public static class SectorObjectList
                 var list = new List<SectorObjectElement>(count);
                 for (var i = 0; i < count; i++)
                 {
+                    SectorElementTransform? transform = null;
                     var text = $"instance {i}";
-                    if (start + i < world.Transforms.Count && world.Transforms[start + i]?.Transform.Position is { } p)
+                    if (start + i < world.Transforms.Count &&
+                        world.Transforms[start + i] is { Transform: { Position: { } p, Orientation: { } q }, Scale: { } size })
                     {
-                        text += " at " + FormatPosition((float)(CFloat)p.X, (float)(CFloat)p.Y, (float)(CFloat)p.Z);
+                        transform = SectorElementTransform.FromWorld(p, q, size);
+                        var (x, y, z) = transform.Value.Position;
+                        text += " at " + FormatPosition(x, y, z);
                     }
 
-                    list.Add(new SectorObjectElement { Index = i, Text = text });
+                    list.Add(new SectorObjectElement { Index = i, Text = text, Transform = transform });
                 }
 
                 return (SectorElementKind.Instance, list);
@@ -342,55 +358,52 @@ public static class SectorObjectList
                 var list = new List<SectorObjectElement>(destructible.InstanceTransforms.Count);
                 for (var i = 0; i < destructible.InstanceTransforms.Count; i++)
                 {
+                    SectorElementTransform? transform = null;
                     var text = $"instance {i}";
                     if (destructible.InstanceTransforms[i] is { } t)
                     {
-                        var local = new System.Numerics.Vector3(t.Position.X, t.Position.Y, t.Position.Z) * scale;
-                        var p = origin + System.Numerics.Vector3.Transform(local, rotation);
+                        var local = new System.Numerics.Vector3(t.Position.X, t.Position.Y, t.Position.Z);
+                        var p = origin + System.Numerics.Vector3.Transform(local * scale, rotation);
+                        // ArchiveXL converts back with the inverse entry transform, without entry scale.
+                        var worldPosition = origin + System.Numerics.Vector3.Transform(local, rotation);
+                        var q = t.Orientation;
+                        var orientation = System.Numerics.Quaternion.Normalize(rotation * new System.Numerics.Quaternion(q.I, q.J, q.K, q.R));
+                        transform = new SectorElementTransform((worldPosition.X, worldPosition.Y, worldPosition.Z),
+                            (orientation.X, orientation.Y, orientation.Z, orientation.W));
                         text += " at " + FormatPosition(p.X, p.Y, p.Z);
                     }
 
-                    list.Add(new SectorObjectElement { Index = i, Text = text });
+                    list.Add(new SectorObjectElement { Index = i, Text = text, Transform = transform });
                 }
 
                 return (SectorElementKind.Instance, list);
             }
-            case worldCookedCollisionNode { Buffer.Data: worldCookedCollisionInfoBuffer infos }
+            case worldCookedCollisionNode { Buffer.Data: worldCookedCollisionInfoBuffer infos } cooked
                 when inner >= 0 && inner < infos.CollisionNodeInfos.Count:
-                return (SectorElementKind.Actor, Actors(infos.CollisionNodeInfos[inner].NumActors));
+            {
+                var actors = cooked.CompiledData?.Data is worldCookedCollisionNodeBuffer data && inner < data.CollisionNodes.Count
+                    ? data.CollisionNodes[inner].Actors : null;
+                return (SectorElementKind.Actor, Actors(infos.CollisionNodeInfos[inner].NumActors, i =>
+                    actors != null && i < actors.Count && actors[i]?.Transform is { } t
+                        ? SectorElementTransform.FromWorld(t.Position, t.Orientation) : null));
+            }
             case worldCollisionNode collision:
-                return (SectorElementKind.Actor, Actors(collision.NumActors));
+            {
+                var actors = (collision.CompiledData?.Data as CollisionBuffer)?.Actors;
+                return (SectorElementKind.Actor, Actors(collision.NumActors, i =>
+                    actors != null && i < actors.Count && actors[i] is { } actor
+                        ? SectorElementTransform.FromWorld(actor.Position, actor.Orientation) : null));
+            }
             default:
                 return (SectorElementKind.None, []);
         }
     }
 
-    private static List<SectorObjectElement> Actors(ushort count) =>
-        Enumerable.Range(0, count).Select(i => new SectorObjectElement { Index = i, Text = $"actor {i}" }).ToList();
+    private static List<SectorObjectElement> Actors(ushort count, Func<int, SectorElementTransform?> read) =>
+        Enumerable.Range(0, count).Select(i => new SectorObjectElement { Index = i, Text = $"actor {i}", Transform = read(i) }).ToList();
 
     internal static string FormatPosition(float x, float y, float z) =>
         string.Format(CultureInfo.InvariantCulture, "{0:0.##}, {1:0.##}, {2:0.##}", x, y, z);
-
-    /// <summary>World position of the first transform of an instanced mesh's range, if the node is one.</summary>
-    private static (float X, float Y, float Z)? FirstInstancePosition(RedBaseClass? node, int inner)
-    {
-        if (node is not worldInstancedMeshNode
-            {
-                Buffer.Data: worldInstancedMeshNodeBuffer buffer,
-                CookedWorldTransformsBuffer.Data: WorldTransformsBuffer world,
-            } || inner < 0 || inner >= buffer.TransformRanges.Count)
-        {
-            return null;
-        }
-
-        var index = (int)(ushort)buffer.TransformRanges[inner].TransformIndex;
-        if (index >= world.Transforms.Count || world.Transforms[index]?.Transform.Position is not { } position)
-        {
-            return null;
-        }
-
-        return ((float)(CFloat)position.X, (float)(CFloat)position.Y, (float)(CFloat)position.Z);
-    }
 
     /// <summary>
     /// An ArchiveXL removal of these objects from the sector: <c>index</c> is the nodeData entry and <c>type</c> the
@@ -474,7 +487,8 @@ public static class SectorObjectList
     /// <summary>
     /// An ArchiveXL mutation of these objects: the same sector header as a removal, then for each object its
     /// <c>index</c> (the nodeData entry) and <c>type</c> with its current <c>position</c>, <c>orientation</c> (i, j, k, r)
-    /// and <c>scale</c>, ready to edit. Supported resource and appearance overrides stay commented out
+    /// and <c>scale</c>, ready to edit. Checked elements override the entry transform. Regular instanced meshes
+    /// default to all instances. Supported resource and appearance overrides stay commented out
     /// even when object labels are off. With <paramref name="entriesOnly"/>, only the
     /// entries, indented to go under the nodeMutations of a sector the file already has.
     /// </summary>
@@ -506,15 +520,48 @@ public static class SectorObjectList
                 text.AppendLine($"          # appearance: {o.Appearance.ReplaceLineEndings(" ")}");
             }
 
-            var (x, y, z) = o.EntryPosition;
-            var (i, j, k, r) = o.EntryOrientation;
-            var (sx, sy, sz) = o.EntryScale;
-            text.AppendLine(CultureInfo.InvariantCulture, $"          position: [{Number(x)}, {Number(y)}, {Number(z)}, 0.0]");
-            text.AppendLine(CultureInfo.InvariantCulture, $"          orientation: [{Number(i)}, {Number(j)}, {Number(k)}, {Number(r)}]");
-            text.AppendLine(CultureInfo.InvariantCulture, $"          scale: [{Number(sx)}, {Number(sy)}, {Number(sz)}]");
+            var hasChecked = o.Elements.Any(e => e.IsChecked);
+            if (!hasChecked && o.ClassName != nameof(worldInstancedMeshNode))
+            {
+                AppendTransform(text, "          ", new SectorElementTransform(o.EntryPosition, o.EntryOrientation, o.EntryScale));
+                continue;
+            }
+
+            if (o.Elements.Count == 0)
+            {
+                throw new InvalidOperationException($"Cannot read instance transforms for nodeData #{o.NodeDataIndex}.");
+            }
+
+            var (expected, mutations) = o.ElementKind == SectorElementKind.Actor
+                ? ("expectedActors", "actorMutations")
+                : ("expectedInstances", "instanceMutations");
+            text.AppendLine(CultureInfo.InvariantCulture, $"          {expected}: {o.Elements.Count}");
+            text.AppendLine($"          {mutations}:");
+            foreach (var element in o.Elements.Where(e => !hasChecked || e.IsChecked))
+            {
+                if (element.Transform is not { } transform)
+                {
+                    throw new InvalidOperationException($"Cannot read the transform for nodeData #{o.NodeDataIndex}, {element.Text}.");
+                }
+
+                text.AppendLine(CultureInfo.InvariantCulture, $"            - index: {element.Index}");
+                AppendTransform(text, "              ", transform);
+            }
         }
 
         return text.ToString();
+    }
+
+    private static void AppendTransform(StringBuilder text, string indent, SectorElementTransform transform)
+    {
+        var (x, y, z) = transform.Position;
+        var (i, j, k, r) = transform.Orientation;
+        text.AppendLine($"{indent}position: [{Number(x)}, {Number(y)}, {Number(z)}, 0.0]");
+        text.AppendLine($"{indent}orientation: [{Number(i)}, {Number(j)}, {Number(k)}, {Number(r)}]");
+        if (transform.Scale is { } scale)
+        {
+            text.AppendLine($"{indent}scale: [{Number(scale.X)}, {Number(scale.Y)}, {Number(scale.Z)}]");
+        }
     }
 
     private static void AppendXlHeader(StringBuilder text, string sectorPath, int expectedNodes, string listKey,
