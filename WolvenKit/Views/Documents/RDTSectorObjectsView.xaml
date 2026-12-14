@@ -28,7 +28,7 @@
                     Margin="{DynamicResource WolvenKitMarginTinyLeft}"
                     Padding="8,2"
                     Content="Check .xl..."
-                    ToolTip="Check an ArchiveXL removal against this sector, as ArchiveXL does: marks what it removes, flags what no longer matches (after a game patch the indices point at other objects)"
+                    ToolTip="Check removals and mutations for the installed game version and DLC, including ArchiveXL 1.29 conditions"
                     Command="{Binding CheckXlCommand}" />
                 <CheckBox
                     DockPanel.Dock="Right"
@@ -86,6 +86,7 @@
                 Margin="{DynamicResource WolvenKitMarginTinyTop}"
                 Foreground="{DynamicResource WolvenKitOrange}"
                 Text="{Binding XlSummary}"
+                TextWrapping="Wrap"
                 Visibility="{Binding HasXl, Converter={StaticResource BooleanToVisibilityConverter}}" />
         </StackPanel>
 
@@ -143,6 +144,11 @@
                         Header="Copy ArchiveXL mutation entries only"
                         ToolTip="Only the selected rows' entries, indented to go under nodeMutations of this sector in a file that already has it. A sector with only nodeDeletions so far needs a nodeMutations: line above them, at the same indent as nodeDeletions:"
                         Click="CopyXlMutationEntries_OnClick" />
+                    <MenuItem
+                        Header="Limit .xl copies to installed game version and DLC"
+                        IsCheckable="True"
+                        IsChecked="{Binding LimitXlToInstallation, Mode=TwoWay}"
+                        ToolTip="Add $game and $dlc to the sector block (ArchiveXL 1.29+). Does not affect entries-only copies." />
                     <Separator />
                     <MenuItem
                         Header="Copy class, indices and position"

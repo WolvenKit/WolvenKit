@@ -400,12 +400,13 @@ public static class SectorObjectList
     /// With <paramref name="entriesOnly"/>, only the entries, indented to go under the nodeDeletions of a sector the
     /// file already has.
     /// </summary>
-    public static string BuildXlRemoval(string sectorPath, int expectedNodes, IEnumerable<SectorObject> objects, bool entriesOnly = false)
+    public static string BuildXlRemoval(string sectorPath, int expectedNodes, IEnumerable<SectorObject> objects, bool entriesOnly = false,
+        ArchiveXlConditions? conditions = null)
     {
         var text = new StringBuilder();
         if (!entriesOnly)
         {
-            AppendXlHeader(text, sectorPath, expectedNodes, "nodeDeletions");
+            AppendXlHeader(text, sectorPath, expectedNodes, "nodeDeletions", conditions);
         }
 
         foreach (var o in objects.OrderBy(o => o.NodeDataIndex))
@@ -436,12 +437,13 @@ public static class SectorObjectList
     /// "Copy AXL node mutation", so the file says what each entry is. With <paramref name="entriesOnly"/>, only the
     /// entries, indented to go under the nodeMutations of a sector the file already has.
     /// </summary>
-    public static string BuildXlMutation(string sectorPath, int expectedNodes, IEnumerable<SectorObject> objects, bool entriesOnly = false)
+    public static string BuildXlMutation(string sectorPath, int expectedNodes, IEnumerable<SectorObject> objects, bool entriesOnly = false,
+        ArchiveXlConditions? conditions = null)
     {
         var text = new StringBuilder();
         if (!entriesOnly)
         {
-            AppendXlHeader(text, sectorPath, expectedNodes, "nodeMutations");
+            AppendXlHeader(text, sectorPath, expectedNodes, "nodeMutations", conditions);
         }
 
         foreach (var o in objects.OrderBy(o => o.NodeDataIndex))
@@ -479,12 +481,24 @@ public static class SectorObjectList
     /// Updater and Removal Editor read the version a file was made for from it), streaming / sectors, the sector's path
     /// and expectedNodes, and the list's key.
     /// </summary>
-    private static void AppendXlHeader(StringBuilder text, string sectorPath, int expectedNodes, string listKey)
+    private static void AppendXlHeader(StringBuilder text, string sectorPath, int expectedNodes, string listKey,
+        ArchiveXlConditions? conditions)
     {
-        text.AppendLine(CultureInfo.InvariantCulture, $"# Game version: {GameVersionText((int)gameGameVersion.Current)}");
+        var version = conditions?.GameVersion is { } game
+            ? GameVersionText(game.Major * 1000 + game.Minor * 100 + game.Build * 10)
+            : GameVersionText((int)gameGameVersion.Current);
+        text.AppendLine($"# Game version: {version}");
         text.AppendLine("streaming:");
         text.AppendLine("  sectors:");
         text.AppendLine(CultureInfo.InvariantCulture, $"    - path: {sectorPath.Replace('/', '\\')}");
+        if (conditions?.GameVersion is { } target)
+        {
+            text.AppendLine($"      $game: '{target}'");
+        }
+        if (conditions?.HasExpansion is { } ep1)
+        {
+            text.AppendLine($"      $dlc: {(ep1 ? "ep1" : "none")}");
+        }
         text.AppendLine(CultureInfo.InvariantCulture, $"      expectedNodes: {expectedNodes}");
         text.AppendLine(CultureInfo.InvariantCulture, $"      {listKey}:");
     }

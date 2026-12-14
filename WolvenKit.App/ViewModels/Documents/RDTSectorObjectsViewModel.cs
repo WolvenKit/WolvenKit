@@ -24,9 +24,10 @@ public partial class RDTSectorObjectsViewModel : RedDocumentTabViewModel
 
     private readonly worldStreamingSector _sector;
 
-    public RDTSectorObjectsViewModel(worldStreamingSector sector, RedDocumentViewModel file) : base(file, "Sector Objects")
+    public RDTSectorObjectsViewModel(worldStreamingSector sector, RedDocumentViewModel file, string? executable) : base(file, "Sector Objects")
     {
         _sector = sector;
+        _executable = executable;
         Categories = [AllCategories, .. SectorObjectList.CategoryNames];
         TargetGroups = [AllTargetGroups, .. SectorTargetGroups.Names];
     }
@@ -84,7 +85,12 @@ public partial class RDTSectorObjectsViewModel : RedDocumentTabViewModel
     [ObservableProperty] private bool _hasXl;
 
     // the sector's block of the checked .xl: applied again each time the list is built
-    private XlSectorBlock? _xlBlock;
+    [ObservableProperty] private bool _limitXlToInstallation;
+
+    private readonly string? _executable;
+    private List<XlSectorBlock>? _xlBlocks;
+    private string _xlContext = "";
+    private List<string> _xlProblems = [];
     private string _xlFileName = "";
 
     public IReadOnlyList<string> Categories { get; }
@@ -239,7 +245,7 @@ public partial class RDTSectorObjectsViewModel : RedDocumentTabViewModel
     {
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
-            Title = "Check an ArchiveXL removal against this sector",
+            Title = "Check ArchiveXL removals and mutations against this sector",
             Filter = "ArchiveXL files (*.xl)|*.xl|YAML files (*.yaml;*.yml)|*.yaml;*.yml|All files (*.*)|*.*",
         };
         if (dialog.ShowDialog() != true)
@@ -248,29 +254,38 @@ public partial class RDTSectorObjectsViewModel : RedDocumentTabViewModel
         }
 
         List<XlSectorBlock> blocks;
+        ArchiveXlConditions conditions;
         try
         {
-            blocks = SectorXlCheck.Parse(System.IO.File.ReadAllText(dialog.FileName));
+            conditions = ArchiveXlConditions.Installed(_executable);
+            blocks = SectorXlCheck.Parse(System.IO.File.ReadAllText(dialog.FileName), conditions);
         }
         catch (Exception e)
         {
-            Interactions.ShowMessageBox($"The file couldn't be read as YAML:\n{e.Message}", "Check .xl", WMessageBoxButtons.Ok, WMessageBoxImage.Error);
+            Interactions.ShowMessageBox($"Could not check the file:\n{e.Message}", "Check .xl", WMessageBoxButtons.Ok, WMessageBoxImage.Error);
             return;
         }
 
-        if (SectorXlCheck.FindBlock(blocks, RelativeFilePath) is not { } block)
+        var matches = SectorXlCheck.FindBlocks(blocks, RelativeFilePath);
+        var context = $"{conditions} · {conditions.Skipped} conditional section(s) skipped";
+        if (conditions.ContextMissing)
         {
+            context += " (some conditions could not be evaluated)";
+        }
+        if (matches.Count == 0)
+        {
+            ClearXl();
             Interactions.ShowMessageBox(
-                $"{System.IO.Path.GetFileName(dialog.FileName)} has no removals for {RelativeFilePath} " +
-                $"({blocks.Count} sector(s) in the file).", "Check .xl", WMessageBoxButtons.Ok, WMessageBoxImage.Information);
+                $"No active block found for {RelativeFilePath}.\n{context}", "Check .xl", WMessageBoxButtons.Ok, WMessageBoxImage.Information);
             return;
         }
 
-        _xlBlock = block;
+        _xlBlocks = matches;
+        _xlContext = context;
         _xlFileName = System.IO.Path.GetFileName(dialog.FileName);
         Refresh();
 
-        var problems = SectorXlCheck.Check(block, Objects).Problems;
+        var problems = _xlProblems;
         if (problems.Count > 0)
         {
             var shown = string.Join("\n", problems.Take(25));
@@ -283,7 +298,7 @@ public partial class RDTSectorObjectsViewModel : RedDocumentTabViewModel
     [RelayCommand]
     private void ClearXl()
     {
-        _xlBlock = null;
+        _xlBlocks = null;
         _xlFileName = "";
         OnlyInXl = false;
         Refresh();
@@ -291,14 +306,20 @@ public partial class RDTSectorObjectsViewModel : RedDocumentTabViewModel
 
     private void ApplyXl(IReadOnlyList<SectorObject> objects)
     {
-        HasXl = _xlBlock is not null;
-        if (_xlBlock is not { } block)
+        HasXl = _xlBlocks is not null;
+        if (_xlBlocks is not { } blocks)
         {
             XlSummary = "";
             return;
         }
 
-        var result = SectorXlCheck.Check(block, objects);
+        var result = SectorXlCheck.CheckBlocks(blocks, objects);
+        _xlProblems = result.Problems;
+        foreach (var index in result.Mutated)
+        {
+            objects[index].XlMark = "mutated";
+        }
+
         foreach (var (index, deletion) in result.Valid)
         {
             var o = objects[index];
@@ -317,8 +338,7 @@ public partial class RDTSectorObjectsViewModel : RedDocumentTabViewModel
                 o.XlMark = "removed";
             }
 
-            // a sector the file no longer fits is skipped as a whole
-            o.XlProblem = result.SectorRejected;
+            o.XlProblem = false;
         }
 
         foreach (var (index, problem) in result.RowProblems)
@@ -327,9 +347,8 @@ public partial class RDTSectorObjectsViewModel : RedDocumentTabViewModel
             objects[index].XlProblem = true;
         }
 
-        XlSummary = string.Format(CultureInfo.CurrentCulture, "{0}: {1} removal(s), {2} match, {3} don't{4}",
-            _xlFileName, block.Deletions.Count, result.Valid.Count, result.Problems.Count - (result.SectorRejected ? 1 : 0),
-            result.SectorRejected ? " · expectedNodes differs: ArchiveXL skips the whole sector" : "");
+        XlSummary = $"{_xlFileName}: {result.Valid.Count} removed, {result.Mutated.Count} mutated, " +
+            $"{result.RejectedBlocks}/{blocks.Count} blocks rejected, {result.Problems.Count} problem(s) · {_xlContext}";
     }
 
     /// <summary>
@@ -373,6 +392,25 @@ public partial class RDTSectorObjectsViewModel : RedDocumentTabViewModel
         }
     }
 
+    private bool TryGetCopyConditions(bool entriesOnly, out ArchiveXlConditions? conditions)
+    {
+        conditions = null;
+        if (entriesOnly || !LimitXlToInstallation)
+        {
+            return true;
+        }
+
+        conditions = ArchiveXlConditions.Installed(_executable);
+        if (conditions.GameVersion is not null && conditions.HasExpansion is not null)
+        {
+            return true;
+        }
+
+        Interactions.ShowMessageBox($"Cannot determine the game version and DLC. Nothing copied.\n{conditions}",
+            "Copy ArchiveXL", WMessageBoxButtons.Ok, WMessageBoxImage.Warning);
+        return false;
+    }
+
     /// <summary>
     /// An ArchiveXL removal (see <see cref="SectorObjectList.BuildXlRemoval"/>) of the selected rows and of every row
     /// with instances or actors ticked. With <paramref name="entriesOnly"/>, only the entries, for a sector the file
@@ -386,7 +424,10 @@ public partial class RDTSectorObjectsViewModel : RedDocumentTabViewModel
             return;
         }
 
-        Clipboard.SetText(SectorObjectList.BuildXlRemoval(RelativeFilePath, Objects.Count, items, entriesOnly));
+        if (TryGetCopyConditions(entriesOnly, out var conditions))
+        {
+            Clipboard.SetText(SectorObjectList.BuildXlRemoval(RelativeFilePath, Objects.Count, items, entriesOnly, conditions));
+        }
     }
 
     /// <summary>
@@ -402,7 +443,10 @@ public partial class RDTSectorObjectsViewModel : RedDocumentTabViewModel
             return;
         }
 
-        Clipboard.SetText(SectorObjectList.BuildXlMutation(RelativeFilePath, Objects.Count, items, entriesOnly));
+        if (TryGetCopyConditions(entriesOnly, out var conditions))
+        {
+            Clipboard.SetText(SectorObjectList.BuildXlMutation(RelativeFilePath, Objects.Count, items, entriesOnly, conditions));
+        }
     }
 
     /// <summary>
