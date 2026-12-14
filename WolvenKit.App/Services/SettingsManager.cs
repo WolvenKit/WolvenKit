@@ -64,6 +64,7 @@ public partial class SettingsManager : ObservableObject, ISettingsManager
             nameof(ShowReferenceGraph),
             nameof(GameLanguage),
             nameof(ShowGraphEditorNodeProperties),
+            nameof(UseSwapChainRendering),
 
             // FileEditor
             nameof(TreeViewGroups),
@@ -234,6 +235,12 @@ public partial class SettingsManager : ObservableObject, ISettingsManager
     #endregion
 
     #region Display
+
+    [Display(Name = "3D previews: render to their own window (swap chain)",
+        Description = "On automatically under Linux / Proton, keep it on there. On Windows, only for empty or black previews (virtual machine, Remote Desktop).",
+        GroupName = "Display")]
+    [ObservableProperty]
+    private bool _useSwapChainRendering;
 
     [Display(Name = "Show CName hashes as hex", GroupName = "Display")]
     [ObservableProperty]

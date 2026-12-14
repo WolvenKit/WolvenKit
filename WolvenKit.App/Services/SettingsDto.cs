@@ -16,7 +16,7 @@ public class SettingsDto : ISettingsDto
     /// <summary>
     /// Current version of SettingsDTO.
     /// </summary>
-    private const int s_currentSettingsVersion = 4;
+    private const int s_currentSettingsVersion = 5;
 
     public bool IsDirty;
 
@@ -76,6 +76,7 @@ public class SettingsDto : ISettingsDto
         // Interface
         UiScale = settings.UiScale;
         ShowFilePreview = settings.ShowFilePreview;
+        UseSwapChainRendering = settings.UseSwapChainRendering;
         ShowAdvancedOptions = settings.ShowAdvancedOptions;
         RefactoringCheckboxDefaultValue = settings.RefactoringCheckboxDefaultValue;
         ShowRedmodInRibbon = settings.ShowRedmodInRibbon;
@@ -154,6 +155,7 @@ public class SettingsDto : ISettingsDto
     // Default to 0 to automatically scale on first launch
     public int UiScale { get; set; }
     public bool ShowFilePreview { get; set; }
+    public bool UseSwapChainRendering { get; set; }
     public bool ShowAdvancedOptions { get; set; }
     public bool RefactoringCheckboxDefaultValue { get; set; }
     public bool ShowRedmodInRibbon { get; set; }
@@ -222,6 +224,7 @@ public class SettingsDto : ISettingsDto
         // Interface
         settingsManager.UiScale = UiScale;
         settingsManager.ShowFilePreview = ShowFilePreview;
+        settingsManager.UseSwapChainRendering = UseSwapChainRendering;
         settingsManager.ShowAdvancedOptions = ShowAdvancedOptions;
         settingsManager.RefactoringCheckboxDefaultValue = RefactoringCheckboxDefaultValue;
         settingsManager.ShowRedmodInRibbon = ShowRedmodInRibbon;
@@ -275,6 +278,18 @@ public class SettingsDto : ISettingsDto
             }
 
             SettingsVersion = 4;
+        }
+
+        if (SettingsVersion < 5)
+        {
+            // Under Wine / Proton 3D previews only show in swap chain mode (#2996): on once, can be turned off.
+            // A new install has no settings file on its first start: it gets this on the second.
+            if (WolvenKit.App.Helpers.WineHelper.IsWine)
+            {
+                UseSwapChainRendering = true;
+            }
+
+            SettingsVersion = 5;
         }
 
         SettingsVersion = s_currentSettingsVersion;
