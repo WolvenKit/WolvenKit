@@ -145,6 +145,12 @@
                         ToolTip="Only the selected rows' entries, indented to go under nodeMutations of this sector in a file that already has it. A sector with only nodeDeletions so far needs a nodeMutations: line above them, at the same indent as nodeDeletions:"
                         Click="CopyXlMutationEntries_OnClick" />
                     <MenuItem
+                        Header="Include object comments"
+                        IsCheckable="True"
+                        StaysOpenOnClick="True"
+                        IsChecked="{Binding IncludeObjectComments, Mode=TwoWay}"
+                        ToolTip="Add a label above each entry. Commented resource and appearance fields stay available for editing." />
+                    <MenuItem
                         Header="Limit to current game version ($game)"
                         IsCheckable="True"
                         StaysOpenOnClick="True"

@@ -84,6 +84,8 @@ public partial class RDTSectorObjectsViewModel : RedDocumentTabViewModel
 
     [ObservableProperty] private bool _hasXl;
 
+    [ObservableProperty] private bool _includeObjectComments = true;
+
     [ObservableProperty] private bool _limitXlToGameVersion;
 
     [ObservableProperty] private bool _limitXlToDlc;
@@ -433,7 +435,7 @@ public partial class RDTSectorObjectsViewModel : RedDocumentTabViewModel
 
         if (TryGetCopyConditions(entriesOnly, out var conditions))
         {
-            Clipboard.SetText(SectorObjectList.BuildXlRemoval(RelativeFilePath, Objects.Count, items, entriesOnly, conditions));
+            Clipboard.SetText(SectorObjectList.BuildXlRemoval(RelativeFilePath, Objects.Count, items, entriesOnly, conditions, IncludeObjectComments));
         }
     }
 
@@ -452,7 +454,7 @@ public partial class RDTSectorObjectsViewModel : RedDocumentTabViewModel
 
         if (TryGetCopyConditions(entriesOnly, out var conditions))
         {
-            Clipboard.SetText(SectorObjectList.BuildXlMutation(RelativeFilePath, Objects.Count, items, entriesOnly, conditions));
+            Clipboard.SetText(SectorObjectList.BuildXlMutation(RelativeFilePath, Objects.Count, items, entriesOnly, conditions, IncludeObjectComments));
         }
     }
 
