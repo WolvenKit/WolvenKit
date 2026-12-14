@@ -211,23 +211,35 @@ public class SectorXlCheckTests
     }
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void ConditionalCopiesRoundTripAndLeaveEntriesAlone(bool mutation)
+    [InlineData(false, false, null)]
+    [InlineData(false, true, null)]
+    [InlineData(false, false, true)]
+    [InlineData(false, true, false)]
+    [InlineData(true, false, null)]
+    [InlineData(true, true, null)]
+    [InlineData(true, false, false)]
+    [InlineData(true, true, true)]
+    public void ConditionalCopiesRoundTripAndLeaveEntriesAlone(bool mutation, bool game, bool? ep1)
     {
-        var conditions = new ArchiveXlConditions(new Version(2, 5, 1), false);
+        var conditions = new ArchiveXlConditions(game ? new Version(2, 5, 1) : null, ep1);
         var rows = new[] { Row(0, "mesh") };
         string Copy(bool entriesOnly) => mutation
             ? SectorObjectList.BuildXlMutation("x", 1, rows, entriesOnly, conditions)
             : SectorObjectList.BuildXlRemoval("x", 1, rows, entriesOnly, conditions);
 
         var yaml = Copy(false);
-        Assert.StartsWith("# Game version: 2.51", yaml);
-        Assert.DoesNotContain("$game", Copy(true));
-        Assert.EndsWith(Copy(true), yaml);
+        Assert.StartsWith("streaming:", yaml);
+        Assert.DoesNotContain("# Game version:", yaml);
+        Assert.Equal(game, yaml.Contains("$game:", StringComparison.Ordinal));
+        Assert.Equal(ep1.HasValue, yaml.Contains("$dlc:", StringComparison.Ordinal));
+        var entries = Copy(true);
+        Assert.DoesNotContain("$game", entries);
+        Assert.DoesNotContain("$dlc", entries);
+        Assert.DoesNotContain("streaming:", entries);
+        Assert.EndsWith(entries, yaml);
         var block = Assert.Single(SectorXlCheck.Parse(yaml, conditions));
         Assert.Single(mutation ? block.Mutations : block.Deletions);
-        Assert.Empty(SectorXlCheck.Parse(yaml, new ArchiveXlConditions(new Version(2, 5, 0), false)));
-        Assert.Empty(SectorXlCheck.Parse(yaml, new ArchiveXlConditions(new Version(2, 5, 1), true)));
+        Assert.Equal(game, SectorXlCheck.Parse(yaml, new ArchiveXlConditions(new Version(2, 5, 0), ep1)).Count == 0);
+        Assert.Equal(ep1.HasValue, SectorXlCheck.Parse(yaml, new ArchiveXlConditions(conditions.GameVersion, ep1 != true)).Count == 0);
     }
 }

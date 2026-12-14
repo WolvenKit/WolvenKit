@@ -476,18 +476,9 @@ public static class SectorObjectList
         return text.ToString();
     }
 
-    /// <summary>
-    /// The start of an .xl file for one sector, down to its list of entries: the game version line (ArchiveXL Sector
-    /// Updater and Removal Editor read the version a file was made for from it), streaming / sectors, the sector's path
-    /// and expectedNodes, and the list's key.
-    /// </summary>
     private static void AppendXlHeader(StringBuilder text, string sectorPath, int expectedNodes, string listKey,
         ArchiveXlConditions? conditions)
     {
-        var version = conditions?.GameVersion is { } game
-            ? GameVersionText(game.Major * 1000 + game.Minor * 100 + game.Build * 10)
-            : GameVersionText((int)gameGameVersion.Current);
-        text.AppendLine($"# Game version: {version}");
         text.AppendLine("streaming:");
         text.AppendLine("  sectors:");
         text.AppendLine(CultureInfo.InvariantCulture, $"    - path: {sectorPath.Replace('/', '\\')}");
@@ -519,17 +510,6 @@ public static class SectorObjectList
 
         // no "-0.0" for -0 or a tiny negative
         return rounded == 0m ? "0.0" : rounded.ToString("0.0#####", CultureInfo.InvariantCulture);
-    }
-
-    /// <summary>"2.5" for 2500, "2.31" for 2310 (patch 2.3, hotfix 1), as the game and modding tools name versions.</summary>
-    internal static string GameVersionText(int version)
-    {
-        var major = version / 1000;
-        var minor = version % 1000 / 100;
-        var hotfix = version % 100 / 10;
-        return hotfix is > 0 and < 9
-            ? string.Create(CultureInfo.InvariantCulture, $"{major}.{minor}{hotfix}")
-            : string.Create(CultureInfo.InvariantCulture, $"{major}.{minor}");
     }
 
     /// <summary>The node range an entry is in: the last range starting at or before it.</summary>
