@@ -790,6 +790,71 @@
                     </StackPanel>
                 </Expander>
 
+                <!-- A weapon's entity: its parts from the weapon records that use it (RDTMeshViewModel.Weapon.cs) -->
+                <Expander
+                    Margin="{DynamicResource WolvenKitMarginTiny}"
+                    Header="Weapon"
+                    Visibility="{Binding IsWeapon, Converter={StaticResource VisibilityConverter}}"
+                    IsExpanded="{Binding IsWeaponSectionExpanded}">
+                    <StackPanel Orientation="Vertical">
+                        <TextBlock
+                            Margin="{DynamicResource WolvenKitMarginTiny}"
+                            Opacity="0.7"
+                            TextWrapping="Wrap"
+                            Visibility="{Binding HasWeaponStatus, Converter={StaticResource VisibilityConverter}}"
+                            Text="{Binding WeaponStatus}" />
+
+                        <!-- The weapon record: which parts the weapon has -->
+                        <Grid Visibility="{Binding HasWeaponPresets, Converter={StaticResource VisibilityConverter}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition SharedSizeGroup="ColumnHeader" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock
+                                Grid.Column="0"
+                                Margin="{DynamicResource WolvenKitMarginTinyHorizontal}"
+                                VerticalAlignment="Center"
+                                Text="Record: " />
+                            <ComboBox
+                                Grid.Column="1"
+                                Margin="{DynamicResource WolvenKitMarginTiny}"
+                                Padding="{DynamicResource WolvenKitMarginTinyHorizontal}"
+                                ItemsSource="{Binding WeaponPresets, Mode=OneWay}"
+                                SelectedItem="{Binding SelectedWeaponPreset, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                ToolTip="The weapon records (TweakDB) that use this entity. Each one puts its own parts into the slots; the iconic ones often have their own. The look of the parts is the Appearance above." />
+                        </Grid>
+
+                        <!-- One row per slot: shown or not, and which part -->
+                        <ItemsControl ItemsSource="{Binding WeaponSlots}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition SharedSizeGroup="ColumnHeader" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <CheckBox
+                                            Grid.Column="0"
+                                            Margin="{DynamicResource WolvenKitMarginTiny}"
+                                            VerticalAlignment="Center"
+                                            IsChecked="{Binding IsEnabled}"
+                                            Content="{Binding Name}"
+                                            ToolTip="Show this slot's part" />
+                                        <ComboBox
+                                            Grid.Column="1"
+                                            Margin="{DynamicResource WolvenKitMarginTiny}"
+                                            Padding="{DynamicResource WolvenKitMarginTinyHorizontal}"
+                                            DisplayMemberPath="Label"
+                                            ItemsSource="{Binding Options, Mode=OneWay}"
+                                            SelectedItem="{Binding SelectedOption, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                            ToolTip="The parts that can go into this slot (the record's own first)" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Expander>
+
                 <!-- Sections; their expanded state is kept for the session (see RDTMeshViewModel.PreviewImage.cs) -->
                 <Expander
                     Margin="{DynamicResource WolvenKitMarginTiny}"

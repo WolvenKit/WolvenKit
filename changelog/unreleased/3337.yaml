@@ -1,0 +1,6 @@
+changes:
+    - type: "added"
+      packages: ["App"]
+      pr-number: 3337
+      author: "Ametis81"
+      description: "Entity preview: weapons are put together from their parts. A Weapon section lists the weapon records (TweakDB) that use the entity and, per slot, the parts that can go there; the parts' rigs plug into each other's slots and each record shows its own look."
