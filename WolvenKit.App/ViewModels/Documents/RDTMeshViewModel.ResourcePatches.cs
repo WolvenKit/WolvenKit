@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using WolvenKit.App.Helpers;
 using WolvenKit.App.Models;
 using WolvenKit.RED4.Types;
 using YamlDotNet.RepresentationModel;
@@ -150,6 +151,7 @@ public partial class RDTMeshViewModel
             .SelectMany(dir => Directory.EnumerateFiles(dir, "*.xl", SearchOption.AllDirectories))
             .Distinct(StringComparer.OrdinalIgnoreCase);
 
+        var conditions = ArchiveXlConditions.Installed(_settingsManager.CP77ExecutablePath);
         foreach (var file in files)
         {
             try
@@ -162,7 +164,7 @@ public partial class RDTMeshViewModel
 
                 foreach (var document in yaml.Documents)
                 {
-                    if (document.RootNode is YamlMappingNode root &&
+                    if (document.RootNode is YamlMappingNode root && conditions.Apply(root) &&
                         Child(root, "resource") is YamlMappingNode resource &&
                         Child(resource, "patch") is { } patchNode)
                     {
@@ -174,6 +176,11 @@ public partial class RDTMeshViewModel
             {
                 _loggerService.Warning($"[Preview] Resource patches: {Path.GetFileName(file)} could not be read, skipped ({ex.Message})");
             }
+        }
+
+        if (conditions.ContextMissing)
+        {
+            _loggerService.Warning($"[Preview] Skipped ArchiveXL sections with unknown game or DLC requirements ({conditions}).");
         }
 
         // ArchiveXL applies them by their order (stable: file order otherwise)
