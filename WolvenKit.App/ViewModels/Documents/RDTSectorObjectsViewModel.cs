@@ -84,10 +84,13 @@ public partial class RDTSectorObjectsViewModel : RedDocumentTabViewModel
 
     [ObservableProperty] private bool _hasXl;
 
-    // the sector's block of the checked .xl: applied again each time the list is built
-    [ObservableProperty] private bool _limitXlToInstallation;
+    [ObservableProperty] private bool _limitXlToGameVersion;
+
+    [ObservableProperty] private bool _limitXlToDlc;
 
     private readonly string? _executable;
+
+    // Reapply the active blocks each time the list is built.
     private List<XlSectorBlock>? _xlBlocks;
     private string _xlContext = "";
     private List<string> _xlProblems = [];
@@ -395,18 +398,22 @@ public partial class RDTSectorObjectsViewModel : RedDocumentTabViewModel
     private bool TryGetCopyConditions(bool entriesOnly, out ArchiveXlConditions? conditions)
     {
         conditions = null;
-        if (entriesOnly || !LimitXlToInstallation)
+        if (entriesOnly || (!LimitXlToGameVersion && !LimitXlToDlc))
         {
             return true;
         }
 
-        conditions = ArchiveXlConditions.Installed(_executable);
-        if (conditions.GameVersion is not null && conditions.HasExpansion is not null)
+        var installed = ArchiveXlConditions.Installed(_executable);
+        if ((!LimitXlToGameVersion || installed.GameVersion is not null) &&
+            (!LimitXlToDlc || installed.HasExpansion is not null))
         {
+            conditions = new ArchiveXlConditions(LimitXlToGameVersion ? installed.GameVersion : null,
+                LimitXlToDlc ? installed.HasExpansion : null);
             return true;
         }
 
-        Interactions.ShowMessageBox($"Cannot determine the game version and DLC. Nothing copied.\n{conditions}",
+        var missing = LimitXlToGameVersion && installed.GameVersion is null ? "game version" : "DLC status";
+        Interactions.ShowMessageBox($"Cannot determine the installed {missing}. Nothing copied.",
             "Copy ArchiveXL", WMessageBoxButtons.Ok, WMessageBoxImage.Warning);
         return false;
     }

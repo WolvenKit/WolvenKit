@@ -130,7 +130,7 @@
                     <!-- flat items rather than submenus, so every copy is one click -->
                     <MenuItem
                         Header="Copy ArchiveXL removal (.xl)"
-                        ToolTip="Game version line, streaming / sectors, this sector's path and expectedNodes, then nodeDeletions for the selected rows (index, type)"
+                        ToolTip="Streaming / sectors, this sector's path and expectedNodes, then nodeDeletions for the selected rows (index, type)"
                         Click="CopyXlRemoval_OnClick" />
                     <MenuItem
                         Header="Copy ArchiveXL removal entries only"
@@ -138,17 +138,24 @@
                         Click="CopyXlRemovalEntries_OnClick" />
                     <MenuItem
                         Header="Copy ArchiveXL mutation (.xl)"
-                        ToolTip="Game version line, streaming / sectors, this sector's path and expectedNodes, then nodeMutations for the selected rows: index, type and their current position, orientation and scale to edit"
+                        ToolTip="Streaming / sectors, this sector's path and expectedNodes, then nodeMutations for the selected rows: index, type and their current position, orientation and scale to edit"
                         Click="CopyXlMutation_OnClick" />
                     <MenuItem
                         Header="Copy ArchiveXL mutation entries only"
                         ToolTip="Only the selected rows' entries, indented to go under nodeMutations of this sector in a file that already has it. A sector with only nodeDeletions so far needs a nodeMutations: line above them, at the same indent as nodeDeletions:"
                         Click="CopyXlMutationEntries_OnClick" />
                     <MenuItem
-                        Header="Limit .xl copies to installed game version and DLC"
+                        Header="Limit to current game version ($game)"
                         IsCheckable="True"
-                        IsChecked="{Binding LimitXlToInstallation, Mode=TwoWay}"
-                        ToolTip="Add $game and $dlc to the sector block (ArchiveXL 1.29+). Does not affect entries-only copies." />
+                        StaysOpenOnClick="True"
+                        IsChecked="{Binding LimitXlToGameVersion, Mode=TwoWay}"
+                        ToolTip="Add the exact installed game version to full .xl copies only (ArchiveXL 1.29+)." />
+                    <MenuItem
+                        Header="Limit to installed DLC ($dlc)"
+                        IsCheckable="True"
+                        StaysOpenOnClick="True"
+                        IsChecked="{Binding LimitXlToDlc, Mode=TwoWay}"
+                        ToolTip="Add ep1 for Phantom Liberty or none for the base game to full .xl copies only (ArchiveXL 1.29+)." />
                     <Separator />
                     <MenuItem
                         Header="Copy class, indices and position"
