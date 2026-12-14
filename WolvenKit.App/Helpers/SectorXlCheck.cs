@@ -38,7 +38,25 @@ public sealed class XlCheckResult
     /// <summary>
     /// ArchiveXL skips the whole sector when its nodeData count isn't expectedNodes (after a game patch, typically).
     /// </summary>
-    public bool SectorRejected { get; set; }
+    public bool SectorRejected => RejectedBlocks > 0;
+    public int RejectedBlocks { get; set; }
+    public HashSet<int> Mutated { get; } = [];
+
+    public void AddRemoval(XlNodeDeletion entry)
+    {
+        if (Valid.TryGetValue(entry.Index, out var previous))
+        {
+            if (previous.Elements.Count == 0)
+            {
+                return;
+            }
+            if (entry.Elements.Count > 0)
+            {
+                entry = entry with { Elements = previous.Elements.Union(entry.Elements).ToArray() };
+            }
+        }
+        Valid[entry.Index] = entry;
+    }
 }
 
 /// <summary>
@@ -51,7 +69,7 @@ public sealed class XlCheckResult
 /// </summary>
 public static class SectorXlCheck
 {
-    public static List<XlSectorBlock> Parse(string yaml)
+    public static List<XlSectorBlock> Parse(string yaml, ArchiveXlConditions? conditions = null)
     {
         var stream = new YamlStream();
         using (var reader = new StringReader(yaml))
@@ -62,7 +80,7 @@ public static class SectorXlCheck
         var result = new List<XlSectorBlock>();
         foreach (var document in stream.Documents)
         {
-            if (document.RootNode is not YamlMappingNode root ||
+            if (document.RootNode is not YamlMappingNode root || conditions?.Apply(root) == false ||
                 Child(root, "streaming") is not YamlMappingNode streaming ||
                 Child(streaming, "sectors") is not YamlSequenceNode sectors)
             {
@@ -85,13 +103,40 @@ public static class SectorXlCheck
         return result;
     }
 
-    /// <summary>The block of a file for this sector: same depot path, else the same file name.</summary>
-    public static XlSectorBlock? FindBlock(IEnumerable<XlSectorBlock> blocks, string sectorPath)
+    /// <summary>ArchiveXL applies all matching blocks in order. Only fall back to an unambiguous file name.</summary>
+    public static List<XlSectorBlock> FindBlocks(IEnumerable<XlSectorBlock> blocks, string sectorPath)
     {
-        var list = blocks.ToList();
         var path = Normalize(sectorPath);
-        return list.FirstOrDefault(b => Normalize(b.Path) == path) ??
-               list.FirstOrDefault(b => string.Equals(FileName(b.Path), FileName(path), StringComparison.OrdinalIgnoreCase));
+        var candidates = blocks.Where(b => FileName(Normalize(b.Path)) == FileName(path)).ToList();
+        var exact = candidates.Where(b => Normalize(b.Path) == path).ToList();
+        return exact.Count > 0 || candidates.Select(b => Normalize(b.Path)).Distinct().Skip(1).Any()
+            ? exact : candidates;
+    }
+
+    public static XlCheckResult CheckBlocks(IReadOnlyList<XlSectorBlock> blocks, IReadOnlyList<SectorObject> objects)
+    {
+        var combined = new XlCheckResult();
+        foreach (var block in blocks)
+        {
+            var result = Check(block, objects);
+            combined.Problems.AddRange(result.Problems);
+            if (result.SectorRejected)
+            {
+                combined.RejectedBlocks++;
+                continue;
+            }
+
+            foreach (var (index, problem) in result.RowProblems)
+            {
+                combined.RowProblems[index] = problem;
+            }
+            foreach (var removal in result.Valid.Values)
+            {
+                combined.AddRemoval(removal);
+            }
+            combined.Mutated.UnionWith(result.Mutated);
+        }
+        return combined;
     }
 
     public static XlCheckResult Check(XlSectorBlock block, IReadOnlyList<SectorObject> objects)
@@ -99,10 +144,11 @@ public static class SectorXlCheck
         var result = new XlCheckResult();
         if (block.ExpectedNodes != objects.Count)
         {
-            result.SectorRejected = true;
+            result.RejectedBlocks = 1;
             result.Problems.Add(string.Format(CultureInfo.InvariantCulture,
-                "The sector has {0} nodeData entries, the file expects {1}: ArchiveXL skips the whole sector.",
+                "The sector has {0} nodeData entries, the file expects {1}: ArchiveXL skips this sector block.",
                 objects.Count, block.ExpectedNodes?.ToString(CultureInfo.InvariantCulture) ?? "none"));
+            return result;
         }
 
         foreach (var deletion in block.Deletions)
@@ -305,13 +351,18 @@ public static class SectorXlCheck
             result.Problems.Add($"#{entry.Index} {o.Name} ({label}): {problem}.");
         }
 
+        if (isMutation && problem is null)
+        {
+            result.Mutated.Add(entry.Index);
+        }
+
         // removals as ArchiveXL applies them: dropped singles mean the whole node
         if (!isMutation && (problem is null || entry.ExpectedElements < 0) &&
             string.Equals(o.ClassName, entry.Type, StringComparison.Ordinal))
         {
-            result.Valid[entry.Index] = entry.ExpectedElements < 0
+            result.AddRemoval(entry.ExpectedElements < 0
                 ? entry with { ExpectedElements = 0, Elements = Array.Empty<int>() }
-                : entry;
+                : entry);
         }
     }
 
