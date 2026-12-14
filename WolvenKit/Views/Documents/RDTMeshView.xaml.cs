@@ -1542,6 +1542,14 @@ namespace WolvenKit.Views.Documents
         private async System.Threading.Tasks.Task<System.IO.MemoryStream> RenderOnceAsync()
         {
             await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render);
+            if (hxViewport.EnableSwapChainRendering)
+            {
+                // a swap chain's back buffer, read after a frame is presented, holds the frame before (two buffers,
+                // flip model): the same frame twice, the second read is the first one (not the axes / view cube
+                // from before the capture)
+                HelixToolkit.SharpDX.Core.IViewportExtensions.RenderToBitmapStream(hxViewport)?.Dispose();
+            }
+
             return HelixToolkit.SharpDX.Core.IViewportExtensions.RenderToBitmapStream(hxViewport);
         }
 

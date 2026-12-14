@@ -319,6 +319,14 @@ public partial class RDTMeshViewModel : RedDocumentTabViewModel, IDisposable
             // process; if that fails the pass is missing and multilayer materials are baked.
             var sw = System.Diagnostics.Stopwatch.StartNew();
             EffectsManager = new MultilayerEffectsManager();
+            _effectsHaveMultilayerPass = MultilayerShader.IsEnabled;
+            OnPropertyChanged(nameof(UseMultilayerShader));
+            if (!MultilayerShader.IsEnabled && MultilayerShader.DisabledReason is { } reason && !s_multilayerDisabledLogged)
+            {
+                s_multilayerDisabledLogged = true;
+                _loggerService.Info(reason);
+            }
+
             if (!MultilayerShader.IsAvailable)
             {
                 _loggerService.Warning($"[ML shader] not available, multilayer materials will be baked: {MultilayerShader.LastError}");

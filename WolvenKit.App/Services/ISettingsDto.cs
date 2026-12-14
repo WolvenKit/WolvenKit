@@ -70,6 +70,7 @@ public interface ISettingsDto
     #region Interface
 
     public bool ShowFilePreview { get; set; }
+    public bool UseSwapChainRendering { get; set; }
     public bool ShowAdvancedOptions { get; set; }
     public bool RefactoringCheckboxDefaultValue { get; set; }
     // public bool ShowRedmodInRibbon { get; set; }
