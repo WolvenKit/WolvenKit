@@ -116,12 +116,12 @@ public partial class PosePackDialog : Window
             var output = new Dictionary<string, string>();
             if (Yaml.IsChecked == true)
             {
-                output.Add(Path.Combine(_project.GetResourceTweakDirectory(), pack.Id + ".yaml"), pack.PhotoMode());
+                output.Add(Path.Combine(_project.GetResourceTweakDirectory(), pack.FileStem + ".yaml"), pack.PhotoMode());
             }
             if (Lua.IsChecked == true)
             {
                 var lua = pack.WorldBuilder();
-                output.Add(Path.Combine(_project.GetResourceCETDirectory(), "entSpawner", "data", "poses", pack.Id + ".lua"), lua);
+                output.Add(Path.Combine(_project.GetResourceCETDirectory(), "entSpawner", "data", "poses", pack.FileStem + ".lua"), lua);
             }
             if (output.Count == 0)
             {

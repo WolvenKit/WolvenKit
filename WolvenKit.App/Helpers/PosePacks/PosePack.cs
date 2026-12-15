@@ -12,6 +12,8 @@ public sealed class PosePack(string author, string title, string category, IEnum
 {
     public string Id { get; } = Identifier(author) + "_" + Identifier(title);
 
+    public string FileStem => Id.ToLowerInvariant();
+
     private static string Identifier(string value) => Regex.Replace(value, "[^a-zA-Z0-9_]+", "_").Trim('_');
 
     private static string Quote(string value)

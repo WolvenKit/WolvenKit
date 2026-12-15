@@ -39,9 +39,14 @@ public sealed class PoseSource(string file, string rig, List<PoseClip> clips)
     private static readonly string[] s_manBig =
         ["maleBig", "jackie", "jesse", "kurt", "ozob", "placide", "reed", "river", "royce"];
 
+    public bool Massive { get; set; } = RigName(rig).ToLowerInvariant() is "man_massive" or "adam_smasher_skeleton";
+    public bool Cat { get; set; } = RigName(rig).Equals("amb_004__cyber_cat_skeleton", StringComparison.OrdinalIgnoreCase);
+
     public string[] Targets => (WomanAverage ? s_womanAverage : Array.Empty<string>())
         .Concat(ManAverage ? s_manAverage : [])
         .Concat(ManBig ? s_manBig : [])
+        .Concat(Massive ? ["adamSmasher"] : Array.Empty<string>())
+        .Concat(Cat ? ["quadruped"] : Array.Empty<string>())
         .Distinct().ToArray();
 
     private static string RigName(string path) =>

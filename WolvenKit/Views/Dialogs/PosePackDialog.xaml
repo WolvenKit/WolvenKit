@@ -61,6 +61,8 @@
                     <CheckBox Margin="20,0,0,0" Content="Woman Average" IsChecked="{Binding WomanAverage}" />
                     <CheckBox Margin="20,0,0,0" Content="Man Average" IsChecked="{Binding ManAverage}" />
                     <CheckBox Margin="20,0,0,0" Content="Man Big" IsChecked="{Binding ManBig}" />
+                    <CheckBox Margin="20,0,0,0" Content="Massive" ToolTip="Adam Smasher" IsChecked="{Binding Massive}" />
+                    <CheckBox Margin="20,0,0,0" Content="Cat" ToolTip="Nibbles" IsChecked="{Binding Cat}" />
                 </StackPanel>
                 <DockPanel Margin="0,10">
                     <Button DockPanel.Dock="Right" Click="SelectNone" Content="None" />

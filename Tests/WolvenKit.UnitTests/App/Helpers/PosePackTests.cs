@@ -33,6 +33,26 @@ public class PosePackTests
     }
 
     [Fact]
+    public void LowercasesOnlyTheFileStem()
+    {
+        var pack = Pack(Source());
+        Assert.Equal("author_my_pack", pack.FileStem);
+        Assert.Contains("modder = \"Author\"", pack.WorldBuilder());
+        Assert.Contains("PhotoModePoseCategories.Author_My_Pack", pack.PhotoMode());
+    }
+
+    [Theory]
+    [InlineData("man_massive", "adamSmasher")]
+    [InlineData("adam_smasher_skeleton", "adamSmasher")]
+    [InlineData("amb_004__cyber_cat_skeleton", "quadruped")]
+    public void AssignsSpecialRigs(string rig, string target)
+    {
+        var source = new PoseSource("a.anims", rig + ".rig", [new PoseClip("sit", 1)]);
+        Assert.Equal(target, Assert.Single(source.Targets));
+        Assert.Contains($"photo_mode.character.{target}Poses:", Pack(source).PhotoMode());
+    }
+
+    [Fact]
     public void ReadsNamedNormalClipsFromGlb()
     {
         var model = ModelRoot.CreateModel();
