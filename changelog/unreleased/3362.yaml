@@ -1,0 +1,6 @@
+changes:
+    - type: "fixed"
+      packages: ["App","CLI"]
+      pr-number: 3362
+      author: "manavortex"
+      description: "Improved ignored mod archive check (partial and case-insensitive)"
