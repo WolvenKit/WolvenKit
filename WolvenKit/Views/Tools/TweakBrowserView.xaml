@@ -45,7 +45,7 @@
                     FlowDirection="LeftToRight"
                     IsRealTime="True"
                     KeyUp="TextBox_KeyEnterUpdate"
-                    Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=300}" />
+                    Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
 
                 <Grid
                     Grid.Row="1"
@@ -89,7 +89,7 @@
                             IsEditable="True"
                             IsTextSearchEnabled="False"
                             ItemsSource="{Binding RecordTypes}"
-                            Text="{Binding RecordFilter, UpdateSourceTrigger=PropertyChanged, Delay=200}" />
+                            Text="{Binding RecordFilter, UpdateSourceTrigger=PropertyChanged}" />
                     </Grid>
 
                     <CheckBox

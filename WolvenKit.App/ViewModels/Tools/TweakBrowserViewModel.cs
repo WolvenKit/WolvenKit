@@ -7,6 +7,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Data;
@@ -57,8 +58,12 @@ public partial class TweakBrowserViewModel : ToolViewModel
     [ObservableProperty] private bool _showNonResolvableEntries;
     [ObservableProperty] private bool _showInlineEntries;
     [ObservableProperty] private string _recordFilter = "";
-    private ulong? _decimalSearch;
-    private ulong? _hexSearch;
+    private List<TweakEntry> _allRecords = [];
+    private List<TweakEntry> _allFlats = [];
+    private List<TweakEntry> _allQueries = [];
+    private List<TweakEntry> _allGroupTags = [];
+    private CancellationTokenSource? _recordScan;
+    private CancellationTokenSource? _otherScan;
 
     /// <summary>Records in a folder per record type (Item, Character, Vehicle...), as CET's TweakDB browser shows them.</summary>
     [ObservableProperty] private bool _groupRecordsByType;
@@ -105,16 +110,13 @@ public partial class TweakBrowserViewModel : ToolViewModel
         {
             case nameof(SearchText):
             case nameof(ShowNonResolvableEntries):
+                StartSearch();
+                break;
+
             case nameof(ShowInlineEntries):
-                Refresh();
-                break;
-
             case nameof(RecordFilter):
-                RefreshRecords();
-                break;
-
             case nameof(GroupRecordsByType):
-                ApplyRecordGrouping();
+                StartSearch(recordsOnly: true);
                 break;
 
             case nameof(SelectedRecordEntry):
@@ -242,39 +244,17 @@ public partial class TweakBrowserViewModel : ToolViewModel
         var queries = PrepareList(TweakDBService.GetQueries());
         var groupTags = PrepareList(TweakDBService.GetGroupTags());
 
-        var classes = new List<string> { "" };
-        foreach (var record in records)
-        {
-            if (!classes.Contains(record.RecordTypeName.NotNull()))
-            {
-                classes.Add(record.RecordTypeName);
-            }
-        }
-        classes.Sort();
+        var classes = records.Select(r => r.RecordTypeName ?? "").Append("").Distinct().Order().ToList();
 
         DispatcherHelper.RunOnMainThread(() =>
         {
             RecordTypes = classes;
-
-            Records = CollectionViewSource.GetDefaultView(records);
-            Records.Filter = FilterRecord;
-            if (GroupRecordsByType)
-            {
-                ApplyRecordGrouping();
-            }
-
-            Flats = CollectionViewSource.GetDefaultView(flats);
-            Flats.Filter = Filter;
-
-            Queries = CollectionViewSource.GetDefaultView(queries);
-            Queries.Filter = Filter;
-
-            GroupTags = CollectionViewSource.GetDefaultView(groupTags);
-            GroupTags.Filter = Filter;
-
-            Refresh();
-
+            _allRecords = records;
+            _allFlats = flats;
+            _allQueries = queries;
+            _allGroupTags = groupTags;
             IsLoading = false;
+            StartSearch(immediate: true);
             _notificationService.Success($"Tweak Browser is initialized");
         });
 
@@ -286,125 +266,134 @@ public partial class TweakBrowserViewModel : ToolViewModel
         }
     }
 
-    /// <summary>Sorted by type, then name: the folders of the types in order, each one's records by name.</summary>
-    private sealed class RecordTypeComparer : System.Collections.IComparer
+    private sealed class RecordTypeGroup : GroupDescription
     {
-        public int Compare(object? x, object? y)
-        {
-            if (x is not TweakEntry a || y is not TweakEntry b)
-            {
-                return 0;
-            }
-
-            var byType = string.CompareOrdinal(a.RecordTypeName, b.RecordTypeName);
-            return byType != 0 ? byType : string.CompareOrdinal(a.DisplayName, b.DisplayName);
-        }
+        public override object GroupNameFromItem(object item, int level, CultureInfo culture) =>
+            ((TweakEntry)item).RecordTypeName ?? "";
     }
 
-    private void ApplyRecordGrouping()
+    private void StartSearch(bool recordsOnly = false, bool immediate = false)
     {
-        if (Records is not ListCollectionView view)
+        if (IsLoading)
         {
             return;
         }
 
-        using (view.DeferRefresh())
+        _recordScan?.Cancel();
+        _recordScan = new CancellationTokenSource();
+        _ = SearchAsync(_recordScan, true, immediate);
+        if (!recordsOnly)
         {
-            view.GroupDescriptions.Clear();
-            if (GroupRecordsByType)
+            _otherScan?.Cancel();
+            _otherScan = new CancellationTokenSource();
+            _ = SearchAsync(_otherScan, false, immediate);
+        }
+    }
+
+    // Keep the last results on screen while typing. Only the latest request may replace them.
+    private async Task SearchAsync(CancellationTokenSource request, bool recordsOnly, bool immediate)
+    {
+        var token = request.Token;
+        try
+        {
+            if (!immediate)
             {
-                // a comparer, not SortDescriptions: they sort through reflection, slow on the 100k+ records
-                view.CustomSort = new RecordTypeComparer();
-                view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(TweakEntry.RecordTypeName)));
+                await Task.Delay(180, token);
+            }
+
+            token.ThrowIfCancellationRequested();
+            var text = SearchText;
+            var unresolved = ShowNonResolvableEntries;
+            if (recordsOnly)
+            {
+                var source = _allRecords;
+                var filter = RecordFilter;
+                var inline = ShowInlineEntries;
+                var grouped = GroupRecordsByType;
+                var matches = await Task.Run(() =>
+                {
+                    var search = new TweakSearch(text);
+                    var rows = TweakSearch.Filter(source, entry =>
+                        (inline || !entry.IsInlineRecord) &&
+                        TweakRecordFilter.Matches(filter, entry.RecordTypeName, entry.DisplayName) &&
+                        search.Matches(entry.Item, entry.DisplayName, entry.IsResolved, unresolved), token);
+                    if (!grouped)
+                    {
+                        return rows;
+                    }
+
+                    // Sort just the matches. Never change the shared source list.
+                    var sorted = ReferenceEquals(rows, source) ? new List<TweakEntry>(source) : rows;
+                    sorted.Sort(static (a, b) =>
+                    {
+                        var type = string.CompareOrdinal(a.RecordTypeName, b.RecordTypeName);
+                        return type != 0 ? type : string.CompareOrdinal(a.DisplayName, b.DisplayName);
+                    });
+                    return sorted;
+                }, token);
+
+                token.ThrowIfCancellationRequested();
+                var view = new ListCollectionView(matches);
+                if (grouped)
+                {
+                    view.IsDataInGroupOrder = true;
+                    view.GroupDescriptions.Add(new RecordTypeGroup());
+                }
+
+                SelectedRecordEntry = null;
+                Records = view;
+                OnPropertyChanged(nameof(RecordsHeader));
+                if (matches.Count == 1)
+                {
+                    SelectedRecordEntry = matches[0];
+                }
             }
             else
             {
-                // back to the list's own order (by name)
-                view.CustomSort = null;
+                var flats = _allFlats;
+                var queries = _allQueries;
+                var tags = _allGroupTags;
+                var result = await Task.Run(() =>
+                {
+                    var search = new TweakSearch(text);
+                    bool Match(TweakEntry entry) =>
+                        search.Matches(entry.Item, entry.DisplayName, entry.IsResolved, unresolved);
+                    return (Flats: TweakSearch.Filter(flats, Match, token),
+                        Queries: TweakSearch.Filter(queries, Match, token),
+                        Tags: TweakSearch.Filter(tags, Match, token));
+                }, token);
+
+                token.ThrowIfCancellationRequested();
+                SelectedFlatEntry = SelectedQueryEntry = SelectedGroupTagEntry = null;
+                Flats = new ListCollectionView(result.Flats);
+                Queries = new ListCollectionView(result.Queries);
+                GroupTags = new ListCollectionView(result.Tags);
+                OnPropertyChanged(nameof(FlatsHeader));
+                OnPropertyChanged(nameof(QueriesHeader));
+                OnPropertyChanged(nameof(GroupTagsHeader));
             }
         }
-
-        OnPropertyChanged(nameof(Records));
-    }
-
-    private void RefreshRecords()
-    {
-        SelectedRecordEntry = null;
-
-        Records.Refresh();
-        OnPropertyChanged(nameof(Records));
-        OnPropertyChanged(nameof(RecordsHeader));
-
-        if (Records is ListCollectionView { Count: 1 } records)
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
-            SelectedRecordEntry = (TweakEntry)records.GetItemAt(0);
+            // Superseded by a newer query.
+        }
+        catch (Exception ex)
+        {
+            _loggerService.Error($"Tweak Browser search failed: {ex}");
+        }
+        finally
+        {
+            if (_recordScan == request)
+            {
+                _recordScan = null;
+            }
+            if (_otherScan == request)
+            {
+                _otherScan = null;
+            }
+            request.Dispose();
         }
     }
-
-    private void Refresh()
-    {
-        // Parse once per query, not twice for each of several million flats.
-        _decimalSearch = ulong.TryParse(SearchText, out var dec) ? dec : null;
-        _hexSearch = ulong.TryParse(SearchText, NumberStyles.HexNumber, CultureInfo.CurrentCulture, out var hex) ? hex : null;
-        RefreshRecords();
-
-        Flats.Refresh();
-        OnPropertyChanged(nameof(FlatsHeader));
-
-        Queries.Refresh();
-        OnPropertyChanged(nameof(QueriesHeader));
-
-        GroupTags.Refresh();
-        OnPropertyChanged(nameof(GroupTagsHeader));
-    }
-
-    private bool FilterRecord(object obj)
-    {
-        var entry = (TweakEntry)obj;
-        return TweakRecordFilter.Matches(RecordFilter, entry.RecordTypeName, entry.DisplayName) && Filter(entry);
-    }
-
-    private bool Filter(object obj)
-    {
-        var entry = (TweakEntry)obj;
-
-        if (!ShowNonResolvableEntries && !entry.IsResolved)
-        {
-            return false;
-        }
-
-        if (!ShowInlineEntries && entry.IsInlineRecord)
-        {
-            return false;
-        }
-
-        if (string.IsNullOrEmpty(SearchText))
-        {
-            return true;
-        }
-
-        if (_decimalSearch is ulong dec && entry.Item == dec)
-        {
-            return true;
-        }
-
-        if (_hexSearch is ulong hex && entry.Item == hex)
-        {
-            return true;
-        }
-
-        // the search as the Asset Browser's (CyberSearch): words in order, !exclude, a|b, > refines
-        if (_searchMatcherQuery != SearchText)
-        {
-            _searchMatcher = CyberSearch.CompileText(SearchText);
-            _searchMatcherQuery = SearchText;
-        }
-
-        return entry.IsResolved && _searchMatcher(entry.DisplayName);
-    }
-
-    private string? _searchMatcherQuery;
-    private Func<string, bool> _searchMatcher = static _ => true;
 
     private RelayCommand? convertToYAML;
     public ICommand ConvertToYAML =>
