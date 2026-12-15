@@ -56,7 +56,9 @@ public partial class TweakBrowserViewModel : ToolViewModel
     [ObservableProperty] private string _searchText = string.Empty;
     [ObservableProperty] private bool _showNonResolvableEntries;
     [ObservableProperty] private bool _showInlineEntries;
-    [ObservableProperty] private string _selectedRecordType = "";
+    [ObservableProperty] private string _recordFilter = "";
+    private ulong? _decimalSearch;
+    private ulong? _hexSearch;
 
     /// <summary>Records in a folder per record type (Item, Character, Vehicle...), as CET's TweakDB browser shows them.</summary>
     [ObservableProperty] private bool _groupRecordsByType;
@@ -104,8 +106,11 @@ public partial class TweakBrowserViewModel : ToolViewModel
             case nameof(SearchText):
             case nameof(ShowNonResolvableEntries):
             case nameof(ShowInlineEntries):
-            case nameof(SelectedRecordType):
                 Refresh();
+                break;
+
+            case nameof(RecordFilter):
+                RefreshRecords();
                 break;
 
             case nameof(GroupRecordsByType):
@@ -197,10 +202,13 @@ public partial class TweakBrowserViewModel : ToolViewModel
 
     [ObservableProperty] private List<string> _recordTypes = new();
 
-    public string RecordsHeader => $"Records ({Records.Cast<object>().Count()})";
-    public string FlatsHeader => $"Flats ({Flats.Cast<object>().Count()})";
-    public string QueriesHeader => $"Queries ({Queries.Cast<object>().Count()})";
-    public string GroupTagsHeader => $"GroupTags ({GroupTags.Cast<object>().Count()})";
+    private static int ViewCount(ICollectionView view) =>
+        view is CollectionView collection ? collection.Count : view.Cast<object>().Count();
+
+    public string RecordsHeader => $"Records ({ViewCount(Records)})";
+    public string FlatsHeader => $"Flats ({ViewCount(Flats)})";
+    public string QueriesHeader => $"Queries ({ViewCount(Queries)})";
+    public string GroupTagsHeader => $"GroupTags ({ViewCount(GroupTags)})";
 
     public ObservableCollection<ChunkViewModel> SelectedRecord { get; set; } = new();
     public ObservableCollection<ChunkViewModel> SelectedFlat { get; set; } = new();
@@ -249,7 +257,7 @@ public partial class TweakBrowserViewModel : ToolViewModel
             RecordTypes = classes;
 
             Records = CollectionViewSource.GetDefaultView(records);
-            Records.Filter = Filter;
+            Records.Filter = FilterRecord;
             if (GroupRecordsByType)
             {
                 ApplyRecordGrouping();
@@ -319,13 +327,26 @@ public partial class TweakBrowserViewModel : ToolViewModel
         OnPropertyChanged(nameof(Records));
     }
 
-    private void Refresh()
+    private void RefreshRecords()
     {
         SelectedRecordEntry = null;
 
         Records.Refresh();
         OnPropertyChanged(nameof(Records));
         OnPropertyChanged(nameof(RecordsHeader));
+
+        if (Records is ListCollectionView { Count: 1 } records)
+        {
+            SelectedRecordEntry = (TweakEntry)records.GetItemAt(0);
+        }
+    }
+
+    private void Refresh()
+    {
+        // Parse once per query, not twice for each of several million flats.
+        _decimalSearch = ulong.TryParse(SearchText, out var dec) ? dec : null;
+        _hexSearch = ulong.TryParse(SearchText, NumberStyles.HexNumber, CultureInfo.CurrentCulture, out var hex) ? hex : null;
+        RefreshRecords();
 
         Flats.Refresh();
         OnPropertyChanged(nameof(FlatsHeader));
@@ -335,11 +356,12 @@ public partial class TweakBrowserViewModel : ToolViewModel
 
         GroupTags.Refresh();
         OnPropertyChanged(nameof(GroupTagsHeader));
+    }
 
-        if (Records.OfType<TweakEntry>().Count() == 1)
-        {
-            SelectedRecordEntry = Records.OfType<TweakEntry>().First();
-        }
+    private bool FilterRecord(object obj)
+    {
+        var entry = (TweakEntry)obj;
+        return TweakRecordFilter.Matches(RecordFilter, entry.RecordTypeName, entry.DisplayName) && Filter(entry);
     }
 
     private bool Filter(object obj)
@@ -356,22 +378,17 @@ public partial class TweakBrowserViewModel : ToolViewModel
             return false;
         }
 
-        if (SelectedRecordType != "" && entry.RecordTypeName != SelectedRecordType)
-        {
-            return false;
-        }
-
         if (string.IsNullOrEmpty(SearchText))
         {
             return true;
         }
 
-        if (ulong.TryParse(SearchText, out var u1) && entry.Item == u1)
+        if (_decimalSearch is ulong dec && entry.Item == dec)
         {
             return true;
         }
 
-        if (ulong.TryParse(SearchText, NumberStyles.HexNumber, CultureInfo.CurrentCulture, out var u2) && entry.Item == u2)
+        if (_hexSearch is ulong hex && entry.Item == hex)
         {
             return true;
         }
