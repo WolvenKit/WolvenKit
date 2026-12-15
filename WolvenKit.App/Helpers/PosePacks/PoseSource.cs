@@ -27,18 +27,25 @@ public sealed class PoseSource(string file, string rig, List<PoseClip> clips)
     public string DepotPath { get; set; } = "";
     public List<PoseClip> Clips { get; } = clips;
     public string Group { get; set; } = RigName(rig);
-    public string Targets { get; set; } = SuggestedTargets(RigName(rig));
+    public bool ManAverage { get; set; } = RigName(rig).Equals("man_base", StringComparison.OrdinalIgnoreCase);
+    private static readonly string[] s_manAverage =
+        ["male", "aymeric", "dante", "dino", "dumdum", "garry", "goro", "altjohnny", "johnnyNPC", "johnny", "kerry", "muamar", "sebastian", "viktor", "wade"];
+
+    public bool WomanAverage { get; set; } = RigName(rig).Equals("woman_base", StringComparison.OrdinalIgnoreCase);
+    private static readonly string[] s_womanAverage =
+        ["female", "alex", "alt", "aurore", "bluemoon", "cheri", "claire", "dakota", "evelyn", "hanako", "jesse", "judy", "lana", "lina", "lizzy", "meredith", "misty", "myers", "panam", "purpleforce", "rachel", "redmenace", "regina", "rita", "rogueold", "rogue", "rogueyoung", "soMi", "songbird", "stella", "wakako"];
+
+    public bool ManBig { get; set; } = RigName(rig).Equals("man_big", StringComparison.OrdinalIgnoreCase);
+    private static readonly string[] s_manBig =
+        ["maleBig", "jackie", "jesse", "kurt", "ozob", "placide", "reed", "river", "royce"];
+
+    public string[] Targets => (WomanAverage ? s_womanAverage : Array.Empty<string>())
+        .Concat(ManAverage ? s_manAverage : [])
+        .Concat(ManBig ? s_manBig : [])
+        .Distinct().ToArray();
 
     private static string RigName(string path) =>
         Path.GetFileNameWithoutExtension(path.Replace('\\', '/'));
-
-    public static string SuggestedTargets(string rigName) => rigName.ToLowerInvariant() switch
-    {
-        "man_base" => "male, aymeric, dante, dino, dumdum, garry, goro, altjohnny, johnnyNPC, johnny, kerry, muamar, sebastian, viktor, wade",
-        "woman_base" => "female, alex, alt, aurore, bluemoon, cheri, claire, dakota, evelyn, hanako, jesse, judy, lana, lina, lizzy, meredith, misty, myers, panam, purpleforce, rachel, redmenace, regina, rita, rogueold, rogue, rogueyoung, soMi, songbird, stella, wakako",
-        "man_big" => "maleBig, jackie, jesse, kurt, ozob, placide, reed, river, royce",
-        _ => ""
-    };
 
     public static PoseSource Read(string file, string archive, Red4ParserService parser)
     {

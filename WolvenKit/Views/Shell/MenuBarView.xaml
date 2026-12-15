@@ -91,7 +91,15 @@
                         Header="Photo Mode Pose Pack..."
                         IsEnabled="{Binding IsEnabled, ElementName=MenuItemNewPhotoModeFiles}"
                         Click="OpenPosePack"
-                        ToolTip="Generate Photo Mode YAML and World Builder Lua from animation sets" />
+                        ToolTip="Generate Photo Mode YAML and World Builder Lua from animation sets">
+                        <MenuItem.Icon>
+                            <local:IconBox
+                                IconPack="Material"
+                                Kind="CameraAccount"
+                                Size="{DynamicResource WolvenKitIconTiny}"
+                                Foreground="{DynamicResource WolvenKitYellow}" />
+                        </MenuItem.Icon>
+                    </MenuItem>
 
                     <!-- .inkatlas -->
                     <MenuItem

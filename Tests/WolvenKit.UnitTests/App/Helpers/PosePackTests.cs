@@ -20,6 +20,19 @@ public class PosePackTests
     private static PosePack Pack(params PoseSource[] sources) => new("Author", "My Pack", "Test: #1", sources);
 
     [Fact]
+    public void AutoSelectsRigAndCombinesSharedTargetsOnce()
+    {
+        var source = new PoseSource("poses.anims", "woman_base.rig", []);
+        Assert.True(source.WomanAverage);
+        Assert.False(source.ManBig);
+        Assert.False(source.ManAverage);
+        source.ManBig = true;
+        Assert.Contains("judy", source.Targets);
+        Assert.Contains("river", source.Targets);
+        Assert.Single(source.Targets, t => t == "jesse");
+    }
+
+    [Fact]
     public void ReadsNamedNormalClipsFromGlb()
     {
         var model = ModelRoot.CreateModel();
@@ -46,7 +59,9 @@ public class PosePackTests
     {
         var first = Source();
         var second = Source();
-        second.Targets = "male, kerry, male";
+        second.ManAverage = false;
+        second.ManBig = true;
+        first.ManBig = true;
         second.Group = "other";
         first.Clips[0].Prop = second.Clips[0].Prop = "Items.MyProp";
         first.Clips[0].Hand = second.Clips[0].Hand = "Left";
@@ -55,8 +70,8 @@ public class PosePackTests
         var stream = new YamlStream();
         stream.Load(new StringReader(yaml));
         var root = stream.Documents[0].RootNode;
-        Assert.Equal(2, ((YamlSequenceNode)root["photo_mode.character.malePoses"]).Children.Count);
-        Assert.Same(root["photo_mode.character.malePoses"], root["photo_mode.character.kerryPoses"]);
+        Assert.Equal(2, ((YamlSequenceNode)root["photo_mode.character.maleBigPoses"]).Children.Count);
+        Assert.Same(root["photo_mode.character.maleBigPoses"], root["photo_mode.character.jackiePoses"]);
         Assert.Single(((YamlSequenceNode)root["photo_mode.character.goroPoses"]).Children);
         Assert.Single(((YamlSequenceNode)root["photo_mode.poseItems.poseItemsDefinitions"]).Children);
         Assert.Contains("AddItemId=Items.MyProp,AttachmentSlots.WeaponLeft", yaml);
@@ -100,7 +115,7 @@ public class PosePackTests
     public void EscapesLuaAndDoesNotRequireKnownRig()
     {
         var source = Source();
-        source.Targets = "";
+        source.ManAverage = false;
         source.Clips[0].Label = "A \"quote\"";
         var lua = Pack(source).WorldBuilder();
         Assert.Contains(@"mod\\sample.anims", lua);

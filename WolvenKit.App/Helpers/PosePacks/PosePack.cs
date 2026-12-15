@@ -103,11 +103,10 @@ public sealed class PosePack(string author, string title, string category, IEnum
         var records = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var (source, clips) in Selected())
         {
-            var targets = source.Targets.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .Distinct().ToArray();
-            if (targets.Length == 0 || targets.Any(t => !Regex.IsMatch(t, @"\A[A-Za-z_][A-Za-z0-9_]*\z")))
+            var targets = source.Targets;
+            if (targets.Length == 0)
             {
-                throw new InvalidDataException($"Check the comma-separated Photo Mode targets for {source.FileName}.");
+                throw new InvalidDataException($"Select at least one Photo Mode rig for {source.FileName}.");
             }
             foreach (var clip in clips)
             {

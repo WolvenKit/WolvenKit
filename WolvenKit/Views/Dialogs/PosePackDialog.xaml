@@ -54,9 +54,14 @@
                         <TextBox Text="{Binding DepotPath, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
                 </DockPanel>
-                <Label Content="Photo Mode targets · comma-separated, without the Poses suffix (e.g. female, judy, panam)" />
-                <TextBox Text="{Binding Targets, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap"
-                         MinHeight="38" MaxHeight="72" VerticalScrollBarVisibility="Auto" />
+                <StackPanel Orientation="Horizontal" Margin="0,12,0,4"
+                            ToolTip="Assign this set to the Photo Mode characters for each selected rig."
+                            IsEnabled="{Binding IsChecked, ElementName=Yaml}">
+                    <TextBlock Text="Photo Mode rigs" VerticalAlignment="Center" FontWeight="SemiBold" />
+                    <CheckBox Margin="20,0,0,0" Content="Woman Average" IsChecked="{Binding WomanAverage}" />
+                    <CheckBox Margin="20,0,0,0" Content="Man Average" IsChecked="{Binding ManAverage}" />
+                    <CheckBox Margin="20,0,0,0" Content="Man Big" IsChecked="{Binding ManBig}" />
+                </StackPanel>
                 <DockPanel Margin="0,10">
                     <Button DockPanel.Dock="Right" Click="SelectNone" Content="None" />
                     <Button DockPanel.Dock="Right" Click="SelectAllClips" Content="All" />
