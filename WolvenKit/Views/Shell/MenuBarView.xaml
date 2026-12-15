@@ -86,6 +86,13 @@
                         </MenuItem.Icon>
                     </MenuItem>
 
+                    <MenuItem
+                        Margin="{DynamicResource WolvenKitMenuBarItemMarginHorizontal}"
+                        Header="Photo Mode Pose Pack..."
+                        IsEnabled="{Binding IsEnabled, ElementName=MenuItemNewPhotoModeFiles}"
+                        Click="OpenPosePack"
+                        ToolTip="Generate Photo Mode YAML and World Builder Lua from animation sets" />
+
                     <!-- .inkatlas -->
                     <MenuItem
                         x:Name="MenuItemGenerateInkatlas"

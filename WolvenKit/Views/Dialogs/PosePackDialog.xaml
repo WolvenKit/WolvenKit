@@ -1,0 +1,87 @@
+<Window x:Class="WolvenKit.Views.Dialogs.PosePackDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Photo Mode Pose Pack" WindowStartupLocation="CenterOwner"
+        Width="980" Height="710" MinWidth="800" MinHeight="600">
+    <Window.Resources>
+        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Margin" Value="4,0" />
+            <Setter Property="Padding" Value="12,5" />
+        </Style>
+    </Window.Resources>
+    <DockPanel Margin="18">
+        <StackPanel DockPanel.Dock="Top">
+            <UniformGrid Columns="3" Margin="0,0,0,14">
+                <StackPanel Margin="0,0,8,0">
+                    <Label Content="Author" />
+                    <TextBox x:Name="Author" />
+                </StackPanel>
+                <StackPanel Margin="0,0,8,0">
+                    <Label Content="Pack name" />
+                    <TextBox x:Name="PackName" />
+                </StackPanel>
+                <StackPanel>
+                    <Label Content="Photo Mode category name or localization key" />
+                    <TextBox x:Name="Category" />
+                </StackPanel>
+            </UniformGrid>
+            <DockPanel Margin="0,0,0,8">
+                <Button Click="AddFiles" Content="Add .anims / .glb…" />
+                <Button DockPanel.Dock="Right" Click="RemoveFile" Content="Remove" />
+                <ComboBox x:Name="Files" DisplayMemberPath="FileName" Margin="8,0" />
+            </DockPanel>
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Bottom">
+            <TextBlock Margin="0,8" TextWrapping="Wrap" Opacity="0.85"
+                       Text="Photo Mode uses seconds and a POSE_* config or an existing Items.* record. World Builder plays the full clip. Supply the installed .anims path for each set. GLB input reads metadata only. Register Photo Mode animations separately via ArchiveXL." />
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Cancel" IsCancel="True" />
+                <Button DockPanel.Dock="Right" x:Name="Generate" Content="Generate files" Click="Save" />
+                <CheckBox x:Name="Yaml" Content="Photo Mode YAML" IsChecked="True" VerticalAlignment="Center" Margin="0,0,20,0" />
+                <CheckBox x:Name="Lua" Content="World Builder Lua" IsChecked="True" VerticalAlignment="Center" />
+            </DockPanel>
+        </StackPanel>
+        <DockPanel DataContext="{Binding SelectedItem, ElementName=Files}">
+            <StackPanel DockPanel.Dock="Top">
+                <TextBlock Text="{Binding Rig, StringFormat='Rig   {0}'}" TextTrimming="CharacterEllipsis" />
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Width="240" Margin="8,0,0,0">
+                        <Label Content="Group / pose ID prefix" />
+                        <TextBox Text="{Binding Group, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+                    <StackPanel>
+                        <Label Content="World Builder · archive-relative .anims path" />
+                        <TextBox Text="{Binding DepotPath, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+                </DockPanel>
+                <Label Content="Photo Mode targets · comma-separated, without the Poses suffix (e.g. female, judy, panam)" />
+                <TextBox Text="{Binding Targets, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap"
+                         MinHeight="38" MaxHeight="72" VerticalScrollBarVisibility="Auto" />
+                <DockPanel Margin="0,10">
+                    <Button DockPanel.Dock="Right" Click="SelectNone" Content="None" />
+                    <Button DockPanel.Dock="Right" Click="SelectAllClips" Content="All" />
+                    <TextBlock VerticalAlignment="Center" FontWeight="SemiBold"
+                               Text="{Binding Clips.Count, StringFormat='Animations  ({0})', FallbackValue='Add an animation set to get started'}" />
+                </DockPanel>
+            </StackPanel>
+            <DataGrid x:Name="Rows" ItemsSource="{Binding Clips}" AutoGenerateColumns="False" CanUserAddRows="False"
+                      CanUserDeleteRows="False" HeadersVisibility="Column" RowHeight="30" GridLinesVisibility="Horizontal">
+                <DataGrid.Columns>
+                    <DataGridTemplateColumn Header="Use" Width="46">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <CheckBox IsChecked="{Binding Include, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="Animation" Binding="{Binding Name}" IsReadOnly="True" Width="2*" />
+                    <DataGridTextColumn Header="Length (s)" Binding="{Binding Duration, StringFormat=0.###}" IsReadOnly="True" Width="85" />
+                    <DataGridTextColumn Header="Display name" Binding="{Binding Label}" Width="2*" />
+                    <DataGridTextColumn Header="Time (s)" Binding="{Binding Time}" Width="75" />
+                    <DataGridTextColumn Header="Prop / config" Binding="{Binding Prop}" Width="2*" />
+                    <DataGridComboBoxColumn x:Name="Hand" Header="Hand" SelectedItemBinding="{Binding Hand}" Width="85" />
+                </DataGrid.Columns>
+            </DataGrid>
+        </DockPanel>
+    </DockPanel>
+</Window>
