@@ -115,12 +115,20 @@
                             IsChecked="{Binding UseFoundProps}"
                             Visibility="{Binding HasFoundProps, Converter={StaticResource BooleanToVisibilityConverter}}"
                             ToolTip="Show the props found for the selected animation (its equip actions, the workspots and scenes that play it, or a guess), besides the ones entered below" />
-                        <TextBlock
-                            Margin="0,0,0,2"
-                            Text="{Binding PropsSource}"
-                            TextWrapping="Wrap"
-                            Foreground="{DynamicResource ContentForegroundAlt}"
-                            ToolTip="The props of the workspots that play this file, by the ids its animations equip (found in the Wolvenkit Resources database)" />
+                        <TextBox
+                            Margin="0,0,0,2" MaxHeight="115"
+                            Text="{Binding PropsSource, Mode=OneWay}" IsReadOnly="True"
+                            TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                            ToolTip="Selected props and lookup notes. Select text and press Ctrl+C to copy." />
+                        <Expander Header="Other possible props (not auto-applied)"
+                                  Visibility="{Binding HasPropAlternatives, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <StackPanel>
+                                <TextBlock Text="Quest choices are unknown. Copy a path with its slot into the field below to try it across this tab."
+                                           TextWrapping="Wrap" />
+                                <TextBox MaxHeight="145" Text="{Binding PropAlternatives, Mode=OneWay}"
+                                         IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" />
+                            </StackPanel>
+                        </Expander>
                         <TextBox
                             Margin="0,2,0,0"
                             Text="{Binding PropMeshes, UpdateSourceTrigger=LostFocus}"

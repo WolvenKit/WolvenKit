@@ -90,6 +90,9 @@ public partial class RDTAnimationPreviewViewModel
             .FirstOrDefault();
     }
 
+    private sealed record SceneAttachment(string Record, string? Bone, string Playback,
+        HashSet<string> Clips, Dictionary<string, List<(double From, double To)>> Windows);
+
     /// <summary>A prop found for this file: its Props entry, the animations it is held in (null: all of them), and
     /// where it was found.</summary>
     /// <remarks><paramref name="Windows"/>: per animation, when in it the prop is held (seconds of the clip), as a scene
@@ -102,6 +105,9 @@ public partial class RDTAnimationPreviewViewModel
 
     /// <summary>Notes on what could not be found.</summary>
     private List<string> _propNotes = [];
+    private readonly Dictionary<string, List<string>> _alternatives = new(StringComparer.OrdinalIgnoreCase);
+    [ObservableProperty] private string _propAlternatives = "";
+    [ObservableProperty] private bool _hasPropAlternatives;
 
     /// <summary>Whether the found props are shown (besides the ones entered).</summary>
     [ObservableProperty] private bool _useFoundProps = true;
@@ -146,8 +152,16 @@ public partial class RDTAnimationPreviewViewModel
         TryParseProp(entry, null, out _, out var bone, out _) ? bone is { Length: > 0 } ? bone : s_propBones[0] : null;
 
     /// <summary>Where the selected animation's found props come from, and what was not found.</summary>
-    private void UpdatePropsSource() =>
-        PropsSource = string.Join("; ", FoundPropsFor(SelectedClip).Select(p => p.Source).Concat(_propNotes));
+    private void UpdatePropsSource()
+    {
+        var clip = SelectedClip;
+        var lines = FoundPropsFor(clip).Select(p => p.Source + Environment.NewLine + p.Entry);
+        PropsSource = string.Join(Environment.NewLine, lines.Concat(_propNotes));
+        PropAlternatives = clip is not null && _alternatives.TryGetValue(clip.Name, out var options)
+            ? string.Join(Environment.NewLine + Environment.NewLine, options.Distinct())
+            : "";
+        HasPropAlternatives = PropAlternatives.Length > 0;
+    }
 
     /// <summary>
     /// The props this file's animations hold: from their own equip actions, the workspots and the scenes that play
@@ -337,9 +351,15 @@ public partial class RDTAnimationPreviewViewModel
             }
         }
 
+        var external = new List<(string Clip, string Slot, AnimationPropCandidate Candidate)>();
         foreach (var action in initial)
         {
-            Add(action.Entity, action.Bone, action.Source, slots.Unclaimed(action.Clips, action.Bone));
+            var entry = action.Bone is null ? action.Entity : $"{action.Entity} @ {action.Bone}";
+            var candidate = new AnimationPropCandidate(entry, action.Source, "", null);
+            foreach (var clip in action.Clips)
+            {
+                external.Add((clip, action.Bone ?? s_propBones[0], candidate));
+            }
         }
 
         // 4. the props a scene attaches to a performer, in the clips that performer plays in the same section; held on
@@ -350,7 +370,7 @@ public partial class RDTAnimationPreviewViewModel
         var scenePaths = users?.Scenes ?? [];
         var sceneProps = await Task.Run(() =>
         {
-            var read = new List<(string Path, List<(string Record, string? Bone, HashSet<string> Clips, Dictionary<string, List<(double From, double To)>> Windows)> Attached)>();
+            var read = new List<(string Path, List<SceneAttachment> Attached)>();
             foreach (var path in scenePaths)
             {
                 if (_disposed)
@@ -380,15 +400,48 @@ public partial class RDTAnimationPreviewViewModel
 
         foreach (var (path, attached) in sceneProps)
         {
-            foreach (var (record, bone, clips, windows) in attached)
+            foreach (var (record, bone, playback, clips, windows) in attached)
             {
-                var remaining = slots.Unclaimed(clips, bone).ToList();
-                if (remaining.Count > 0 && ItemEntity(record) is { } entity)
+                if (ItemEntity(record) is not { } entity)
                 {
-                    var when = windows.Count > 0 ? "while held there" : "held on from another section";
-                    Add(entity, bone, $"{record}: {Path.GetFileName(entity)} @ {bone ?? "its slot"} (attached in {Path.GetFileName(path)}, {when})",
-                        remaining, windows);
+                    continue;
                 }
+                var entry = bone is null ? entity : $"{entity} @ {bone}";
+                foreach (var clip in clips)
+                {
+                    windows.TryGetValue(clip, out var times);
+                    var when = times is null ? "carried from another section" :
+                        string.Join(", ", times.Select(t => $"{t.From:0.##}–{t.To:0.##} s"));
+                    var source = $"{record} ({Path.GetFileName(path)}, {playback}, {when})";
+                    external.Add((clip, bone ?? s_propBones[0], new AnimationPropCandidate(entry, source, path + "|" + playback, times)));
+                }
+            }
+        }
+
+        // A standalone clip has no quest state. Never combine mutually exclusive uses of its slot.
+        _alternatives.Clear();
+        foreach (var group in external.GroupBy(e => (e.Clip.ToUpperInvariant(), e.Slot.ToUpperInvariant())))
+        {
+            var (clip, slot, _) = group.First();
+            var choices = group.Select(e => e.Candidate).ToList();
+            var claimed = !slots.Unclaimed([clip], slot).Any();
+            if (claimed || AnimationPropCandidate.Ambiguous(choices))
+            {
+                if (!_alternatives.TryGetValue(clip, out var options))
+                {
+                    _alternatives[clip] = options = [];
+                }
+                var reason = claimed ? "Slot already assigned" : "Multiple possible props";
+                options.AddRange(choices.Select(c => $"{reason} · {c.Source}{Environment.NewLine}{c.Entry}"));
+                continue;
+            }
+
+            foreach (var choice in choices.DistinctBy(c => c.Entry, StringComparer.OrdinalIgnoreCase))
+            {
+                var timing = choice.Windows is { } times
+                    ? new Dictionary<string, List<(double From, double To)>>(StringComparer.OrdinalIgnoreCase) { [clip] = times }
+                    : null;
+                found.Add(new FoundProp(choice.Entry, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { clip }, choice.Source, timing));
             }
         }
 
@@ -400,7 +453,7 @@ public partial class RDTAnimationPreviewViewModel
 
         // 5. nothing found (crowd locomotion: the crowd system hands out the item): a guess from the animset's tags,
         // "cigarette" -> the item record named after it, for all its animations
-        if (found.Count == 0)
+        if (found.Count == 0 && _alternatives.Count == 0)
         {
             foreach (var tag in _animSet.Tags.Tags.Select(t => t.GetResolvedText()).OfType<string>())
             {
@@ -416,7 +469,7 @@ public partial class RDTAnimationPreviewViewModel
 
         // 6. the animations that hold a weapon (2h_rifle, pistol...) and have nothing yet: the character's own weapon,
         // as a quest's "primary weapon" node equips it (Character.<name>.primaryEquipment -> its items)
-        var armed = Clips.Where(c => HoldsWeapon(c.Name) && !found.Any(f => f.Clips is null || f.Clips.Contains(c.Name)))
+        var armed = Clips.Where(c => HoldsWeapon(c.Name) && !_alternatives.ContainsKey(c.Name) && !found.Any(f => f.Clips is null || f.Clips.Contains(c.Name)))
             .Select(c => c.Name)
             .ToList();
         if (armed.Count > 0 && CharacterName() is { } character)
@@ -549,7 +602,7 @@ public partial class RDTAnimationPreviewViewModel
     /// performer's hand and the clips' section does not move: held all along, when <paramref name="holdOn"/> (the
     /// scene's own animations).
     /// </summary>
-    private static List<(string Record, string? Bone, HashSet<string> Clips, Dictionary<string, List<(double From, double To)>> Windows)>
+    private static List<SceneAttachment>
         ScenePropsOf(scnSceneResource scene, HashSet<string> clipNames, bool holdOn)
     {
         var records = scene.Props
@@ -557,13 +610,13 @@ public partial class RDTAnimationPreviewViewModel
             .GroupBy(p => (uint)p.PropId.Id)
             .ToDictionary(g => g.Key, g => Record(g.First().SpecPropRecordId)!);
 
-        // per (record, bone): the clips and their windows
-        var result = new Dictionary<(string Record, string Bone), (HashSet<string> Clips, Dictionary<string, List<(double, double)>> Windows)>();
-        (HashSet<string> Clips, Dictionary<string, List<(double, double)>> Windows) Entry(string record, string bone)
+        // Keep each playback separate across sections, performers and clip start times.
+        var result = new Dictionary<(string Record, string Bone, string Playback), (HashSet<string> Clips, Dictionary<string, List<(double, double)>> Windows)>();
+        (HashSet<string> Clips, Dictionary<string, List<(double, double)>> Windows) Entry(string record, string bone, string playback)
         {
-            if (!result.TryGetValue((record, bone), out var entry))
+            if (!result.TryGetValue((record, bone, playback), out var entry))
             {
-                result[(record, bone)] = entry = (new HashSet<string>(StringComparer.OrdinalIgnoreCase),
+                result[(record, bone, playback)] = entry = (new HashSet<string>(StringComparer.OrdinalIgnoreCase),
                     new Dictionary<string, List<(double, double)>>(StringComparer.OrdinalIgnoreCase));
             }
 
@@ -665,15 +718,17 @@ public partial class RDTAnimationPreviewViewModel
                 ? bones.GroupBy(b => b).OrderByDescending(g => g.Count()).First().Key
                 : null;
 
+        var sectionNumber = 0;
         void AddWindow(string record, string bone, (uint Performer, string Clip, double Start, double Duration, double Front, double Stretch) play,
             double from, double to)
         {
+            var playback = $"section #{sectionNumber}, performer {play.Performer}, start {play.Start} ms";
             var start = Math.Max(from, play.Start);
             var end = Math.Min(to, play.Start + play.Duration);
             if (double.IsInfinity(from) && double.IsInfinity(to))
             {
                 // held all through the section: all along, no window
-                Entry(record, bone).Clips.Add(play.Clip);
+                Entry(record, bone, playback).Clips.Add(play.Clip);
                 return;
             }
 
@@ -684,7 +739,7 @@ public partial class RDTAnimationPreviewViewModel
                 return;
             }
 
-            var entry = Entry(record, bone);
+            var entry = Entry(record, bone, playback);
             entry.Clips.Add(play.Clip);
 
             if (!entry.Windows.TryGetValue(play.Clip, out var windows))
@@ -698,6 +753,7 @@ public partial class RDTAnimationPreviewViewModel
 
         foreach (var (events, moves) in sections)
         {
+            sectionNumber++;
             // the clips of this file played here: who, which, when (ms) and how (clipFront s, stretch)
             var plays = events.OfType<scnPlaySkAnimEvent>()
                 .SelectMany(play => (play.AnimName.Chunk?.Unk1.Select(n => n.GetResolvedText()).OfType<string>() ?? [])
@@ -777,9 +833,9 @@ public partial class RDTAnimationPreviewViewModel
 
         return Results();
 
-        List<(string Record, string? Bone, HashSet<string> Clips, Dictionary<string, List<(double From, double To)>> Windows)> Results() =>
+        List<SceneAttachment> Results() =>
             result
-                .Select(r => (r.Key.Record, (string?)(r.Key.Bone.Length > 0 ? r.Key.Bone : null), r.Value.Clips,
+                .Select(r => new SceneAttachment(r.Key.Record, r.Key.Bone.Length > 0 ? r.Key.Bone : null, r.Key.Playback, r.Value.Clips,
                     r.Value.Windows.ToDictionary(w => w.Key, w => w.Value.Select(v => (From: v.Item1, To: v.Item2)).ToList(),
                         StringComparer.OrdinalIgnoreCase)))
                 .ToList();

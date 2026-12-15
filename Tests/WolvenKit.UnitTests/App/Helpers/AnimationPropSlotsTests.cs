@@ -28,4 +28,16 @@ public class AnimationPropSlotsTests
         Assert.Single(slots.Unclaimed(["two"], "custom"));
         Assert.Empty(slots.Unclaimed(["two"], "default"));
     }
+
+    [Fact]
+    public void OnlyDisjointWindowsWithinOnePlaybackCanShareASlot()
+    {
+        var a = new AnimationPropCandidate("a", "first", "scene/1", [(0, 1)]);
+        var b = new AnimationPropCandidate("b", "second", "scene/1", [(1, 2)]);
+        Assert.False(AnimationPropCandidate.Ambiguous([a, b]));
+        Assert.True(AnimationPropCandidate.Ambiguous([a, b with { Context = "scene/2" }]));
+        Assert.True(AnimationPropCandidate.Ambiguous([a, b with { Windows = [(0.5, 2)] }]));
+        Assert.True(AnimationPropCandidate.Ambiguous([a, b with { Windows = null }]));
+        Assert.False(AnimationPropCandidate.Ambiguous([a, a]));
+    }
 }

@@ -24,3 +24,32 @@ internal sealed class AnimationPropSlots(string defaultSlot)
     public IEnumerable<string> Unclaimed(IEnumerable<string> clips, string? bone) =>
         clips.Where(clip => !_slots.TryGetValue(clip, out var slots) || !slots.Contains(Slot(bone)));
 }
+
+/// <summary>External attachments are alternatives unless a single timeline separates them.</summary>
+internal sealed record AnimationPropCandidate(string Entry, string Source, string Context,
+    List<(double From, double To)>? Windows)
+{
+    public static bool Ambiguous(IReadOnlyList<AnimationPropCandidate> choices)
+    {
+        for (var i = 0; i < choices.Count; i++)
+        {
+            var a = choices[i];
+            for (var j = 0; j < i; j++)
+            {
+                var b = choices[j];
+                if (string.Equals(a.Entry, b.Entry, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                if (!string.Equals(a.Context, b.Context, StringComparison.OrdinalIgnoreCase) ||
+                    a.Windows is not { Count: > 0 } || b.Windows is not { Count: > 0 } ||
+                    a.Windows.Any(x => b.Windows.Any(y => x.From < y.To && y.From < x.To)))
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+}
