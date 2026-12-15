@@ -29,10 +29,12 @@
                 <hc:Theme />
             </ResourceDictionary.MergedDictionaries>
 
-            <!--  tab text color follows the (theme-colored) tab background  -->
+            <!-- tab text color follows the (theme-colored) tab background -->
             <converters:ContrastForegroundConverter x:Key="ContrastForegroundConverter" />
 
-            <ControlTemplate x:Key="PEArchiveTabTemplate" TargetType="{x:Type syncfusion:TabItemExt}">
+            <ControlTemplate
+                x:Key="PEArchiveTabTemplate"
+                TargetType="{x:Type syncfusion:TabItemExt}">
                 <!--
                     The selected look is set on the named Border: the TabControl sets the tab's own
                     Background to its selected (accent) color, which would hide WolvenKitProjectSource.
@@ -47,12 +49,14 @@
                         Margin="{DynamicResource WolvenKitMarginTinyHorizontal}"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
-                        Foreground="{Binding Background, ElementName=TabBorder, Converter={StaticResource ContrastForegroundConverter}}"
+                        Foreground="{Binding Background,
+                                             ElementName=TabBorder,
+                                             Converter={StaticResource ContrastForegroundConverter}}"
                         Text="{TemplateBinding Header}" />
                 </Border>
 
                 <ControlTemplate.Triggers>
-                    <!--  unselected: transparent tab, so the text follows the theme instead of the (empty) background  -->
+                    <!-- unselected: transparent tab, so the text follows the theme instead of the (empty) background -->
                     <Trigger Property="IsSelected" Value="False">
                         <Setter TargetName="TabBorder" Property="Background" Value="Transparent" />
                         <Setter TargetName="TabText" Property="Foreground" Value="{DynamicResource ContentForeground}" />
@@ -61,7 +65,7 @@
                         <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource WolvenKitProjectSource}" />
                         <Setter TargetName="TabBorder" Property="BorderBrush" Value="{DynamicResource WolvenKitProjectSource}" />
                     </Trigger>
-                    <!--  hover: the darker source color, like the unselected SOURCE tab  -->
+                    <!-- hover: the darker source color, like the unselected SOURCE tab -->
                     <MultiTrigger>
                         <MultiTrigger.Conditions>
                             <Condition Property="IsSelected" Value="False" />
@@ -73,7 +77,9 @@
                 </ControlTemplate.Triggers>
             </ControlTemplate>
 
-            <ControlTemplate x:Key="PESourceTabTemplate" TargetType="{x:Type syncfusion:TabItemExt}">
+            <ControlTemplate
+                x:Key="PESourceTabTemplate"
+                TargetType="{x:Type syncfusion:TabItemExt}">
                 <Border
                     x:Name="TabBorder"
                     Background="{DynamicResource WolvenKitProjectSourceShadow}">
@@ -81,7 +87,9 @@
                         Margin="{DynamicResource WolvenKitMarginTinyHorizontal}"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
-                        Foreground="{Binding Background, ElementName=TabBorder, Converter={StaticResource ContrastForegroundConverter}}"
+                        Foreground="{Binding Background,
+                                             ElementName=TabBorder,
+                                             Converter={StaticResource ContrastForegroundConverter}}"
                         FontSize="{DynamicResource WolvenKitFontSubTitle}"
                         FontWeight="Normal"
                         Text="SOURCE" />
@@ -101,7 +109,9 @@
                 </ControlTemplate.Triggers>
             </ControlTemplate>
 
-            <ControlTemplate x:Key="PEResourcesTabTemplate" TargetType="{x:Type syncfusion:TabItemExt}">
+            <ControlTemplate
+                x:Key="PEResourcesTabTemplate"
+                TargetType="{x:Type syncfusion:TabItemExt}">
                 <Border
                     x:Name="TabBorder"
                     Background="{DynamicResource WolvenKitProjectResourcesShadow}">
@@ -109,7 +119,9 @@
                         Margin="{DynamicResource WolvenKitMarginTinyHorizontal}"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
-                        Foreground="{Binding Background, ElementName=TabBorder, Converter={StaticResource ContrastForegroundConverter}}"
+                        Foreground="{Binding Background,
+                                             ElementName=TabBorder,
+                                             Converter={StaticResource ContrastForegroundConverter}}"
                         FontSize="{DynamicResource WolvenKitFontSubTitle}"
                         FontWeight="Normal"
                         Text="RESOURCES" />
@@ -855,17 +867,17 @@
             </DataTemplate>
 
             <Style
-                BasedOn="{StaticResource SyncfusionTabItemExtStyle}"
                 x:Key="WolvenKitPESourceTabs"
+                BasedOn="{StaticResource SyncfusionTabItemExtStyle}"
                 TargetType="{x:Type syncfusion:TabItemExt}">
                 <Setter Property="Background" Value="Transparent" />
                 <Setter Property="BorderBrush" Value="{DynamicResource WolvenKitProjectSourceShadow}" />
                 <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
                 <Setter Property="FontSize" Value="{DynamicResource WolvenKitFontSubTitle}" />
                 <Setter Property="Foreground" Value="{DynamicResource ContentForeground}" />
-                <Setter Property="Template" Value="{StaticResource PEArchiveTabTemplate}" />
-                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
                 <Setter Property="Height" Value="{DynamicResource WolvenKitTabHeight}" />
+                <Setter Property="Template" Value="{StaticResource PEArchiveTabTemplate}" />
                 <!--
                     The Syncfusion base style swaps in its own template (accent background, other padding)
                     depending on the state. Our triggers come after its triggers, so they win.
@@ -918,11 +930,11 @@
                         BasedOn="{StaticResource SyncfusionTabItemExtStyle}"
                         TargetType="{x:Type syncfusion:TabItemExt}">
                         <Setter Property="Background" Value="{DynamicResource WolvenKitProjectSourceShadow}" />
+                        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
                         <Setter Property="FontSize" Value="{DynamicResource WolvenKitFontSubTitle}" />
                         <Setter Property="FontWeight" Value="Normal" />
                         <Setter Property="Height" Value="{DynamicResource WolvenKitTabHeight}" />
                         <Setter Property="Template" Value="{StaticResource PESourceTabTemplate}" />
-                        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
                         <!--
                             The Syncfusion base style swaps in its own template (accent background, other padding)
                             depending on the state. Our triggers come after its triggers, so they win.
@@ -959,11 +971,11 @@
                         BasedOn="{StaticResource SyncfusionTabItemExtStyle}"
                         TargetType="{x:Type syncfusion:TabItemExt}">
                         <Setter Property="Background" Value="{DynamicResource WolvenKitProjectResourcesShadow}" />
+                        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
                         <Setter Property="FontSize" Value="{DynamicResource WolvenKitFontSubTitle}" />
                         <Setter Property="FontWeight" Value="Normal" />
-                        <Setter Property="Template" Value="{StaticResource PEResourcesTabTemplate}" />
-                        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
                         <Setter Property="Height" Value="{DynamicResource WolvenKitTabHeight}" />
+                        <Setter Property="Template" Value="{StaticResource PEResourcesTabTemplate}" />
                         <!--
                             The Syncfusion base style swaps in its own template (accent background, other padding)
                             depending on the state. Our triggers come after its triggers, so they win.
@@ -1019,7 +1031,7 @@
                     Background="Transparent"
                     BorderBrush="{DynamicResource WolvenKitSearchBorder}"
                     BorderThickness="1"
-                    Style="{StaticResource SearchBarExtendBaseStyle}"
+                    Style="{StaticResource SearchBarPlus}"
                     hc:InfoElement.Necessary="True"
                     hc:InfoElement.Placeholder="Search"
                     hc:InfoElement.ShowClearButton="True"
@@ -1033,9 +1045,9 @@
                     Margin="{DynamicResource WolvenKitMarginTinyFooter}"
                     Orientation="Horizontal">
                     <Button
-                        Style="{StaticResource WKButtonStyle}"
                         Height="Auto"
                         Padding="0"
+                        Style="{StaticResource WKButtonStyle}"
                         AutomationProperties.AutomationId="ExpandAllButton"
                         Click="ExpandAll_OnClick"
                         ToolTip="Expand All">
@@ -1045,10 +1057,10 @@
                     </Button>
 
                     <Button
-                        Style="{StaticResource WKButtonStyle}"
                         Height="Auto"
                         Margin="{DynamicResource WolvenKitMarginTinyLeft}"
                         Padding="0"
+                        Style="{StaticResource WKButtonStyle}"
                         Click="CollapseAll_OnClick"
                         ToolTip="Collapse All">
                         <templates:IconBox
@@ -1057,10 +1069,10 @@
                     </Button>
 
                     <Button
-                        Style="{StaticResource WKButtonStyle}"
                         Height="Auto"
                         Margin="{DynamicResource WolvenKitMarginTinyLeft}"
                         Padding="0"
+                        Style="{StaticResource WKButtonStyle}"
                         IsEnabled="{Binding HasSelectedItem}"
                         Click="ExpandChildren_OnClick"
                         ToolTip="Expand Children">
@@ -1070,10 +1082,10 @@
                     </Button>
 
                     <Button
-                        Style="{StaticResource WKButtonStyle}"
                         Height="Auto"
                         Margin="{DynamicResource WolvenKitMarginTinyLeft}"
                         Padding="0"
+                        Style="{StaticResource WKButtonStyle}"
                         IsEnabled="{Binding HasSelectedItem}"
                         Click="CollapseChildren_OnClick"
                         ToolTip="Collapse Children">
@@ -1083,10 +1095,10 @@
                     </Button>
 
                     <Button
-                        Style="{StaticResource WKButtonStyle}"
                         Height="Auto"
                         Margin="{DynamicResource WolvenKitMarginTinyLeft}"
                         Padding="0"
+                        Style="{StaticResource WKButtonStyle}"
                         IsEnabled="{Binding CanScrollToOpenFile}"
                         Click="ScrollToOpenFile_OnClick"
                         ToolTip="Scroll to open file">
@@ -1122,10 +1134,10 @@
                     Margin="{DynamicResource WolvenKitMarginTinyFooter}"
                     Orientation="Horizontal">
                     <Button
-                        Style="{StaticResource WKButtonStyle}"
                         x:Name="RefreshButton"
                         Height="Auto"
                         Padding="0"
+                        Style="{StaticResource WKButtonStyle}"
                         ToolTip="Refresh all Files">
                         <templates:IconBox
                             IconPack="Material"
@@ -1134,11 +1146,11 @@
                     </Button>
 
                     <Button
-                        Style="{StaticResource WKButtonStyle}"
                         x:Name="OpenFolderButton"
                         Height="Auto"
                         Margin="{DynamicResource WolvenKitMarginTinyLeft}"
                         Padding="0"
+                        Style="{StaticResource WKButtonStyle}"
                         ToolTip="Open Root Folder">
                         <templates:IconBox
                             IconPack="Codicons"
@@ -1261,11 +1273,14 @@
 
                 <Style TargetType="syncfusion:GridHeaderCellControl">
                     <Setter Property="Background" Value="{DynamicResource ContentBackgroundAlt}" />
-                    <Setter Property="Foreground" Value="{DynamicResource WolvenKitGrayCC}" />
-                    <Setter Property="FontSize" Value="{DynamicResource WolvenKitFontSubTitle}" />
-                    <Setter Property="FontWeight" Value="SemiBold" />
                     <Setter Property="BorderBrush" Value="Transparent" />
                     <Setter Property="BorderThickness" Value="0" />
+                    <Setter Property="FontSize" Value="{DynamicResource WolvenKitFontSubTitle}" />
+                    <Setter Property="FontSize" Value="{DynamicResource WolvenKitFontSubTitle}" />
+                    <Setter Property="FontWeight" Value="SemiBold" />
+                    <Setter Property="FontWeight" Value="SemiBold" />
+                    <Setter Property="Foreground" Value="{DynamicResource WolvenKitGrayCC}" />
+                    <Setter Property="Foreground" Value="#CCCCCC" />
                     <Setter Property="Padding" Value="6,3" />
                 </Style>
 
@@ -1333,7 +1348,6 @@
         <TextBlock
             x:Name="LoadingText"
             Grid.Row="2"
-            Grid.RowSpan="2"
             HorizontalAlignment="Center"
             VerticalAlignment="Center"
             Background="Transparent"
