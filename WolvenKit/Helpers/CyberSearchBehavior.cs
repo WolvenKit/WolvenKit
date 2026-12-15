@@ -103,12 +103,16 @@ public static class CyberSearchBehavior
     {
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
-            var status = parameter is CyberSearchMode.Manual
-                ? (value is true ? "Press Enter to search. Global Live Search: ON ('/live off')" :
-                    "Press Enter to search. Global Live Search: OFF ('/live on')")
-                : (value is true ? "Live Search: ON ('/live off' to wait for Enter)" :
-                    "Live Search: OFF ('/live on' to search as you type)");
-            return status + "\nNot in the NCPD database? Type /help to search like the major leagues.";
+            const string help = "Not in the NCPD database? Type /help to search like the major leagues.";
+            if (parameter is CyberSearchMode.Manual)
+            {
+                return help;
+            }
+
+            var status = value is true
+                ? "Live Search: ON ('/live off' to wait for Enter)"
+                : "Live Search: OFF ('/live on' to search as you type)";
+            return status + "\n" + help;
         }
 
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
