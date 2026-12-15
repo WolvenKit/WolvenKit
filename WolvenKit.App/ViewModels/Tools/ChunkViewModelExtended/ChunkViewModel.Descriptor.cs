@@ -694,6 +694,12 @@ public partial class ChunkViewModel
                 }
 
                 break;
+            case questTogglePrefabVariant_NodeTypeParams nodeParams:
+                Descriptor = $"{StringHelper.StringifyNodeRefHash(nodeParams.PrefabNodeRef.GetRedHash())}";
+                return;
+            case questVariantState variantState:
+                Descriptor = variantState.Name.GetResolvedText();
+                return;
             case questNodeDefinition qnd:
                 Descriptor = qnd.Id.ToString();
                 return;

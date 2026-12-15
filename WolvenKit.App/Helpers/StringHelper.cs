@@ -547,4 +547,29 @@ public abstract partial class StringHelper
     public static bool IsNoneOrEmpty(string text) => string.IsNullOrEmpty(text) || text == "None";
 
     public static string? StringifyNodeRefHash(ulong hash) => hash != 0 ? ((NodeRef)hash).ToString() : hash.ToString();
+
+    public static string Stringify(CBool cBool, bool asNumber = false)
+    {
+        if (cBool)
+        {
+            return asNumber ? "1" : "True";
+        }
+
+        return asNumber ? "0" : "False";
+    }
+
+    public static string Stringify(CArray<questVariantState> variantStates)
+    {
+        if (variantStates.Count == 0)
+        {
+            return "";
+        }
+
+        var ret = "";
+        ret = $"{string.Join(", ", variantStates
+            .Where(v => !string.IsNullOrEmpty(v.Name.GetResolvedText()))
+            .Select(v => $"{v.Name.GetResolvedText()}: {Stringify(v.Show, true)}"))}";
+
+        return ret;
+    }
 }

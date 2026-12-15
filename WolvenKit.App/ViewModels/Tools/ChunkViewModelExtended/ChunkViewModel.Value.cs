@@ -771,6 +771,13 @@ public partial class ChunkViewModel
 
                 IsValueExtrapolated = true;
                 break;
+            case questTogglePrefabVariant_NodeTypeParams nodeParams when nodeParams.VariantStates.Count > 0:
+                Value = StringHelper.Stringify(nodeParams.VariantStates);
+                IsValueExtrapolated = true;
+                return;
+            case questVariantState variantState:
+                Value = StringHelper.Stringify(variantState.Show);
+                return;
             case gameSceneTierData data when data.EmptyHands:
                 Value = $"(empty hands)";
                 IsValueExtrapolated = true;
