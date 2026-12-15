@@ -547,34 +547,15 @@ public abstract partial class StringHelper
 
     public static bool IsNoneOrEmpty(string text) => string.IsNullOrEmpty(text) || text == "None";
 
-    public static string? StringifyNodeRefHash(ulong hash) => hash != 0 ? ((NodeRef)hash).ToString() : hash.ToString();
-
-    public static string? Stringify(communityCommunityEntryPhaseSpotsData entryPhaseSpot) =>
-        Stringify(entryPhaseSpot.EntryPhaseName);
-
-    public static string Stringify(CArray<communityCommunityEntryPhaseTimePeriodData> phaseSpotsAry)
+    public static string GetEntityShortName(gameEntityReference entityRef)
     {
-        var paths = phaseSpotsAry
-            .Select(timeData => Stringify(timeData.PeriodName))
-            .Where(text => text != "")
-            .ToList();
-
-        return "[" + paths.Aggregate((a, b) => $"{a}, {b}") + "]";
-    }
-
-    public static string Stringify(gameEntityReference entityRef)
-    {
-        if (entityRef.Reference.GetResolvedText() is string s && !string.IsNullOrEmpty(s))
+        var fullEntityName = QuestConditionHelper.ParseGameEntityReference(entityRef);
+        if (fullEntityName == "-")
         {
-            return s;
+            return "";
         }
 
-        if (entityRef.DynamicEntityUniqueName.GetResolvedText() is string s2 && !string.IsNullOrEmpty(s2))
-        {
-            return s2;
-        }
-
-        return Stringify(entityRef.Names.FirstOrDefault());
+        return fullEntityName.Split("/")[^1];
     }
 
     public static string FormatCharacterWorkspotCondition(questCharacterWorkspot_ConditionType workspot)
@@ -589,5 +570,77 @@ public abstract partial class StringHelper
 
         var waitText = workspot.WaitForAnimEnd ? " (wait for end)" : "";
         return $"{subject} at {spotRef} with animation: {workspot.AnimationName}{waitText}";
+    }
+
+    public static string? Stringify(communityCommunityEntryPhaseSpotsData entryPhaseSpot) =>
+        Stringify(entryPhaseSpot.EntryPhaseName);
+
+    public static string Stringify(CArray<communityCommunityEntryPhaseTimePeriodData> phaseSpotsAry)
+    {
+        var paths = phaseSpotsAry
+            .Select(timeData => Stringify(timeData.PeriodName))
+            .Where(text => text != "")
+            .ToList();
+
+        return "[" + paths.Aggregate((a, b) => $"{a}, {b}") + "]";
+    }
+
+    public static string? Stringify(questObjectDistance questDistance)
+    {
+        var entity = "";
+        var noderef2 = "";
+        if (questDistance.EntityRef.Chunk is { } entityRef)
+        {
+            entity = QuestConditionHelper.FormatUniversalRef(entityRef);
+        }
+
+        if (questDistance.NodeRef2.Reference.GetRedHash() is var hash && hash != 0)
+        {
+            noderef2 = StringifyNodeRefHash(hash) ?? "";
+        }
+
+        if (string.IsNullOrEmpty(entity) && string.IsNullOrEmpty(noderef2))
+        {
+            return null;
+        }
+
+        if (string.IsNullOrEmpty(entity))
+        {
+            return noderef2;
+        }
+
+        if (string.IsNullOrEmpty(noderef2))
+        {
+            return entity;
+        }
+
+        return $"{entity} <-> {noderef2}";
+    }
+
+    public static string? StringifyNodeRefHash(ulong hash) => hash != 0 ? ((NodeRef)hash).ToString() : hash.ToString();
+
+    public static string Stringify(CBool cBool, bool asNumber = false)
+    {
+        if (cBool)
+        {
+            return asNumber ? "1" : "True";
+        }
+
+        return asNumber ? "0" : "False";
+    }
+
+    public static string Stringify(CArray<questVariantState> variantStates)
+    {
+        if (variantStates.Count == 0)
+        {
+            return "";
+        }
+
+        var ret = "";
+        ret = $"{string.Join(", ", variantStates
+            .Where(v => !string.IsNullOrEmpty(v.Name.GetResolvedText()))
+            .Select(v => $"{v.Name.GetResolvedText()}: {Stringify(v.Show, true)}"))}";
+
+        return ret;
     }
 }

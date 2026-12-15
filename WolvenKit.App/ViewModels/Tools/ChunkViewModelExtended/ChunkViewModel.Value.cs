@@ -7,12 +7,13 @@ using System.Linq;
 using System.Reflection;
 using WolvenKit.App.Helpers;
 using WolvenKit.App.Models;
+using WolvenKit.App.ViewModels.GraphEditor.Nodes.Quest.Internal;
 using WolvenKit.Core.Extensions;
 using WolvenKit.RED4.Archive.Buffer;
 using WolvenKit.RED4.Types;
 using WolvenKit.RED4.Types.Pools;
 using static WolvenKit.RED4.Types.Enums;
-using V2310 =  WolvenKit.RED4.Types.Legacy.V2310;
+using V2310 = WolvenKit.RED4.Types.Legacy.V2310;
 
 // ReSharper disable once CheckNamespace
 namespace WolvenKit.App.ViewModels.Shell;
@@ -581,6 +582,10 @@ public partial class ChunkViewModel
 
             #endregion
 
+            case worldCompiledNodeInstanceSetupInfo { GlobalNodeId: { } worldGlobalNodeID } sst:
+                Value = $"#{sst.NodeIdx} => {StringHelper.StringifyNodeRefHash(worldGlobalNodeID.Hash)}";
+                IsValueExtrapolated = true;
+                return;
             case ICompiledNodeInstanceSetupInfo cnisi:
                 var referencedNodeIndex = (int)(ulong)cnisi.NodeIdx;
                 if (Parent?.Parent?.ResolvedData is worldStreamingSector wss &&
@@ -589,7 +594,12 @@ public partial class ChunkViewModel
                     var node = wss.Nodes[referencedNodeIndex].Chunk;
 
                     // the node index and the instance are in the descriptor ([101] · instance 9)
-                    Value = node?.GetType().Name is { Length: > 0 } nodeName ? $"=> {nodeName}" : string.Empty;
+                    Value = $"#{referencedNodeIndex}";
+                    if (node?.GetType().Name is { } nodeName && !string.IsNullOrEmpty(node?.GetType().Name))
+                    {
+                        Value = $"{Value} => {nodeName}";
+                    }
+
                     IsValueExtrapolated = true;
                 }
 
@@ -598,6 +608,7 @@ public partial class ChunkViewModel
                     Value = $"{Value} ({StringHelper.StringifyNodeRefHash(cnisi.GlobalNodeId.Hash)})";
                     IsValueExtrapolated = true;
                 }
+
                 break;
             case worldAISpotNode {Spot: { Chunk: AIActionSpot aiSpot }} :
                 Value = $"{StringHelper.Stringify(aiSpot.Resource.DepotPath)}";
@@ -782,10 +793,6 @@ public partial class ChunkViewModel
                 Value = $"{string.Join(", ", childDescriptors)}";
                 IsValueExtrapolated = true;
                 break;
-            case questCharacterWorkspot_ConditionType workspotCon:
-                Value = StringHelper.FormatCharacterWorkspotCondition(workspotCon).Split(" at ")[^1];
-                IsValueExtrapolated = !string.IsNullOrEmpty(Value);
-                break;
             case questCharacterCondition charCon when GetPropertyChild("Type") is
                 { ResolvedData: questCharacterWorkspot_ConditionType questCon } typeChild:
                 if (typeChild.Value is string childValue)
@@ -798,6 +805,21 @@ public partial class ChunkViewModel
                 }
 
                 IsValueExtrapolated = !string.IsNullOrEmpty(Value);
+                break;
+            case questCharacterWorkspot_ConditionType workspotCon:
+                Value = StringHelper.FormatCharacterWorkspotCondition(workspotCon).Split(" at ")[^1];
+                IsValueExtrapolated = !string.IsNullOrEmpty(Value);
+                break;
+            case questObjectDistance questObjectDistance:
+                Value = StringHelper.Stringify(questObjectDistance);
+                IsValueExtrapolated = !string.IsNullOrEmpty(Value);
+                break;
+            case questDistanceComparison_ConditionType questDistanceCondition:
+                Value = QuestConditionHelper.FormatDistanceConditionType(questDistanceCondition);
+                IsValueExtrapolated = !string.IsNullOrEmpty(Value);
+                break;
+            case questValueDistance valueDistance:
+                Value = valueDistance.DistanceValue.ToString();
                 break;
             case questFactsDBCondition condition:
                 switch (condition.Type?.GetValue())
@@ -815,6 +837,21 @@ public partial class ChunkViewModel
                 }
 
                 IsValueExtrapolated = true;
+                break;
+            case questTogglePrefabVariant_NodeTypeParams nodeParams when nodeParams.VariantStates.Count > 0:
+                Value = StringHelper.Stringify(nodeParams.VariantStates);
+                IsValueExtrapolated = true;
+                return;
+            case questVariantState variantState:
+                Value = StringHelper.Stringify(variantState.Show);
+                return;
+            case questUniversalRef universalRef:
+                Value = QuestConditionHelper.FormatUniversalRef(universalRef);
+                IsValueExtrapolated = !string.IsNullOrEmpty(Value);
+                break;
+            case questIBaseCondition questDistance:
+                Value = QuestConditionHelper.FormatConditionSemantically(questDistance);
+                IsValueExtrapolated = !string.IsNullOrEmpty(Value);
                 break;
             case gameSceneTierData data when data.EmptyHands:
                 Value = $"(empty hands)";
@@ -1335,7 +1372,7 @@ public partial class ChunkViewModel
                 IsValueExtrapolated = locSignature.Val != 0;
                 break;
             case gameEntityReference gameEntRef:
-                Value = gameEntRef.Reference.GetResolvedText();
+                Value = QuestConditionHelper.ParseGameEntityReference(gameEntRef);
                 IsValueExtrapolated = Value != string.Empty;
                 break;
             case gameEntitySpawnerComponent when GetPropertyChild("slotDataArray") is ChunkViewModel sda:
