@@ -29,15 +29,15 @@ public sealed class PoseSource(string file, string rig, List<PoseClip> clips)
     public string Group { get; set; } = RigName(rig);
     public bool ManAverage { get; set; } = RigName(rig).Equals("man_base", StringComparison.OrdinalIgnoreCase);
     private static readonly string[] s_manAverage =
-        ["male", "aymeric", "dante", "dino", "dumdum", "garry", "goro", "altjohnny", "johnnyNPC", "johnny", "kerry", "muamar", "sebastian", "viktor", "wade"];
+        ["male", "aymeric", "dante", "dino", "dumdum", "garry", "goro", "altjohnny", "johnnyNPC", "johnny", "kerry", "muamar", "oda", "sebastian", "viktor", "wade"];
 
     public bool WomanAverage { get; set; } = RigName(rig).Equals("woman_base", StringComparison.OrdinalIgnoreCase);
     private static readonly string[] s_womanAverage =
-        ["female", "alex", "alt", "aurore", "bluemoon", "cheri", "claire", "dakota", "evelyn", "hanako", "jesse", "judy", "lana", "lina", "lizzy", "meredith", "misty", "myers", "panam", "purpleforce", "rachel", "redmenace", "regina", "rita", "rogueold", "rogue", "rogueyoung", "soMi", "songbird", "stella", "wakako"];
+        ["female", "alex", "alt", "aurore", "bluemoon", "cheri", "claire", "dakota", "evelyn", "hanako", "judy", "lana", "lina", "lizzy", "meredith", "misty", "myers", "panam", "purpleforce", "rachel", "redmenace", "regina", "rita", "rogueold", "rogueyoung", "songbird", "stella", "wakako"];
 
     public bool ManBig { get; set; } = RigName(rig).Equals("man_big", StringComparison.OrdinalIgnoreCase);
     private static readonly string[] s_manBig =
-        ["maleBig", "jackie", "jesse", "kurt", "ozob", "placide", "reed", "river", "royce"];
+        ["jackie", "jesse", "kurt", "ozob", "reed", "river", "royce"];
 
     public bool Massive { get; set; } = RigName(rig).ToLowerInvariant() is "man_massive" or "adam_smasher_skeleton";
     public bool Cat { get; set; } = RigName(rig).Equals("amb_004__cyber_cat_skeleton", StringComparison.OrdinalIgnoreCase);

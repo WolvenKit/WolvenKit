@@ -20,16 +20,36 @@ public class PosePackTests
     private static PosePack Pack(params PoseSource[] sources) => new("Author", "My Pack", "Test: #1", sources);
 
     [Fact]
-    public void AutoSelectsRigAndCombinesSharedTargetsOnce()
+    public void AutoSelectsWomanAverageAndAddsJesseOnlyWithManBig()
     {
         var source = new PoseSource("poses.anims", "woman_base.rig", []);
         Assert.True(source.WomanAverage);
         Assert.False(source.ManBig);
         Assert.False(source.ManAverage);
+        Assert.DoesNotContain("jesse", source.Targets);
         source.ManBig = true;
         Assert.Contains("judy", source.Targets);
         Assert.Contains("river", source.Targets);
         Assert.Single(source.Targets, t => t == "jesse");
+    }
+
+    [Fact]
+    public void UsesVanillaPoseListsForHumanRigs()
+    {
+        var source = Source();
+        Assert.Contains("oda", source.Targets);
+        Assert.DoesNotContain("jesse", source.Targets);
+        source.WomanAverage = true;
+        source.ManBig = true;
+        var yaml = Pack(source).PhotoMode();
+        foreach (var target in new[] { "oda", "jesse", "rogueold", "rogueyoung", "songbird" })
+        {
+            Assert.Contains($"photo_mode.character.{target}Poses:", yaml);
+        }
+        foreach (var target in new[] { "maleBig", "placide", "rogue", "soMi" })
+        {
+            Assert.DoesNotContain($"photo_mode.character.{target}Poses:", yaml);
+        }
     }
 
     [Fact]
@@ -90,8 +110,8 @@ public class PosePackTests
         var stream = new YamlStream();
         stream.Load(new StringReader(yaml));
         var root = stream.Documents[0].RootNode;
-        Assert.Equal(2, ((YamlSequenceNode)root["photo_mode.character.maleBigPoses"]).Children.Count);
-        Assert.Same(root["photo_mode.character.maleBigPoses"], root["photo_mode.character.jackiePoses"]);
+        Assert.Equal(2, ((YamlSequenceNode)root["photo_mode.character.jessePoses"]).Children.Count);
+        Assert.Same(root["photo_mode.character.jessePoses"], root["photo_mode.character.jackiePoses"]);
         Assert.Single(((YamlSequenceNode)root["photo_mode.character.goroPoses"]).Children);
         Assert.Single(((YamlSequenceNode)root["photo_mode.poseItems.poseItemsDefinitions"]).Children);
         Assert.Contains("AddItemId=Items.MyProp,AttachmentSlots.WeaponLeft", yaml);
