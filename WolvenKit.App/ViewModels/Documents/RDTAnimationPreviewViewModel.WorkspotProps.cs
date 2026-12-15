@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.EntityFrameworkCore;
+using WolvenKit.App.Helpers;
 using WolvenKit.Common.Model.Database;
 using WolvenKit.Common.Services;
 using WolvenKit.RED4.Types;
@@ -183,6 +184,16 @@ public partial class RDTAnimationPreviewViewModel
         // 1. the clips' own equip actions of inventory items: in the clips that equip them, and held on in their
         // variations without item events of their own (stand__rh_cigarette__01 equips Items.crowd_cigarette_i_stick,
         // the workspot then plays stand__rh_cigarette__01__smoke__01, ...__talk__01... with it still in the hand)
+        var slots = new AnimationPropSlots(s_propBones[0]);
+        void AddInherited(string entity, string? bone, string source, List<string> variations)
+        {
+            foreach (var variation in variations)
+            {
+                slots.Claim(variation, bone);
+            }
+            Add(entity, bone, source, variations);
+        }
+
         var heldAfter = new List<(string Clip, string Entity, string? Bone, string Record)>();
         foreach (var record in Clips.SelectMany(c => c.PropChanges).Select(c => c.ItemRecord).OfType<string>()
                      .Distinct(StringComparer.OrdinalIgnoreCase))
@@ -194,6 +205,13 @@ public partial class RDTAnimationPreviewViewModel
                 continue;
             }
 
+            foreach (var clip in equipping)
+            {
+                foreach (var change in clip.PropChanges.Where(p => p.Held && p.ItemRecord == record))
+                {
+                    slots.Claim(clip.Name, change.Bone);
+                }
+            }
             Add(entity, null, $"{record}: {Path.GetFileName(entity)}", equipping.Select(c => c.Name));
             foreach (var clip in equipping)
             {
@@ -211,7 +229,7 @@ public partial class RDTAnimationPreviewViewModel
                                 c.Name.StartsWith(clip.Name + "__", StringComparison.OrdinalIgnoreCase))
                     .Select(c => c.Name)
                     .ToList();
-                Add(entity, equip.Bone, $"{record}: {Path.GetFileName(entity)} (held on from {clip.Name})", variations);
+                AddInherited(entity, equip.Bone, $"{record}: {Path.GetFileName(entity)} (held on from {clip.Name})", variations);
             }
         }
 
@@ -238,6 +256,8 @@ public partial class RDTAnimationPreviewViewModel
             return;
         }
 
+        // Collect every idle before resolving initial actions, regardless of workspot enumeration order.
+        var initial = new List<(string Entity, string? Bone, string Source, HashSet<string> Clips)>();
         var foundIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var path in users?.Workspots ?? [])
         {
@@ -248,7 +268,7 @@ public partial class RDTAnimationPreviewViewModel
 
             // the workspot's own animations of this file: the ones its props go with
             var name = Path.GetFileName(path);
-            var played = WorkspotClips(tree).Where(allClips.Contains).ToList();
+            var played = WorkspotClips(tree).Where(allClips.Contains).ToHashSet(StringComparer.OrdinalIgnoreCase);
             if (played.Count == 0)
             {
                 continue;
@@ -268,7 +288,7 @@ public partial class RDTAnimationPreviewViewModel
                 {
                     var under = clips.Where(c => allClips.Contains(c) && Clips.FirstOrDefault(x =>
                         string.Equals(x.Name, c, StringComparison.OrdinalIgnoreCase)) is { PropChanges.Count: 0 }).ToList();
-                    Add(held.Entity, held.Bone, $"{held.Record}: {Path.GetFileName(held.Entity)} (held on from {idle} in {name})", under);
+                    AddInherited(held.Entity, held.Bone, $"{held.Record}: {Path.GetFileName(held.Entity)} (held on from {idle} in {name})", slots.Unclaimed(under, held.Bone).ToList());
                 }
             }
 
@@ -277,8 +297,20 @@ public partial class RDTAnimationPreviewViewModel
             {
                 if (globals.TryGetValue(id, out var entity))
                 {
-                    foundIds.Add(id);
-                    Add(entity, null, $"{id}: {Path.GetFileName(entity)} (from {name})", played);
+                    var matching = new List<string>();
+                    foreach (var clip in Clips.Where(c => played.Contains(c.Name)))
+                    {
+                        foreach (var change in clip.PropChanges.Where(p => p.Held && string.Equals(p.ItemId, id, StringComparison.OrdinalIgnoreCase)))
+                        {
+                            slots.Claim(clip.Name, change.Bone);
+                            matching.Add(clip.Name);
+                        }
+                    }
+                    if (matching.Count > 0)
+                    {
+                        foundIds.Add(id);
+                        Add(entity, null, $"{id}: {Path.GetFileName(entity)} (from {name})", matching);
+                    }
                 }
             }
 
@@ -290,7 +322,7 @@ public partial class RDTAnimationPreviewViewModel
                     case workEquipItemToSlotAction a when Record(a.Item) is { } record:
                         if (ItemEntity(record) is { } item)
                         {
-                            Add(item, SlotBone(a.ItemSlot), $"{record}: {Path.GetFileName(item)} (initial action of {name})", played);
+                            initial.Add((item, SlotBone(a.ItemSlot), $"{record}: {Path.GetFileName(item)} (initial action of {name})", played));
                         }
                         else
                         {
@@ -299,10 +331,15 @@ public partial class RDTAnimationPreviewViewModel
 
                         break;
                     case workEquipPropToSlotAction a when a.ItemId.GetResolvedText() is { } id && globals.TryGetValue(id, out var prop):
-                        Add(prop, SlotBone(a.ItemSlot), $"{id}: {Path.GetFileName(prop)} (initial action of {name})", played);
+                        initial.Add((prop, SlotBone(a.ItemSlot), $"{id}: {Path.GetFileName(prop)} (initial action of {name})", played));
                         break;
                 }
             }
+        }
+
+        foreach (var action in initial)
+        {
+            Add(action.Entity, action.Bone, action.Source, slots.Unclaimed(action.Clips, action.Bone));
         }
 
         // 4. the props a scene attaches to a performer, in the clips that performer plays in the same section; held on
@@ -345,11 +382,12 @@ public partial class RDTAnimationPreviewViewModel
         {
             foreach (var (record, bone, clips, windows) in attached)
             {
-                if (ItemEntity(record) is { } entity)
+                var remaining = slots.Unclaimed(clips, bone).ToList();
+                if (remaining.Count > 0 && ItemEntity(record) is { } entity)
                 {
                     var when = windows.Count > 0 ? "while held there" : "held on from another section";
                     Add(entity, bone, $"{record}: {Path.GetFileName(entity)} @ {bone ?? "its slot"} (attached in {Path.GetFileName(path)}, {when})",
-                        clips, windows);
+                        remaining, windows);
                 }
             }
         }
