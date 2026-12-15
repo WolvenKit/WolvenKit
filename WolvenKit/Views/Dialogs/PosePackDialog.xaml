@@ -1,5 +1,6 @@
 <Window x:Class="WolvenKit.Views.Dialogs.PosePackDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:local="clr-namespace:WolvenKit.Views.Dialogs"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Photo Mode Pose Pack" WindowStartupLocation="CenterOwner"
         Width="980" Height="710" MinWidth="800" MinHeight="600">
@@ -28,7 +29,7 @@
             <DockPanel Margin="0,0,0,8">
                 <Button Click="AddFiles" Content="Add .anims / .glb…" />
                 <Button DockPanel.Dock="Right" Click="RemoveFile" Content="Remove" />
-                <ComboBox x:Name="Files" DisplayMemberPath="FileName" Margin="8,0" />
+                <ComboBox ItemContainerStyle="{DynamicResource PhotoModeChoice}" x:Name="Files" DisplayMemberPath="FileName" Margin="8,0" />
             </DockPanel>
         </StackPanel>
         <StackPanel DockPanel.Dock="Bottom">
@@ -86,7 +87,18 @@
                     <DataGridTextColumn Header="Display name" Binding="{Binding Label}" Width="2*" />
                     <DataGridTextColumn Header="Time (s)" Binding="{Binding Time}" Width="75" />
                     <DataGridTextColumn Header="Prop / config" Binding="{Binding Prop}" Width="2*" />
-                    <DataGridComboBoxColumn x:Name="Hand" Header="Hand" SelectedItemBinding="{Binding Hand}" Width="85" />
+                    <DataGridTemplateColumn Header="Hand" Width="95">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <ComboBox ItemsSource="{x:Static local:PosePackDialog.Hands}"
+                                          SelectedItem="{Binding Hand, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                          Background="{DynamicResource RegionBrush}"
+                                          Foreground="{DynamicResource PrimaryTextBrush}"
+                                          ItemContainerStyle="{DynamicResource PhotoModeChoice}"
+                                          Padding="5,0" VerticalContentAlignment="Center" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
                 </DataGrid.Columns>
             </DataGrid>
         </DockPanel>

@@ -16,6 +16,8 @@ namespace WolvenKit.Views.Dialogs;
 
 public partial class PosePackDialog : Window
 {
+    public static IReadOnlyList<string> Hands { get; } = ["Left", "Right"];
+
     private readonly Cp77Project _project;
     private readonly ObservableCollection<PoseSource> _sources = [];
 
@@ -27,7 +29,6 @@ public partial class PosePackDialog : Window
         Category.Text = project.ModName;
         PackName.Text = project.ModName;
         Files.ItemsSource = _sources;
-        Hand.ItemsSource = new[] { "Left", "Right" };
     }
 
     private async void AddFiles(object sender, RoutedEventArgs e)
