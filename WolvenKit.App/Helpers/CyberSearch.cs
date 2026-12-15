@@ -139,7 +139,24 @@ public static class CyberSearch
             }
         }
 
-        return item => checks.TrueForAll(check => check(item));
+        if (checks.Count == 1)
+        {
+            return checks[0];
+        }
+
+        // Avoid allocating a capturing predicate for every candidate.
+        return item =>
+        {
+            foreach (var check in checks)
+            {
+                if (!check(item))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        };
     }
 
     private static Refinement ParseRefinement(string refinementString)
@@ -189,6 +206,14 @@ public static class CyberSearch
 
     private static Refinement PatternRefinement(string refinementString)
     {
+        // Only plain identifiers are literal. Leave operators and path syntax to the pattern parser.
+        if (refinementString.AsSpan().IndexOfAnyExcept(
+            "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_") < 0)
+        {
+            return new Refinement(RefinementKind.Pattern, refinementString,
+                text => text.Contains(refinementString, StringComparison.OrdinalIgnoreCase));
+        }
+
         var terms = s_whitespace
             .Split(refinementString)
             .Where(term => term.Length > 0)
