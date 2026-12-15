@@ -1,0 +1,101 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json.Nodes;
+using SharpGLTF.Schema2;
+using WolvenKit.RED4.CR2W;
+using WolvenKit.RED4.Types;
+
+namespace WolvenKit.App.Helpers.PosePacks;
+
+public sealed class PoseClip(string name, float duration)
+{
+    public string Name { get; } = name;
+    public float Duration { get; } = duration;
+    public bool Include { get; set; } = true;
+    public string Label { get; set; } = name;
+    public string Time { get; set; } = "0";
+    public string Prop { get; set; } = "POSE_HIDE_WEAPON";
+    public string Hand { get; set; } = "Right";
+}
+
+public sealed class PoseSource(string file, string rig, List<PoseClip> clips)
+{
+    public string FileName => Path.GetFileName(file);
+    public string Rig { get; } = rig;
+    public string DepotPath { get; set; } = "";
+    public List<PoseClip> Clips { get; } = clips;
+    public string Group { get; set; } = RigName(rig);
+    public string Targets { get; set; } = SuggestedTargets(RigName(rig));
+
+    private static string RigName(string path) =>
+        Path.GetFileNameWithoutExtension(path.Replace('\\', '/'));
+
+    public static string SuggestedTargets(string rigName) => rigName.ToLowerInvariant() switch
+    {
+        "man_base" => "male, aymeric, dante, dino, dumdum, garry, goro, altjohnny, johnnyNPC, johnny, kerry, muamar, sebastian, viktor, wade",
+        "woman_base" => "female, alex, alt, aurore, bluemoon, cheri, claire, dakota, evelyn, hanako, jesse, judy, lana, lina, lizzy, meredith, misty, myers, panam, purpleforce, rachel, redmenace, regina, rita, rogueold, rogue, rogueyoung, soMi, songbird, stella, wakako",
+        "man_big" => "maleBig, jackie, jesse, kurt, ozob, placide, reed, river, royce",
+        _ => ""
+    };
+
+    public static PoseSource Read(string file, string archive, Red4ParserService parser)
+    {
+        using var stream = File.OpenRead(file);
+        PoseSource source;
+        if (file.EndsWith(".glb", StringComparison.OrdinalIgnoreCase))
+        {
+            source = ReadGlb(file, stream);
+        }
+        else
+        {
+            using var reader = new BinaryReader(stream);
+            if (!file.EndsWith(".anims", StringComparison.OrdinalIgnoreCase) ||
+                !parser.TryReadRed4File(reader, false, out var red) || red.RootChunk is not animAnimSet set)
+            {
+                throw new InvalidDataException("Expected a RED4 animation set or binary glTF.");
+            }
+            source = FromSet(file, set);
+        }
+
+        var relative = Path.GetRelativePath(archive, file);
+        if (file.EndsWith(".anims", StringComparison.OrdinalIgnoreCase) &&
+            !Path.IsPathRooted(relative) && !relative.StartsWith(".." + Path.DirectorySeparatorChar))
+        {
+            source.DepotPath = relative.Replace('/', '\\');
+        }
+        return source;
+    }
+
+    public static PoseSource FromSet(string file, animAnimSet set)
+    {
+        var clips = set.Animations.Select(entry => entry.Chunk?.Animation.Chunk)
+            .OfType<animAnimation>()
+            .Where(a => a.AnimationType == Enums.animAnimationType.Normal)
+            .Select(a => new PoseClip(a.Name.GetResolvedText() ?? "", a.Duration));
+        return Create(file, set.Rig.DepotPath.GetResolvedText() ?? "", clips);
+    }
+
+    public static PoseSource ReadGlb(string file, Stream stream)
+    {
+        var model = ModelRoot.ReadGLB(stream);
+        var rigs = model.LogicalSkins.Select(s => (s.Extras as JsonObject)?["rigPath"]?.ToString())
+            .OfType<string>().Distinct().ToArray();
+        var clips = model.LogicalAnimations
+            .Where(a => (a.Extras as JsonObject)?["animationType"]?.ToString() is null or "Normal")
+            .Select(a => new PoseClip(a.Name ?? "", a.Duration));
+        return Create(file, rigs.Length == 1 ? rigs[0] : "", clips);
+    }
+
+    private static PoseSource Create(string file, string rig, IEnumerable<PoseClip> animations)
+    {
+        var clips = animations.Where(a => !string.IsNullOrWhiteSpace(a.Name) && a.Name != "None")
+            .DistinctBy(a => a.Name).ToList();
+        if (clips.Count == 0)
+        {
+            throw new InvalidDataException("No named, non-additive animations found.");
+        }
+        return new PoseSource(file, rig, clips);
+    }
+}
