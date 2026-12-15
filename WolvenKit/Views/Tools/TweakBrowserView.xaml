@@ -45,7 +45,7 @@
                     FlowDirection="LeftToRight"
                     IsRealTime="True"
                     KeyUp="TextBox_KeyEnterUpdate"
-                    Text="{Binding SearchText}" />
+                    Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=300}" />
 
                 <Grid
                     Grid.Row="1"
@@ -80,16 +80,16 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
 
-                        <Label Grid.Column="0">Filter record type:</Label>
+                        <Label Grid.Column="0">Record type or name:</Label>
 
                         <ComboBox
                             Grid.Column="1"
                             IsEnabled="{Binding Path=IsLoading,
                                                 Converter={StaticResource InvertBooleanConverter}}"
                             IsEditable="True"
-                            IsTextSearchEnabled="True"
+                            IsTextSearchEnabled="False"
                             ItemsSource="{Binding RecordTypes}"
-                            SelectedItem="{Binding SelectedRecordType}" />
+                            Text="{Binding RecordFilter, UpdateSourceTrigger=PropertyChanged, Delay=200}" />
                     </Grid>
 
                     <CheckBox
@@ -162,14 +162,40 @@
                         ItemsSource="{Binding Records}"
                         SelectionMode="Extended"
                         SelectionChanged="RecordsList_OnSelectionChanged"
+                        ScrollViewer.CanContentScroll="True"
+                        VirtualizingPanel.ScrollUnit="Pixel"
                         VirtualizingPanel.IsVirtualizing="True"
                         VirtualizingPanel.IsVirtualizingWhenGrouping="True"
                         VirtualizingPanel.VirtualizationMode="Recycling"
                         SelectedItem="{Binding SelectedRecordEntry,
                                                Mode=TwoWay}">
+                        <!-- Keep the items host virtualized even if the theme supplies a StackPanel. -->
+                        <ListBox.Template>
+                            <ControlTemplate TargetType="ListBox">
+                                <Border Background="{TemplateBinding Background}"
+                                        BorderBrush="{TemplateBinding BorderBrush}"
+                                        BorderThickness="{TemplateBinding BorderThickness}">
+                                    <ScrollViewer Focusable="False" CanContentScroll="True"
+                                                  HorizontalScrollBarVisibility="Auto"
+                                                  VerticalScrollBarVisibility="Auto">
+                                        <ItemsPresenter />
+                                    </ScrollViewer>
+                                </Border>
+                            </ControlTemplate>
+                        </ListBox.Template>
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <VirtualizingStackPanel />
+                            </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
                         <!-- Group records by type: a folder per type, closed, with its count -->
                         <ListBox.GroupStyle>
                             <GroupStyle>
+                                <GroupStyle.Panel>
+                                    <ItemsPanelTemplate>
+                                        <VirtualizingStackPanel />
+                                    </ItemsPanelTemplate>
+                                </GroupStyle.Panel>
                                 <GroupStyle.ContainerStyle>
                                     <Style TargetType="GroupItem">
                                         <Setter Property="Template">
