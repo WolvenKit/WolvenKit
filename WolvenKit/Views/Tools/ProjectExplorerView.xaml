@@ -4,6 +4,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:search="clr-namespace:WolvenKit.Helpers"
     xmlns:hc="https://handyorg.github.io/handycontrol"
     xmlns:helpers="clr-namespace:WolvenKit.Functionality.Helpers"
     xmlns:local="clr-namespace:WolvenKit.Views.Tools"
@@ -1012,6 +1013,7 @@
 
                 <hc:SearchBar
                     x:Name="PESearchBar"
+                    search:CyberSearchBehavior.Mode="LiveSetting"
                     Grid.Row="0"
                     Grid.Column="0"
                     Grid.ColumnSpan="2"
@@ -1023,8 +1025,7 @@
                     hc:InfoElement.Necessary="True"
                     hc:InfoElement.Placeholder="Search"
                     hc:InfoElement.ShowClearButton="True"
-                    FlowDirection="LeftToRight"
-                    ToolTip="Searches as the Asset Browser does: words in order (pwa tshirt mesh), !word leaves out, a|b either, .mesh the extension, &gt; refines (tshirt &gt; !dec), r: regular expression, @: exact text, h: hash." />
+                    FlowDirection="LeftToRight" />
 
                 <StackPanel
                     Grid.Row="1"

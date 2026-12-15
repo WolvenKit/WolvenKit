@@ -1218,7 +1218,8 @@ namespace WolvenKit.Views.Tools
             _searchDebounceTimer.Stop();
 
             // File changes also restart this timer. In manual mode keep the submitted query.
-            if (Locator.Current.GetService<ISettingsManager>()?.LiveSearch != false)
+            if (Locator.Current.GetService<ISettingsManager>()?.LiveSearch != false
+                && !CyberSearchBehavior.IsCommand(PESearchBar, includePrefixes: true))
             {
                 _currentFolderQuery = PESearchBar.Text;
             }

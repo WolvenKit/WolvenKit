@@ -47,14 +47,20 @@ internal static class SearchInput
     {
         var settings = Locator.Current.GetService<ISettingsManager>();
         bar.SetCurrentValue(SearchBar.IsRealTimeProperty, false);
-        bar.SearchStarted += (_, _) => submit();
+        bar.SearchStarted += (_, _) =>
+        {
+            if (!CyberSearchBehavior.IsCommand(bar))
+            {
+                submit();
+            }
+        };
         bar.TextChanged += (_, _) =>
         {
             if (bar.Text.Length == 0)
             {
                 submit();
             }
-            else if (settings?.LiveSearch != false)
+            else if (settings?.LiveSearch != false && !CyberSearchBehavior.IsCommand(bar, includePrefixes: true))
             {
                 (typing ?? submit)();
             }

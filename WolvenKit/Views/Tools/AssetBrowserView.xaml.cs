@@ -313,7 +313,13 @@ namespace WolvenKit.Views.Tools
 
         #endregion
 
-        private void FileSearchBar_SearchStarted(object sender, FunctionEventArgs<string> e) => ViewModel?.PerformSearch(e.Info);
+        private void FileSearchBar_SearchStarted(object sender, FunctionEventArgs<string> e)
+        {
+            if (!WolvenKit.Helpers.CyberSearchBehavior.IsCommand(FileSearchBar))
+            {
+                ViewModel?.PerformSearch(e.Info);
+            }
+        }
 
         private void LeftNavigation_RequestTreeItems(object _, TreeGridRequestTreeItemsEventArgs args) =>
             args.ChildItems = args.ParentItem switch

@@ -5,6 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:editors="clr-namespace:WolvenKit.Views.Editors"
+    xmlns:search="clr-namespace:WolvenKit.Helpers"
     xmlns:hc="https://handyorg.github.io/handycontrol"
     xmlns:local="clr-namespace:WolvenKit.Views.Tools"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -36,6 +37,7 @@
 
                 <hc:SearchBar
                     x:Name="QueryBar"
+                    search:CyberSearchBehavior.Mode="LiveSetting"
                     Grid.Row="0"
                     Margin="{DynamicResource WolvenKitMarginTinyHeader}"
                     Style="{StaticResource SearchBarStyle}"
