@@ -53,12 +53,20 @@ public class PosePackTests
     }
 
     [Fact]
-    public void LowercasesOnlyTheFileStem()
+    public void LowercasesPackPrefixAndPreservesDisplayAndResourceNames()
     {
-        var pack = Pack(Source());
+        var source = Source();
+        source.Clips[0] = new PoseClip("Kerry_Guitar1", 1) { Prop = "Items.MyGuitar" };
+        var pack = Pack(source);
         Assert.Equal("author_my_pack", pack.FileStem);
         Assert.Contains("modder = \"Author\"", pack.WorldBuilder());
-        Assert.Contains("PhotoModePoseCategories.Author_My_Pack", pack.PhotoMode());
+        var yaml = pack.PhotoMode();
+        Assert.DoesNotContain("Author_My_Pack", yaml);
+        Assert.Contains("PhotoModePoseCategories.author_my_pack", yaml);
+        Assert.Contains("PhotoModePoses.author_my_pack_man_base_Kerry_Guitar1", yaml);
+        Assert.Contains("POSE_PROP_author_my_pack_MyGuitar_Right:AddItemId=Items.MyGuitar", yaml);
+        Assert.Contains("&author_my_pack_maleNPCs", yaml);
+        Assert.Contains("*author_my_pack_maleNPCs", yaml);
     }
 
     [Theory]

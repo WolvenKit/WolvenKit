@@ -10,9 +10,9 @@ namespace WolvenKit.App.Helpers.PosePacks;
 
 public sealed class PosePack(string author, string title, string category, IEnumerable<PoseSource> sources)
 {
-    public string Id { get; } = Identifier(author) + "_" + Identifier(title);
+    public string Id { get; } = (Identifier(author) + "_" + Identifier(title)).ToLowerInvariant();
 
-    public string FileStem => Id.ToLowerInvariant();
+    public string FileStem => Id;
 
     private static string Identifier(string value) => Regex.Replace(value, "[^a-zA-Z0-9_]+", "_").Trim('_');
 
