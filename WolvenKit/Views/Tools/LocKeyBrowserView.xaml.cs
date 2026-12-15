@@ -1,10 +1,6 @@
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Input;
 using ReactiveUI;
 using WolvenKit.App.ViewModels.Tools;
-using static WolvenKit.Modkit.RED4.Serialization.Serialization;
 
 namespace WolvenKit.Views.Tools
 {
@@ -16,6 +12,7 @@ namespace WolvenKit.Views.Tools
         public LocKeyBrowserView()
         {
             InitializeComponent();
+            WolvenKit.Helpers.SearchInput.Bind(QueryBar);
             //this.WhenActivated(disposables =>
             //{
             //    this.OneWayBind(ViewModel,
@@ -23,16 +20,6 @@ namespace WolvenKit.Views.Tools
             //            view => view.redTreeView.ItemsSource)
             //        .DisposeWith(disposables);
             //});
-        }
-        private void TextBox_KeyEnterUpdate(object sender, KeyEventArgs e)
-        {
-            if (e.Key == Key.Enter)
-            {
-                var tBox = (TextBox)sender;
-                var prop = TextBox.TextProperty;
-
-                BindingOperations.GetBindingExpression(tBox, prop)?.UpdateSource();
-            }
         }
 
         private void primaryKeyBtn_Click(object sender, System.Windows.RoutedEventArgs e) => Clipboard.SetDataObject(primaryKeyTextBox.Text);

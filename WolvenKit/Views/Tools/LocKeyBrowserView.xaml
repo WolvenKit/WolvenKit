@@ -4,6 +4,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:search="clr-namespace:WolvenKit.Helpers"
     xmlns:hc="https://handyorg.github.io/handycontrol"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:reactiveUi="http://reactiveui.net"
@@ -23,6 +24,8 @@
         </Grid.RowDefinitions>
 
         <hc:SearchBar
+            x:Name="QueryBar"
+            search:CyberSearchBehavior.Mode="LiveSetting"
             Grid.Row="0"
             Margin="{DynamicResource WolvenKitMarginTiny}"
             Padding="{DynamicResource WolvenKitMarginTiny}"
@@ -31,9 +34,7 @@
             hc:InfoElement.ShowClearButton="True"
             hc:TitleElement.Title="Search for localisation:"
             hc:TitleElement.TitlePlacement="Left"
-            IsRealTime="True"
-            KeyUp="TextBox_KeyEnterUpdate"
-            Text="{Binding SearchText}" />
+            Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=Explicit}" />
 
         <!-- AllowGrouping="True" IsGroupDropAreaExpanded="True"  ShowGroupDropArea="True" -->
         <syncfusion:SfDataGrid

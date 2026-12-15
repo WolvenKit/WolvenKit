@@ -87,6 +87,7 @@ public partial class SettingsManager : ObservableObject, ISettingsManager
             // Interface
             nameof(UiScale),
             nameof(ShowFilePreview),
+            nameof(LiveSearch),
             nameof(ProjectExplorerSortOrder),
             nameof(ShowAdvancedOptions),
             nameof(MultilayerPaletteGrid),
@@ -405,6 +406,10 @@ public partial class SettingsManager : ObservableObject, ISettingsManager
     [Display(Name = "Show File Preview", GroupName = "Interface")]
     [ObservableProperty]
     private bool _showFilePreview = true;
+
+    [Display(Name = "Live Search", Description = "Filter as you type in Project Explorer, Tweak Browser, LocKey Browser, New File and the multilayer palette. When disabled, press Enter or click Search to apply.", GroupName = "Interface")]
+    [ObservableProperty]
+    private bool _liveSearch = true;
 
     [Display(Name = "Project Explorer: sort order", Description = "FoldersOnTop: folders above files. Alphabetical: folders and files together, by name.", GroupName = "Interface")]
     [ObservableProperty]

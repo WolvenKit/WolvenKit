@@ -5,6 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:editors="clr-namespace:WolvenKit.Views.Editors"
+    xmlns:search="clr-namespace:WolvenKit.Helpers"
     xmlns:hc="https://handyorg.github.io/handycontrol"
     xmlns:local="clr-namespace:WolvenKit.Views.Tools"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -35,6 +36,8 @@
                 </Grid.RowDefinitions>
 
                 <hc:SearchBar
+                    x:Name="QueryBar"
+                    search:CyberSearchBehavior.Mode="LiveSetting"
                     Grid.Row="0"
                     Margin="{DynamicResource WolvenKitMarginTinyHeader}"
                     Style="{StaticResource SearchBarStyle}"
@@ -43,9 +46,7 @@
                     hc:InfoElement.Placeholder="Search all TweakDB Records"
                     hc:InfoElement.ShowClearButton="True"
                     FlowDirection="LeftToRight"
-                    IsRealTime="True"
-                    KeyUp="TextBox_KeyEnterUpdate"
-                    Text="{Binding SearchText}" />
+                    Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=Explicit}" />
 
                 <Grid
                     Grid.Row="1"
@@ -80,16 +81,17 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
 
-                        <Label Grid.Column="0">Filter record type:</Label>
+                        <Label Grid.Column="0">Record type or name:</Label>
 
                         <ComboBox
+                            x:Name="RecordTypeFilter"
                             Grid.Column="1"
                             IsEnabled="{Binding Path=IsLoading,
                                                 Converter={StaticResource InvertBooleanConverter}}"
                             IsEditable="True"
-                            IsTextSearchEnabled="True"
+                            IsTextSearchEnabled="False"
                             ItemsSource="{Binding RecordTypes}"
-                            SelectedItem="{Binding SelectedRecordType}" />
+                            Text="{Binding RecordFilter, Mode=TwoWay, UpdateSourceTrigger=Explicit}" />
                     </Grid>
 
                     <CheckBox
@@ -162,14 +164,40 @@
                         ItemsSource="{Binding Records}"
                         SelectionMode="Extended"
                         SelectionChanged="RecordsList_OnSelectionChanged"
+                        ScrollViewer.CanContentScroll="True"
+                        VirtualizingPanel.ScrollUnit="Pixel"
                         VirtualizingPanel.IsVirtualizing="True"
                         VirtualizingPanel.IsVirtualizingWhenGrouping="True"
                         VirtualizingPanel.VirtualizationMode="Recycling"
                         SelectedItem="{Binding SelectedRecordEntry,
                                                Mode=TwoWay}">
+                        <!-- Keep the items host virtualized even if the theme supplies a StackPanel. -->
+                        <ListBox.Template>
+                            <ControlTemplate TargetType="ListBox">
+                                <Border Background="{TemplateBinding Background}"
+                                        BorderBrush="{TemplateBinding BorderBrush}"
+                                        BorderThickness="{TemplateBinding BorderThickness}">
+                                    <ScrollViewer Focusable="False" CanContentScroll="True"
+                                                  HorizontalScrollBarVisibility="Auto"
+                                                  VerticalScrollBarVisibility="Auto">
+                                        <ItemsPresenter />
+                                    </ScrollViewer>
+                                </Border>
+                            </ControlTemplate>
+                        </ListBox.Template>
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <VirtualizingStackPanel />
+                            </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
                         <!-- Group records by type: a folder per type, closed, with its count -->
                         <ListBox.GroupStyle>
                             <GroupStyle>
+                                <GroupStyle.Panel>
+                                    <ItemsPanelTemplate>
+                                        <VirtualizingStackPanel />
+                                    </ItemsPanelTemplate>
+                                </GroupStyle.Panel>
                                 <GroupStyle.ContainerStyle>
                                     <Style TargetType="GroupItem">
                                         <Setter Property="Template">

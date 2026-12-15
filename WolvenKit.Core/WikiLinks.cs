@@ -5,6 +5,7 @@ public static class WikiLinks
 {
     public const string DiscordInvite = "https://discord.gg/Epkq79kd96";
 
+    public const string CyberSearch = "https://wiki.redmodding.org/wolvenkit/wolvenkit-app/usage/wolvenkit-search-finding-files";
     public const string WolvenKitSetupGuide = "https://wiki.redmodding.org/wolvenkit/getting-started/setup";
     public const string WolvenkitAbout = "https://wiki.redmodding.org/wolvenkit/about";
 

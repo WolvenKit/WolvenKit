@@ -14,7 +14,11 @@ namespace WolvenKit.Views.Dialogs
         public NewFileView()
         {
             InitializeComponent();
-
+            WolvenKit.Helpers.SearchInput.Connect(SearchBar, () =>
+            {
+                _query = SearchBar.Text.Trim();
+                ApplySearch();
+            });
 
             this.WhenActivated(disposables =>
             {
@@ -50,7 +54,7 @@ namespace WolvenKit.Views.Dialogs
 
         }
 
-        private void SearchBar_OnTextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e) => ApplySearch();
+        private string _query = "";
 
         // another category: its files are searched with the same text
         private void DataGrid_OnItemsSourceChanged(object sender, Syncfusion.UI.Xaml.Grid.GridItemsSourceChangedEventArgs e) =>
@@ -64,7 +68,7 @@ namespace WolvenKit.Views.Dialogs
                 return;
             }
 
-            var text = SearchBar.Text?.Trim() ?? "";
+            var text = _query;
             view.Filter = text.Length == 0
                 ? null
                 : item => item is AddFileModel file &&

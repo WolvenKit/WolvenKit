@@ -83,6 +83,7 @@ namespace WolvenKit.Views.Editors
         public MultilayerPaletteView()
         {
             InitializeComponent();
+            WolvenKit.Helpers.SearchInput.Connect(SearchBox, ApplySearch);
 
             PaletteExpander.SetCurrentValue(Expander.IsExpandedProperty, s_isExpanded);
             PaletteExpander.Expanded += (_, _) => s_isExpanded = true;
@@ -326,7 +327,7 @@ namespace WolvenKit.Views.Editors
         private bool Matches(MultilayerPaletteColor color) =>
             _search.Length == 0 || color.Name.Contains(_search, StringComparison.OrdinalIgnoreCase);
 
-        private void SearchBox_OnTextChanged(object sender, TextChangedEventArgs e)
+        private void ApplySearch()
         {
             _search = SearchBox.Text.Trim();
             Rebuild();
