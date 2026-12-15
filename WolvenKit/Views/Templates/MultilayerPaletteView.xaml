@@ -65,8 +65,7 @@
                         hc:InfoElement.ShowClearButton="True"
                         DockPanel.Dock="Right"
                         Style="{StaticResource SearchBarPlus}"
-                        ToolTip="Dims the colors whose name doesn't contain the text"
-                        TextChanged="SearchBox_OnTextChanged" />
+                        ToolTip="Dims the colors whose name doesn't contain the text" />
 
                     <!-- only for templates that aren't the project's own yet -->
                     <Button

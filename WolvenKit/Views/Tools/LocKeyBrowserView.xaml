@@ -23,6 +23,7 @@
         </Grid.RowDefinitions>
 
         <hc:SearchBar
+            x:Name="QueryBar"
             Grid.Row="0"
             Margin="{DynamicResource WolvenKitMarginTiny}"
             Padding="{DynamicResource WolvenKitMarginTiny}"
@@ -31,9 +32,7 @@
             hc:InfoElement.ShowClearButton="True"
             hc:TitleElement.Title="Search for localisation:"
             hc:TitleElement.TitlePlacement="Left"
-            IsRealTime="True"
-            KeyUp="TextBox_KeyEnterUpdate"
-            Text="{Binding SearchText}" />
+            Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=Explicit}" />
 
         <!-- AllowGrouping="True" IsGroupDropAreaExpanded="True"  ShowGroupDropArea="True" -->
         <syncfusion:SfDataGrid

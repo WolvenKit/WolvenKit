@@ -35,6 +35,7 @@
                 </Grid.RowDefinitions>
 
                 <hc:SearchBar
+                    x:Name="QueryBar"
                     Grid.Row="0"
                     Margin="{DynamicResource WolvenKitMarginTinyHeader}"
                     Style="{StaticResource SearchBarStyle}"
@@ -43,9 +44,7 @@
                     hc:InfoElement.Placeholder="Search all TweakDB Records"
                     hc:InfoElement.ShowClearButton="True"
                     FlowDirection="LeftToRight"
-                    IsRealTime="True"
-                    KeyUp="TextBox_KeyEnterUpdate"
-                    Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
+                    Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=Explicit}" />
 
                 <Grid
                     Grid.Row="1"
@@ -83,13 +82,14 @@
                         <Label Grid.Column="0">Record type or name:</Label>
 
                         <ComboBox
+                            x:Name="RecordTypeFilter"
                             Grid.Column="1"
                             IsEnabled="{Binding Path=IsLoading,
                                                 Converter={StaticResource InvertBooleanConverter}}"
                             IsEditable="True"
                             IsTextSearchEnabled="False"
                             ItemsSource="{Binding RecordTypes}"
-                            Text="{Binding RecordFilter, UpdateSourceTrigger=PropertyChanged}" />
+                            Text="{Binding RecordFilter, Mode=TwoWay, UpdateSourceTrigger=Explicit}" />
                     </Grid>
 
                     <CheckBox
