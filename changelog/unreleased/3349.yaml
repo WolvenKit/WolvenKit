@@ -1,0 +1,6 @@
+changes:
+    - type: "added"
+      packages: ["App"]
+      pr-number: 3349
+      author: "Ametis81"
+      description: "Project Explorer: a sort order setting (Settings > Interface), folders on top as before or folders and files together by name; the explorer sorts again when it changes."
