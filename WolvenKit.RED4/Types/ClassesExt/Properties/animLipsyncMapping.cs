@@ -59,6 +59,9 @@ public partial class animLipsyncMapping
 
     private void AlignPreviewPaths()
     {
+        // ReSharper disable once NullCoalescingConditionIsAlwaysNotNullAccordingToAPIContract
+        ScenePreviewPaths ??= [];
+
         while (ScenePreviewPaths.Count > ScenePaths.Count)
         {
             ScenePreviewPaths.RemoveAt(ScenePreviewPaths.Count - 1);

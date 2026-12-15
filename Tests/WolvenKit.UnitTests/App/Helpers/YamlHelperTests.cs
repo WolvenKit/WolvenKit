@@ -150,7 +150,7 @@ public class YamlHelperTests
         }
     }
 
-        private const string firstLipmap = @"mod\my_mod\localization\en-us\first.lipmap";
+    private const string firstLipmap = @"mod\my_mod\localization\en-us\first.lipmap";
     private const string secondLipmap = @"mod\my_mod\localization\en-us\second.lipmap";
 
     [TestMethod]
