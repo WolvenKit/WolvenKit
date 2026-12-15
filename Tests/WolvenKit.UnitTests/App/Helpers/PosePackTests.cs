@@ -1,0 +1,111 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Numerics;
+using System.Text.Json.Nodes;
+using SharpGLTF.Schema2;
+using WolvenKit.App.Helpers.PosePacks;
+using Xunit;
+using YamlDotNet.RepresentationModel;
+
+namespace WolvenKit.UnitTests.App.Helpers;
+
+public class PosePackTests
+{
+    private static PoseSource Source() => new("sample.anims", @"base\man_base.rig",
+        [new PoseClip("lean", 1), new PoseClip("skip", 1) { Include = false }])
+    {
+        DepotPath = @"mod\sample.anims"
+    };
+
+    private static PosePack Pack(params PoseSource[] sources) => new("Author", "My Pack", "Test: #1", sources);
+
+    [Fact]
+    public void ReadsNamedNormalClipsFromGlb()
+    {
+        var model = ModelRoot.CreateModel();
+        var node = model.UseScene(0).CreateNode("test");
+        foreach (var type in new[] { "Normal", "Additive" })
+        {
+            var animation = model.CreateAnimation(type);
+            animation.Extras = new JsonObject { ["animationType"] = type };
+            animation.CreateTranslationChannel(node, new Dictionary<float, Vector3>
+            {
+                [0] = Vector3.Zero, [1] = Vector3.One
+            }, true);
+        }
+        using var input = new MemoryStream(model.WriteGLB().ToArray());
+        var source = PoseSource.ReadGlb("test.glb", input);
+        Assert.Empty(source.Targets);
+        var clip = Assert.Single(source.Clips);
+        Assert.Equal("Normal", clip.Name);
+        Assert.Equal(1f, clip.Duration);
+    }
+
+    [Fact]
+    public void CombinesOverlappingTargetsAndReusesIdenticalLists()
+    {
+        var first = Source();
+        var second = Source();
+        second.Targets = "male, kerry, male";
+        second.Group = "other";
+        first.Clips[0].Prop = second.Clips[0].Prop = "Items.MyProp";
+        first.Clips[0].Hand = second.Clips[0].Hand = "Left";
+        second.Clips[0].Time = "0.25";
+        var yaml = Pack(first, second).PhotoMode();
+        var stream = new YamlStream();
+        stream.Load(new StringReader(yaml));
+        var root = stream.Documents[0].RootNode;
+        Assert.Equal(2, ((YamlSequenceNode)root["photo_mode.character.malePoses"]).Children.Count);
+        Assert.Same(root["photo_mode.character.malePoses"], root["photo_mode.character.kerryPoses"]);
+        Assert.Single(((YamlSequenceNode)root["photo_mode.character.goroPoses"]).Children);
+        Assert.Single(((YamlSequenceNode)root["photo_mode.poseItems.poseItemsDefinitions"]).Children);
+        Assert.Contains("AddItemId=Items.MyProp,AttachmentSlots.WeaponLeft", yaml);
+        Assert.Contains("animationTime: 0.25", yaml);
+        Assert.DoesNotContain("skip", yaml);
+    }
+
+    [Theory]
+    [InlineData("NaN")]
+    [InlineData("-1")]
+    [InlineData("1.2")]
+    public void ChecksTimeOnlyForPhotoMode(string value)
+    {
+        var source = Source();
+        source.Clips[0].Time = value;
+        Assert.Throws<InvalidDataException>(() => Pack(source).PhotoMode());
+        Assert.Contains("lean", Pack(source).WorldBuilder());
+    }
+
+    [Fact]
+    public void DoesNotEmitDuplicateRecordsOrPaths()
+    {
+        Assert.Throws<InvalidDataException>(() => Pack(Source(), Source()).PhotoMode());
+        Assert.Throws<InvalidDataException>(() => Pack(Source(), Source()).WorldBuilder());
+    }
+
+    [Theory]
+    [InlineData("../bad.anims")]
+    [InlineData("C:/mod/a.anims")]
+    [InlineData("raw/test.glb")]
+    [InlineData("")]
+    public void RequiresDepotPathOnlyForWorldBuilder(string path)
+    {
+        var source = Source();
+        source.DepotPath = path;
+        Assert.Throws<InvalidDataException>(() => Pack(source).WorldBuilder());
+        Assert.Contains("animationTime: 0", Pack(source).PhotoMode());
+    }
+
+    [Fact]
+    public void EscapesLuaAndDoesNotRequireKnownRig()
+    {
+        var source = Source();
+        source.Targets = "";
+        source.Clips[0].Label = "A \"quote\"";
+        var lua = Pack(source).WorldBuilder();
+        Assert.Contains(@"mod\\sample.anims", lua);
+        Assert.Contains("[\"lean\"] = \"A \\\"quote\\\"\"", lua);
+        Assert.DoesNotContain("skip", lua);
+        Assert.Throws<InvalidDataException>(() => Pack(source).PhotoMode());
+    }
+}

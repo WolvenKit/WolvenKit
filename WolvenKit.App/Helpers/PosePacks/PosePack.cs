@@ -1,0 +1,186 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace WolvenKit.App.Helpers.PosePacks;
+
+public sealed class PosePack(string author, string title, string category, IEnumerable<PoseSource> sources)
+{
+    public string Id { get; } = Identifier(author) + "_" + Identifier(title);
+
+    private static string Identifier(string value) => Regex.Replace(value, "[^a-zA-Z0-9_]+", "_").Trim('_');
+
+    private static string Quote(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value) || value.Any(char.IsControl))
+        {
+            throw new InvalidDataException("Names must contain visible text and no control characters.");
+        }
+        return "\"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
+    }
+
+    private IEnumerable<(PoseSource Source, List<PoseClip> Clips)> Selected()
+    {
+        if (Identifier(author).Length == 0 || Identifier(title).Length == 0)
+        {
+            throw new InvalidDataException("Author and pack name must each include a Latin letter or digit for the record ID.");
+        }
+        var found = false;
+        foreach (var source in sources)
+        {
+            var clips = source.Clips.Where(c => c.Include).ToList();
+            if (clips.Count == 0)
+            {
+                continue;
+            }
+            found = true;
+            yield return (source, clips);
+        }
+        if (!found)
+        {
+            throw new InvalidDataException("Select at least one animation.");
+        }
+    }
+
+    public string WorldBuilder()
+    {
+        var text = new StringBuilder();
+        text.AppendLine("return {");
+        text.AppendLine($"  modder = {Quote(author)},");
+        text.AppendLine($"  category = {Quote(title)},");
+        text.AppendLine("  animsets = {");
+        var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (source, clips) in Selected())
+        {
+            var path = source.DepotPath.Trim().Replace('/', '\\');
+            if (!path.EndsWith(".anims", StringComparison.OrdinalIgnoreCase) ||
+                path.IndexOfAny([':', '*', '?', '"', '<', '>', '|']) >= 0 ||
+                path.Split('\\').Any(s => s is "" or "." or "..") || !paths.Add(path))
+            {
+                throw new InvalidDataException($"{source.FileName} needs a unique, archive-relative .anims path.");
+            }
+            text.AppendLine("    {");
+            text.AppendLine($"      path = {Quote(path)},");
+            if (!string.IsNullOrWhiteSpace(source.Group))
+            {
+                text.AppendLine($"      group = {Quote(source.Group)},");
+            }
+            text.AppendLine("      clips = {");
+            foreach (var clip in clips)
+            {
+                text.AppendLine($"        {Quote(clip.Name)},");
+            }
+            text.AppendLine("      },");
+            text.AppendLine("      names = {");
+            foreach (var clip in clips)
+            {
+                text.AppendLine($"        [{Quote(clip.Name)}] = {Quote(clip.Label)},");
+            }
+            text.AppendLine("      },");
+            text.AppendLine("    },");
+        }
+        text.AppendLine("  },");
+        return text.AppendLine("}").ToString();
+    }
+
+    public string PhotoMode()
+    {
+        var key = "PhotoModePoseCategories." + Id;
+        var yaml = new StringBuilder();
+        yaml.AppendLine($"{key}:");
+        yaml.AppendLine("  $base: PhotoModePoseCategories.idleCategory");
+        yaml.AppendLine($"  categoryName: {key}");
+        yaml.AppendLine($"  displayName: {Quote(category)}");
+        yaml.AppendLine("photo_mode.character.poseCategories:");
+        yaml.AppendLine($"  - !append-once {key}");
+
+        var lists = new Dictionary<string, List<string>>();
+        var props = new Dictionary<string, string>();
+        var records = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (source, clips) in Selected())
+        {
+            var targets = source.Targets.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Distinct().ToArray();
+            if (targets.Length == 0 || targets.Any(t => !Regex.IsMatch(t, @"\A[A-Za-z_][A-Za-z0-9_]*\z")))
+            {
+                throw new InvalidDataException($"Check the comma-separated Photo Mode targets for {source.FileName}.");
+            }
+            foreach (var clip in clips)
+            {
+                if (!float.TryParse(clip.Time, NumberStyles.Float, CultureInfo.InvariantCulture, out var time) ||
+                    !float.IsFinite(time) || time < 0 || time > clip.Duration)
+                {
+                    throw new InvalidDataException($"{clip.Name} needs a time from 0 to {clip.Duration} seconds. Use a decimal point.");
+                }
+                var record = $"PhotoModePoses.{Id}_{Identifier(source.Group)}_{Identifier(clip.Name)}";
+                if (!records.Add(record))
+                {
+                    throw new InvalidDataException($"Duplicate record {record}. Use distinct group names for different sets.");
+                }
+                var config = clip.Prop.Trim();
+                if (Regex.IsMatch(config, @"\AItems\.[A-Za-z0-9_]+\z") && clip.Hand is "Left" or "Right")
+                {
+                    var item = config;
+                    config = $"POSE_PROP_{Id}_{item[6..]}_{clip.Hand}";
+                    props[config] = $"{config}:AddItemId={item},AttachmentSlots.Weapon{clip.Hand}";
+                }
+                else if (!Regex.IsMatch(config, @"\APOSE_[A-Za-z0-9_]+\z"))
+                {
+                    throw new InvalidDataException($"{clip.Name} needs a POSE_* config or Items.* record.");
+                }
+
+                yaml.AppendLine();
+                yaml.AppendLine($"{record}:");
+                yaml.AppendLine("  $base: PhotoModePoses.idle_stand_01");
+                yaml.AppendLine($"  acceptedWeaponConfig: {config}");
+                yaml.AppendLine($"  animationName: {Quote(clip.Name)}");
+                yaml.AppendLine($"  animationTime: {time.ToString("R", CultureInfo.InvariantCulture)}");
+                yaml.AppendLine($"  category: {key}");
+                yaml.AppendLine($"  displayName: {Quote(clip.Label)}");
+                foreach (var target in targets)
+                {
+                    if (!lists.TryGetValue(target, out var list))
+                    {
+                        lists.Add(target, list = []);
+                    }
+                    list.Add(record);
+                }
+            }
+        }
+
+        if (props.Count > 0)
+        {
+            yaml.AppendLine();
+            yaml.AppendLine("photo_mode.poseItems.poseItemsDefinitions:");
+            foreach (var definition in props.Values)
+            {
+                yaml.AppendLine($"  - !append-once {definition}");
+            }
+        }
+        // Share identical NPC lists without emitting duplicate keys for overlapping sets.
+        var anchors = new Dictionary<string, string>();
+        foreach (var (target, list) in lists)
+        {
+            var signature = string.Join(",", list);
+            var flat = $"photo_mode.character.{target}Poses";
+            if (anchors.TryGetValue(signature, out var anchor))
+            {
+                yaml.AppendLine($"{flat}: *{anchor}");
+                continue;
+            }
+            anchor = $"{Id}_{target}NPCs";
+            anchors.Add(signature, anchor);
+            yaml.AppendLine();
+            yaml.AppendLine($"{flat}: &{anchor}");
+            foreach (var record in list)
+            {
+                yaml.AppendLine($"  - !append-once {record}");
+            }
+        }
+        return yaml.ToString();
+    }
+}
