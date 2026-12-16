@@ -109,6 +109,21 @@
                             Margin="0,6,0,0"
                             Text="Props"
                             Foreground="{DynamicResource ContentForegroundAlt}" />
+                        <CheckBox Content="Photo Mode props" IsChecked="{Binding UsePhotoMode}"
+                                  ToolTip="Replace automatic scene and workspot props. Explicit mesh entries still take priority." />
+                        <StackPanel Visibility="{Binding UsePhotoMode, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <DockPanel Margin="0,3">
+                                <Button DockPanel.Dock="Right" Content="Reload" Command="{Binding ReloadPhotoModeCommand}" />
+                                <ComboBox ItemsSource="{Binding PhotoOptions}" SelectedItem="{Binding PhotoChoice, Mode=TwoWay}" />
+                            </DockPanel>
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="Apply" Command="{Binding UsePhotoItemCommand}" />
+                                <CheckBox DockPanel.Dock="Right" Content="Left hand" Margin="6,0" IsChecked="{Binding PhotoLeft}"
+                                          ToolTip="Custom items only. Unchecked uses the right hand." />
+                                <TextBox Text="{Binding PhotoItem, UpdateSourceTrigger=PropertyChanged}" ToolTip="Custom Items.* record" />
+                            </DockPanel>
+                            <TextBox Text="{Binding PhotoStatus, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" />
+                        </StackPanel>
                         <CheckBox
                             Margin="0,2,0,2"
                             Content="Found props"

@@ -127,7 +127,7 @@ public partial class RDTAnimationPreviewViewModel
     /// </summary>
     private IEnumerable<FoundProp> FoundPropsFor(AnimationPreviewClip? clip)
     {
-        if (!UseFoundProps || clip is null)
+        if ((!UseFoundProps && !UsePhotoMode) || clip is null)
         {
             return [];
         }
@@ -136,13 +136,19 @@ public partial class RDTAnimationPreviewViewModel
             .Select(HandOfEntry)
             .OfType<string>()
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (UsePhotoMode)
+        {
+            return _photoProp is { } photo && HandOfEntry(photo.Entry) is { } bone && !taken.Contains(bone)
+                ? [photo] : [];
+        }
+
         return _foundProps.Where(p => (p.Clips is null || p.Clips.Contains(clip.Name)) &&
                                       !(HandOfEntry(p.Entry) is { } hand && taken.Contains(hand)));
     }
 
     /// <summary>The found props on the bone an entered prop takes, in this animation: the ones it stands in for.</summary>
     private IEnumerable<FoundProp> FoundPropsReplacedBy(string entry, AnimationPreviewClip? clip) =>
-        UseFoundProps && clip is not null && HandOfEntry(entry) is { } hand
+        !UsePhotoMode && UseFoundProps && clip is not null && HandOfEntry(entry) is { } hand
             ? _foundProps.Where(p => (p.Clips is null || p.Clips.Contains(clip.Name)) &&
                                      string.Equals(HandOfEntry(p.Entry), hand, StringComparison.OrdinalIgnoreCase))
             : [];
@@ -156,8 +162,8 @@ public partial class RDTAnimationPreviewViewModel
     {
         var clip = SelectedClip;
         var lines = FoundPropsFor(clip).Select(p => p.Source + Environment.NewLine + p.Entry);
-        PropsSource = string.Join(Environment.NewLine, lines.Concat(_propNotes));
-        PropAlternatives = clip is not null && _alternatives.TryGetValue(clip.Name, out var options)
+        PropsSource = string.Join(Environment.NewLine, UsePhotoMode ? lines : lines.Concat(_propNotes));
+        PropAlternatives = !UsePhotoMode && clip is not null && _alternatives.TryGetValue(clip.Name, out var options)
             ? string.Join(Environment.NewLine + Environment.NewLine, options.Distinct())
             : "";
         HasPropAlternatives = PropAlternatives.Length > 0;
@@ -511,7 +517,7 @@ public partial class RDTAnimationPreviewViewModel
 
         _foundProps = found;
         _propNotes = notes;
-        HasFoundProps = found.Count > 0;
+        HasFoundProps = !UsePhotoMode && found.Count > 0;
         UpdatePropsSource();
         if (found.Count > 0)
         {

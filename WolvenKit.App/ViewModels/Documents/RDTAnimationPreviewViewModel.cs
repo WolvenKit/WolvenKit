@@ -518,6 +518,7 @@ public partial class RDTAnimationPreviewViewModel : RedDocumentTabViewModel, IDi
 
         Duration = value?.Duration ?? 0;
         KeepRange();
+        ResolvePhotoProp();
         UpdatePropSlots();
         UpdateBaseChoice();
         ClipEvents = value?.Events ?? [];

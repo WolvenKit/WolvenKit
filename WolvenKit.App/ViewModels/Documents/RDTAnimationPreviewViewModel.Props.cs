@@ -73,7 +73,7 @@ public partial class RDTAnimationPreviewViewModel
 
     /// <summary>What the props were built for: the clip's equip slots and the found props held in it.</summary>
     private string PropsKey() =>
-        KeyOf(PropSlotsOf(SelectedClip)) + "#" + string.Join("|", FoundPropsFor(SelectedClip).Select(p => p.Entry)) +
+        (UsePhotoMode ? "photo:" : "") + KeyOf(PropSlotsOf(SelectedClip)) + "#" + string.Join("|", FoundPropsFor(SelectedClip).Select(p => p.Entry)) +
         // timed props (found, or entered in their place): their windows are the clip's own
         (_foundProps.Any(p => p.Windows is not null) ? "#" + SelectedClip?.Name : "");
 
@@ -85,7 +85,7 @@ public partial class RDTAnimationPreviewViewModel
         var groups = new List<int>();
         var missing = new List<string>();
         var defaultBone = s_propBones.FirstOrDefault(jointIndices.ContainsKey);
-        var slots = PropSlotsOf(SelectedClip);
+        var slots = UsePhotoMode ? [] : PropSlotsOf(SelectedClip);
         _builtPropSlots = PropsKey();
 
         // the ones entered, then the ones found for this animation (with when they are held in it, if known)
@@ -607,6 +607,11 @@ public partial class RDTAnimationPreviewViewModel
     /// </summary>
     private Func<int, bool> PropShownAt(double time)
     {
+        if (UsePhotoMode)
+        {
+            return static _ => true;
+        }
+
         var (held, slot) = PropStateAt(time);
         IReadOnlyList<int> groups = _body?.PropGroups ?? [];
         var windows = _propWindows;
