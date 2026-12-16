@@ -3,7 +3,7 @@
         xmlns:local="clr-namespace:WolvenKit.Views.Dialogs"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Photo Mode Pose Pack" WindowStartupLocation="CenterOwner"
-        Width="980" Height="710" MinWidth="800" MinHeight="600">
+        Width="1120" Height="710" MinWidth="800" MinHeight="600">
     <Window.Resources>
         <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="Margin" Value="4,0" />
@@ -27,6 +27,8 @@
                 </StackPanel>
             </UniformGrid>
             <DockPanel Margin="0,0,0,8">
+                <Button DockPanel.Dock="Right" Content="Reload configs" Click="ReloadConfigs"
+                        ToolTip="Refresh Photo Mode choices after loading TweakDB in Tweak Browser." />
                 <Button Click="AddFiles" Content="Add .anims / .glb…" />
                 <Button DockPanel.Dock="Right" Click="RemoveFile" Content="Remove" />
                 <ComboBox ItemContainerStyle="{DynamicResource PhotoModeChoice}" x:Name="Files" DisplayMemberPath="FileName" Margin="8,0" />
@@ -86,11 +88,23 @@
                     <DataGridTextColumn Header="Length (s)" Binding="{Binding Duration, StringFormat=0.###}" IsReadOnly="True" Width="85" />
                     <DataGridTextColumn Header="Display name" Binding="{Binding Label}" Width="2*" />
                     <DataGridTextColumn Header="Time (s)" Binding="{Binding Time}" Width="75" />
-                    <DataGridTextColumn Header="Prop / config" Binding="{Binding Prop}" Width="2*" />
-                    <DataGridTemplateColumn Header="Hand" Width="95">
+                    <DataGridTemplateColumn Header="Prop / config" Width="3*" MinWidth="180">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <ComboBox IsEditable="True" IsTextSearchEnabled="False"
+                                          ItemsSource="{Binding Configs, RelativeSource={RelativeSource AncestorType=Window}}"
+                                          Text="{Binding Prop, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                          ItemContainerStyle="{DynamicResource PhotoModeChoice}"
+                                          ToolTip="Choose a TweakDB configuration or type a POSE_* or Items.* ID. Type filters use compatible equipped items." />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="Item slot" Width="95">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <ComboBox ItemsSource="{x:Static local:PosePackDialog.Hands}"
+                                          ToolTip="Only applies to Items.* records. POSE_* configurations control their own attachments."
+                                          IsEnabled="{Binding IsCustomItem}"
                                           SelectedItem="{Binding Hand, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                           Background="{DynamicResource RegionBrush}"
                                           Foreground="{DynamicResource PrimaryTextBrush}"

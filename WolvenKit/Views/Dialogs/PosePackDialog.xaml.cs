@@ -11,12 +11,32 @@ using Splat;
 using WolvenKit.App.Helpers.PosePacks;
 using WolvenKit.App.Models.ProjectManagement.Project;
 using WolvenKit.RED4.CR2W;
+using WolvenKit.Common.Services;
+using CString = WolvenKit.RED4.Types.CString;
 
 namespace WolvenKit.Views.Dialogs;
 
 public partial class PosePackDialog : Window
 {
     public static IReadOnlyList<string> Hands { get; } = ["Left", "Right"];
+
+    public ObservableCollection<string> Configs { get; } = [];
+
+    private void ReloadConfigs(object sender, RoutedEventArgs e)
+    {
+        var values = TweakDBService.GetFlat("photo_mode.poseItems.poseItemsDefinitions") as IEnumerable<CString>;
+        foreach (var config in PosePack.ConfigurationNames(values?.Select(v => v.ToString()) ?? []))
+        {
+            if (!Configs.Contains(config))
+            {
+                Configs.Add(config);
+            }
+        }
+        if (Configs.Count == 1 && IsLoaded)
+        {
+            MessageBox.Show(this, "Open Tweak Browser to load definitions. Manual input remains available.", Title);
+        }
+    }
 
     private readonly Cp77Project _project;
     private readonly ObservableCollection<PoseSource> _sources = [];
@@ -29,6 +49,7 @@ public partial class PosePackDialog : Window
         Category.Text = project.ModName;
         PackName.Text = project.ModName;
         Files.ItemsSource = _sources;
+        ReloadConfigs(this, new RoutedEventArgs());
     }
 
     private async void AddFiles(object sender, RoutedEventArgs e)

@@ -12,6 +12,14 @@ public sealed class PosePack(string author, string title, string category, IEnum
 {
     public string Id { get; } = (Identifier(author) + "_" + Identifier(title)).ToLowerInvariant();
 
+    public static IEnumerable<string> ConfigurationNames(IEnumerable<string> definitions) =>
+        definitions.Select(line => line.Split(':', 2)[0].Trim())
+            .Where(name => Regex.IsMatch(name, @"\APOSE_[A-Za-z0-9_]+\z"))
+            .OrderBy(name => name.StartsWith("POSE_WEAPON_", StringComparison.Ordinal))
+            .ThenBy(name => name, StringComparer.Ordinal)
+            .Prepend("POSE_HIDE_WEAPON")
+            .Distinct(StringComparer.Ordinal);
+
     public string FileStem => Id;
 
     private static string Identifier(string value) => Regex.Replace(value, "[^a-zA-Z0-9_]+", "_").Trim('_');

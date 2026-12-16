@@ -9,14 +9,17 @@ using WolvenKit.RED4.Types;
 
 namespace WolvenKit.App.Helpers.PosePacks;
 
-public sealed class PoseClip(string name, float duration)
+public sealed partial class PoseClip(string name, float duration) : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
 {
     public string Name { get; } = name;
     public float Duration { get; } = duration;
     public bool Include { get; set; } = true;
     public string Label { get; set; } = name;
     public string Time { get; set; } = "0";
-    public string Prop { get; set; } = "POSE_HIDE_WEAPON";
+    [CommunityToolkit.Mvvm.ComponentModel.ObservableProperty]
+    [CommunityToolkit.Mvvm.ComponentModel.NotifyPropertyChangedFor(nameof(IsCustomItem))]
+    private string _prop = "POSE_HIDE_WEAPON";
+    public bool IsCustomItem => Prop.Trim().StartsWith("Items.", StringComparison.Ordinal);
     public string Hand { get; set; } = "Right";
 }
 

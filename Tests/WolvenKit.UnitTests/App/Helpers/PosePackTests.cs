@@ -11,6 +11,25 @@ namespace WolvenKit.UnitTests.App.Helpers;
 
 public class PosePackTests
 {
+    [Fact]
+    public void DefinitionsAndCustomItemsUseDifferentSlotRules()
+    {
+        var options = PosePack.ConfigurationNames(["POSE_WEAPON_X:AcceptItemType=Example",
+            "POSE_PHONE:AddItemId=Items.phone,AttachmentSlots.WeaponRight", "POSE_PHONE:Other", "invalid"]);
+        Assert.Equal(new[] { "POSE_HIDE_WEAPON", "POSE_PHONE", "POSE_WEAPON_X" }, options);
+        var source = Source();
+        var clip = source.Clips[0];
+        clip.Prop = "POSE_WEAPON_X";
+        Assert.False(clip.IsCustomItem);
+        var yaml = Pack(source).PhotoMode();
+        Assert.Contains("acceptedWeaponConfig: POSE_WEAPON_X", yaml);
+        Assert.DoesNotContain("AddItemId", yaml);
+        clip.Prop = "Items.myProp";
+        clip.Hand = "Left";
+        Assert.True(clip.IsCustomItem);
+        Assert.Contains("AddItemId=Items.myProp,AttachmentSlots.WeaponLeft", Pack(source).PhotoMode());
+    }
+
     private static PoseSource Source() => new("sample.anims", @"base\man_base.rig",
         [new PoseClip("lean", 1), new PoseClip("skip", 1) { Include = false }])
     {
