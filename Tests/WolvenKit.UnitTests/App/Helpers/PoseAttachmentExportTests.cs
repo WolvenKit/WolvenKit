@@ -11,6 +11,36 @@ namespace WolvenKit.UnitTests.App.Helpers;
 public class PoseAttachmentExportTests
 {
     [Fact]
+    public void ApplyingTwoPosesPreservesBothAndReusesPrivateBuffers()
+    {
+        var set = new animAnimSet();
+        foreach (var name in new[] { "first", "second" })
+        {
+            var data = new byte[32];
+            data[0] = data[16] = 2;
+            data[17] = 0x20;
+            var buffer = new animAnimationBufferCompressed { NumConstAnimKeys = 2, Duration = 1 };
+            buffer.DataAddress.UnkIndex = (uint)set.AnimationDataChunks.Count;
+            buffer.DataAddress.FsetInBytes = 0;
+            buffer.DataAddress.ZeInBytes = (uint)data.Length;
+            set.AnimationDataChunks.Add(new animAnimDataChunk { Buffer = new SerializationDeferredDataBuffer(data) });
+            set.Animations.Add(new animAnimSetEntry
+            {
+                Animation = new animAnimation { Name = name, AnimationType = Enums.animAnimationType.Normal, AnimBuffer = buffer }
+            });
+        }
+
+        var first = PoseAttachmentExport.Export(set, "first", 2, V.UnitX, Q.Identity);
+        Assert.True(PoseAttachmentExport.ApplyVerified(set, "first", first));
+        var second = PoseAttachmentExport.Export(set, "second", 2, V.UnitY, Q.Identity);
+        Assert.True(PoseAttachmentExport.ApplyVerified(set, "second", second));
+        Assert.False(PoseAttachmentExport.ApplyVerified(set, "first", first));
+        Assert.Equal(2, set.AnimationDataChunks.Count);
+        Assert.Equal(1f, BitConverter.ToSingle(set.AnimationDataChunks[0].Buffer.Buffer.GetBytes(), 4));
+        Assert.Equal(1f, BitConverter.ToSingle(set.AnimationDataChunks[1].Buffer.Buffer.GetBytes(), 8));
+    }
+
+    [Fact]
     public void LocalOffsetRotatesWithSlotAndPreservesOtherJoint()
     {
         var data = new byte[48];
