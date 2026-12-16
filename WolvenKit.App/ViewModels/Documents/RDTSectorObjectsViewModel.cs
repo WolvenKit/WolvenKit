@@ -148,14 +148,20 @@ public partial class RDTSectorObjectsViewModel : RedDocumentTabViewModel
             .SelectMany(o => o.Elements.Where(e => e.IsChecked).Select(e => (o.NodeDataIndex, e.Index)))
             .ToHashSet();
 
+        var tickedShapes = Objects.SelectMany(o => o.Elements.SelectMany(e =>
+            e.Shapes.Where(shape => shape.IsChecked).Select(shape => (o.NodeDataIndex, Actor: e.Index, Shape: shape.Index))))
+            .ToHashSet();
+
         var objects = SectorObjectList.Build(_sector);
-        if (ticked.Count > 0)
+        if (ticked.Count > 0 || tickedShapes.Count > 0)
         {
             foreach (var o in objects)
             {
                 foreach (var e in o.Elements)
                 {
                     e.IsChecked = ticked.Contains((o.NodeDataIndex, e.Index));
+                    foreach (var shape in e.Shapes)
+                        shape.IsChecked = tickedShapes.Contains((o.NodeDataIndex, e.Index, shape.Index));
                 }
             }
         }
