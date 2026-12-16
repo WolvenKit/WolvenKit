@@ -121,90 +121,121 @@
                     <!-- the body's meshes, each can be hidden -->
                     <Expander
                         Margin="0,4,0,0"
-                        Header="Parts"
+                        Header="Advanced"
                         IsExpanded="False">
                         <StackPanel Margin="0,2,0,0">
-                            <ItemsControl ItemsSource="{Binding BodyParts}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <!-- a TextBlock: as plain content, the first "_" would become an access key and vanish -->
-                                        <CheckBox
-                                            Margin="0,1"
-                                            IsChecked="{Binding IsVisible}"
-                                            IsEnabled="{Binding IsEnabled}"
-                                            ToolTip="{Binding Path}"
-                                            ToolTipService.ShowOnDisabled="True">
-                                            <TextBlock Text="{Binding Name}" />
-                                        </CheckBox>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                            <TextBlock
-                                Margin="0,6,0,0"
-                                Text="Meshes"
-                                Foreground="{DynamicResource ContentForegroundAlt}" />
-                            <TextBox
-                                Margin="0,2,0,0"
-                                Text="{Binding BodyMeshPaths, UpdateSourceTrigger=LostFocus}"
-                                TextWrapping="Wrap"
-                                ToolTip="The body's meshes, from the project or the game, separated by ';': any meshes skinned to this rig (a vehicle's, an animal's, a mod's body...). Press Enter or leave the box to apply; empty it to go back to the rig's body." />
-                            <TextBlock
-                                Margin="0,6,0,0"
-                                Text="Props"
-                                Foreground="{DynamicResource ContentForegroundAlt}" />
-                            <CheckBox Content="Photo Mode props" IsChecked="{Binding UsePhotoMode}"
-                                      ToolTip="Replace automatic scene and workspot props. Explicit mesh entries still take priority." />
-                            <StackPanel Visibility="{Binding UsePhotoMode, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                <ComboBox Margin="0,5,0,0" ItemsSource="{Binding PhotoOptions}"
-                                          SelectedItem="{Binding PhotoChoice, Mode=TwoWay}" />
-                                <TextBox Margin="0,5,0,0" Text="{Binding PhotoItem, UpdateSourceTrigger=PropertyChanged}"
-                                         ToolTip="Custom Items.* record" />
-                                <WrapPanel Margin="0,4,0,0">
-                                    <CheckBox Content="Left hand" Margin="0,3,10,3" VerticalAlignment="Center"
-                                              IsChecked="{Binding PhotoLeft}"
-                                              ToolTip="Preview slot for manual items and type filters. Fixed configs use their own slot." />
-                                    <Button Content="Apply" Command="{Binding UsePhotoItemCommand}"
-                                            Margin="0,2,6,2" Padding="8,4" />
-                                    <Button Content="Reload" Command="{Binding ReloadPhotoModeCommand}"
-                                            Margin="0,2,0,2" Padding="8,4" ToolTip="Reload Photo Mode configurations from TweakDB" />
-                                </WrapPanel>
-                                <TextBlock Margin="0,6,0,3" TextWrapping="Wrap"
-                                           Text="Local offset (m) and rotation (°) · Enter to preview" />
-                                <TextBox Text="{Binding PhotoOffset, UpdateSourceTrigger=LostFocus}"
-                                         TextWrapping="Wrap" ToolTip="pos X Y Z rot X Y Z" />
-                                <WrapPanel Margin="0,4,0,6">
-                                    <Button Content="Reset" Command="{Binding ResetPhotoOffsetCommand}"
-                                            Margin="0,2,6,2" Padding="8,4" />
-                                    <Button Content="Save .anims copy" Click="SavePhotoPose" Margin="0,2,0,2" Padding="8,4"
-                                            ToolTip="Bake this static attachment into the selected clip. Install the copy in place of the original set. Configure the item separately in Photo Mode." />
-                                </WrapPanel>
-                                <TextBox Text="{Binding PhotoStatus, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" />
-                            </StackPanel>
-                            <CheckBox
-                                Margin="0,2,0,2"
-                                Content="Found props"
-                                IsChecked="{Binding UseFoundProps}"
-                                Visibility="{Binding HasFoundProps, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                ToolTip="Show the props found for the selected animation (its equip actions, the workspots and scenes that play it, or a guess), besides the ones entered below" />
-                            <TextBox
-                                Margin="0,0,0,2" MaxHeight="115"
-                                Text="{Binding PropsSource, Mode=OneWay}" IsReadOnly="True"
-                                TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
-                                ToolTip="Selected props and lookup notes. Select text and press Ctrl+C to copy." />
-                            <Expander Header="Other possible props (not auto-applied)"
-                                      Visibility="{Binding HasPropAlternatives, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                <StackPanel>
-                                    <TextBlock Text="Quest choices are unknown. Copy a path with its slot into the field below to try it across this tab."
-                                               TextWrapping="Wrap" />
-                                    <TextBox MaxHeight="145" Text="{Binding PropAlternatives, Mode=OneWay}"
-                                             IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" />
+                            <Expander Margin="0,5,0,0" IsExpanded="True">
+                                <Expander.Header>
+                                    <TextBlock Text="Meshes" FontWeight="SemiBold" />
+                                </Expander.Header>
+                                <StackPanel Margin="5,3,3,5">
+                                    <ItemsControl ItemsSource="{Binding BodyParts}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <!-- a TextBlock: as plain content, the first "_" would become an access key and vanish -->
+                                                <CheckBox
+                                                    Margin="0,1"
+                                                    IsChecked="{Binding IsVisible}"
+                                                    IsEnabled="{Binding IsEnabled}"
+                                                    ToolTip="{Binding Path}"
+                                                    ToolTipService.ShowOnDisabled="True">
+                                                    <TextBlock Text="{Binding Name}" />
+                                                </CheckBox>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBox
+                                        Margin="0,2,0,0"
+                                        Text="{Binding BodyMeshPaths, UpdateSourceTrigger=LostFocus}"
+                                        TextWrapping="Wrap"
+                                        ToolTip="The body's meshes, from the project or the game, separated by ';': any meshes skinned to this rig (a vehicle's, an animal's, a mod's body...). Press Enter or leave the box to apply; empty it to go back to the rig's body." />
                                 </StackPanel>
                             </Expander>
-                            <TextBox
-                                Margin="0,2,0,0"
-                                Text="{Binding PropMeshes, UpdateSourceTrigger=LostFocus}"
-                                TextWrapping="Wrap"
-                                ToolTip="Props held or carried in the animation (a weapon, a bottle, a phone...), separated by ';', each as 'path @ bone rot X Y Z pos X Y Z' (all but the path optional). The path is a mesh or a prop's .ent (its meshes where its components put them). The prop's root goes on the bone, as a scene attaches a prop to a performer's slot (WeaponRight / WeaponLeft); rot (degrees) and pos (meters) are an offset in the game's axes, like the scene's custom offset. Without a bone: where the animation's own equip actions put the item (their slot's bone and custom offset), else WeaponRight. Shown only while held when the animation equips / unequips a workspot item. Kept for the other animations of the tab. Press Enter or leave the box to apply." />
+                            <Expander Margin="0,5,0,0" IsExpanded="True">
+                                <Expander.Header>
+                                    <TextBlock Text="Props" FontWeight="SemiBold" />
+                                </Expander.Header>
+                                <StackPanel Margin="5,3,3,5">
+                                    <CheckBox Content="Photo Mode props" IsChecked="{Binding UsePhotoMode}"
+                                              ToolTip="Replace automatic scene and workspot props. Explicit mesh entries still take priority." />
+                                    <StackPanel Visibility="{Binding UsePhotoMode, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                        <ComboBox Margin="0,5,0,0" ItemsSource="{Binding PhotoOptions}"
+                                                  SelectedItem="{Binding PhotoChoice, Mode=TwoWay}" />
+                                        <TextBox Margin="0,5,0,0" Text="{Binding PhotoItem, UpdateSourceTrigger=PropertyChanged}"
+                                                 ToolTip="Custom Items.* record" />
+                                        <WrapPanel Margin="0,4,0,0">
+                                            <CheckBox Content="Left hand" Margin="0,3,10,3" VerticalAlignment="Center"
+                                                      IsChecked="{Binding PhotoLeft}"
+                                                      ToolTip="Preview slot for manual items and type filters. Fixed configs use their own slot." />
+                                            <Button Content="Apply" Command="{Binding UsePhotoItemCommand}"
+                                                    Margin="0,2,6,2" Padding="8,4" />
+                                            <Button Content="Reload" Command="{Binding ReloadPhotoModeCommand}"
+                                                    Margin="0,2,0,2" Padding="8,4" ToolTip="Reload Photo Mode configurations from TweakDB" />
+                                        </WrapPanel>
+                                        <TextBlock Margin="0,6,0,3" TextWrapping="Wrap"
+                                                   Text="Local offset (m) and rotation (°) · Enter to preview" />
+                                        <TextBox Text="{Binding PhotoOffset, UpdateSourceTrigger=LostFocus}"
+                                                 TextWrapping="Wrap" ToolTip="pos X Y Z rot X Y Z" />
+                                        <WrapPanel Margin="0,4,0,6">
+                                            <Button Content="Reset" Command="{Binding ResetPhotoOffsetCommand}"
+                                                    Margin="0,2,6,2" Padding="8,4" />
+                                            <Button Content="Save .anims copy" Click="SavePhotoPose" Margin="0,2,0,2" Padding="8,4"
+                                                    ToolTip="Bake this static attachment into the selected clip. Install the copy in place of the original set. Configure the item separately in Photo Mode." />
+                                        </WrapPanel>
+                                        <TextBox Text="{Binding PhotoStatus, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <CheckBox
+                                        Margin="0,2,0,2"
+                                        Content="Found props"
+                                        IsChecked="{Binding UseFoundProps}"
+                                        Visibility="{Binding HasFoundProps, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                        ToolTip="Show the props found for the selected animation (its equip actions, the workspots and scenes that play it, or a guess), besides the ones entered below" />
+                                    <TextBox
+                                        Margin="0,0,0,2" MaxHeight="115"
+                                        Text="{Binding PropsSource, Mode=OneWay}" IsReadOnly="True"
+                                        TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                                        ToolTip="Selected props and lookup notes. Select text and press Ctrl+C to copy." />
+                                    <Expander Header="Other possible props (not auto-applied)"
+                                              Visibility="{Binding HasPropAlternatives, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                        <StackPanel>
+                                            <TextBlock Text="Quest choices are unknown. Copy a path with its slot into the field below to try it across this tab."
+                                                       TextWrapping="Wrap" />
+                                            <TextBox MaxHeight="145" Text="{Binding PropAlternatives, Mode=OneWay}"
+                                                     IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" />
+                                        </StackPanel>
+                                    </Expander>
+                                    <TextBox
+                                        Margin="0,2,0,0"
+                                        Text="{Binding PropMeshes, UpdateSourceTrigger=LostFocus}"
+                                        TextWrapping="Wrap"
+                                        ToolTip="Props held or carried in the animation (a weapon, a bottle, a phone...), separated by ';', each as 'path @ bone rot X Y Z pos X Y Z' (all but the path optional). The path is a mesh or a prop's .ent (its meshes where its components put them). The prop's root goes on the bone, as a scene attaches a prop to a performer's slot (WeaponRight / WeaponLeft); rot (degrees) and pos (meters) are an offset in the game's axes, like the scene's custom offset. Without a bone: where the animation's own equip actions put the item (their slot's bone and custom offset), else WeaponRight. Shown only while held when the animation equips / unequips a workspot item. Kept for the other animations of the tab. Press Enter or leave the box to apply." />
+                                </StackPanel>
+                            </Expander>
+                            <Expander Margin="0,5,0,0" IsExpanded="False">
+                                <Expander.Header>
+                                    <TextBlock Text="Hand pose transfer" FontWeight="SemiBold" />
+                                </Expander.Header>
+                                <StackPanel Margin="5,3,3,5">
+                                    <TextBlock TextWrapping="Wrap" Text="Copy the current frame. Paste onto the same side of a matching rig." />
+                                    <WrapPanel Margin="0,6,0,0">
+                                        <CheckBox Content="Left hand" IsChecked="{Binding TransferLeft}" Margin="0,2,10,2"
+                                                  ToolTip="Unchecked copies the right hand." />
+                                        <CheckBox Content="Fingers" IsChecked="{Binding TransferFingers}" Margin="0,2,10,2" />
+                                        <CheckBox Content="Wrist" IsChecked="{Binding TransferWrist}" Margin="0,2,10,2" />
+                                        <CheckBox Content="Forearm" IsChecked="{Binding TransferForearm}" Margin="0,2,10,2" />
+                                        <CheckBox Content="Attachment position" IsChecked="{Binding TransferPosition}" Margin="0,2,10,2" />
+                                        <CheckBox Content="Attachment rotation" IsChecked="{Binding TransferRotation}" Margin="0,2,10,2" />
+                                    </WrapPanel>
+                                    <WrapPanel Margin="0,5,0,0">
+                                        <Button Content="Copy" Command="{Binding CopyHandPoseCommand}" Margin="0,2,6,2" Padding="8,4" />
+                                        <Button Content="Paste" Command="{Binding PasteHandPoseCommand}" Margin="0,2,6,2" Padding="8,4" />
+                                        <Button Content="Reset" Command="{Binding ResetHandPoseCommand}" Margin="0,2,6,2" Padding="8,4" />
+                                        <Button Content="Save .anims copy" Click="SavePhotoPose" Margin="0,2,0,2" Padding="8,4"
+                                                ToolTip="Export static channels of the selected clip, including any active Photo Mode offset." />
+                                    </WrapPanel>
+                                    <TextBlock Text="{Binding HandStatus}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                </StackPanel>
+                            </Expander>
                             <!-- a vehicle has no deformation rig -->
                             <StackPanel>
                                 <StackPanel.Style>

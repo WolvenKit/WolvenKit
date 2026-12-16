@@ -36,6 +36,12 @@ public partial class RDTAnimationPreviewViewModel
 
     public byte[] ExportPhotoPose()
     {
+        if (SelectedClip != null && ActiveHand != null && (!UsePhotoMode || PhotoOffset == DefaultOffset) &&
+            Parent.GetFileFromDepotPathOrCache(_animSet.Rig.DepotPath)?.RootChunk is animRig targetRig)
+        {
+            return PoseAttachmentExport.Export(_animSet, SelectedClip.Name, -1, default,
+                System.Numerics.Quaternion.Identity, HandExport(targetRig));
+        }
         if (!UsePhotoMode || SelectedClip == null || _photoProp == null ||
             !FoundPropsFor(SelectedClip).Contains(_photoProp) ||
             !TryParseProp(_photoProp.Entry, null, out _, out var bone, out var offset) ||
@@ -50,7 +56,7 @@ public partial class RDTAnimationPreviewViewModel
         }
         // Inverse of the preview's game-to-viewer axis conversion.
         return PoseAttachmentExport.Export(_animSet, SelectedClip.Name, joint,
-            new(v.X, -v.Z, v.Y), new(q.X, -q.Z, q.Y, q.W));
+            new(v.X, -v.Z, v.Y), new(q.X, -q.Z, q.Y, q.W), HandExport(rig));
     }
 
     private bool _changingPhoto;

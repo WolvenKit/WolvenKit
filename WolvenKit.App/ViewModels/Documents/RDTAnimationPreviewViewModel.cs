@@ -518,6 +518,7 @@ public partial class RDTAnimationPreviewViewModel : RedDocumentTabViewModel, IDi
 
         Duration = value?.Duration ?? 0;
         KeepRange();
+        HandStatus = ActiveHand is { } edits ? $"Pasted bones: {edits.Count}" : "";
         OnPropertyChanged(nameof(PhotoOffset));
         ResolvePhotoProp();
         UpdatePropSlots();
@@ -824,6 +825,7 @@ public partial class RDTAnimationPreviewViewModel : RedDocumentTabViewModel, IDi
         }
 
         var parent = _parents[index];
+        local = ApplyHandPose(index, local);
         _world[index] = parent >= 0 ? local * World(parent, time) : local * _outerParents[index];
         _worldDone[index] = true;
         return _world[index];
