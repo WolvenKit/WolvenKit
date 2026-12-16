@@ -78,6 +78,11 @@
                     ToolTip="Words anywhere in a row: name, resource, class, variant, flags or index (hedge 1057, decal variant 7)"
                     Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged, Delay=200}" />
             </DockPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,4">
+                <TextBlock Text="Proxy node delta" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <TextBox Width="56" Text="{Binding ProxyNodesDelta, UpdateSourceTrigger=PropertyChanged}"
+                         ToolTip="Positive increment for prefab proxy nodes. Zero omits it." />
+            </StackPanel>
             <TextBlock
                 Margin="{DynamicResource WolvenKitMarginTinyTop}"
                 Foreground="{DynamicResource ContentForegroundAlt}"
@@ -145,6 +150,10 @@
                         ToolTip="Only entries for selected rows and checked elements, indented to go under nodeMutations of this sector in a file that already has it. A sector with only nodeDeletions so far needs a nodeMutations: line above them, at the same indent as nodeDeletions:"
                         Click="CopyXlMutationEntries_OnClick" />
                     <Separator />
+                    <MenuItem Header="Export resource as mutation" IsCheckable="True"
+                              IsChecked="{Binding IncludeMutationResource, Mode=TwoWay}" />
+                    <MenuItem Header="Export appearance as mutation" IsCheckable="True"
+                              IsChecked="{Binding IncludeMutationAppearance, Mode=TwoWay}" />
                     <MenuItem
                         Header="Include object comments"
                         IsCheckable="True"
@@ -303,7 +312,7 @@
                             <TextBlock
                                 Foreground="{DynamicResource ContentForegroundAlt}"
                                 TextWrapping="Wrap"
-                                Text="Check instances or actors to copy individual mutations or removals. For removal, all or none means the whole object." />
+                                Text="Select instances or actors for individual changes. Select collision shapes for shape removals." />
                             <ItemsControl ItemsSource="{Binding Elements}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
@@ -312,10 +321,17 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <CheckBox
-                                            Margin="0,2,16,2"
-                                            Content="{Binding Text}"
-                                            IsChecked="{Binding IsChecked}" />
+                                        <StackPanel Margin="0,2,16,2">
+                                            <CheckBox Content="{Binding Text}" IsChecked="{Binding IsChecked}" />
+                                            <ItemsControl ItemsSource="{Binding Shapes}" Margin="12,0,0,0">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <CheckBox Content="{Binding Text}" IsChecked="{Binding IsChecked}"
+                                                                  ToolTip="Remove this collision shape" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
