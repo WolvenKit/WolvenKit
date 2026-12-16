@@ -43,6 +43,8 @@ public sealed partial class SectorObjectElement : ObservableObject
     /// <summary>"instance 2 at -780.1, 985.6, 12.2", "actor 3".</summary>
     public required string Text { get; init; }
 
+    public IReadOnlyList<SectorObjectElement> Shapes { get; init; } = [];
+    internal bool ShapeCountKnown { get; init; }
     internal SectorElementTransform? Transform { get; init; }
 
     [ObservableProperty] private bool _isChecked;
@@ -348,19 +350,20 @@ public static class SectorObjectList
 
                 return (SectorElementKind.Instance, list);
             }
-            case worldInstancedDestructibleMeshNode destructible:
+            case worldMeshNode destructible when destructible.GetType().Name == nameof(worldInstancedDestructibleMeshNode) &&
+                TryGetProperty(destructible, "instanceTransforms") is CArray<Transform> transforms:
             {
                 // instance transforms are relative to the entry
                 var origin = new System.Numerics.Vector3(entry.Transform.Position.X, entry.Transform.Position.Y, entry.Transform.Position.Z);
                 var rotation = new System.Numerics.Quaternion(entry.Transform.Orientation.I, entry.Transform.Orientation.J,
                     entry.Transform.Orientation.K, entry.Transform.Orientation.R);
                 var scale = new System.Numerics.Vector3(entry.Scale.X, entry.Scale.Y, entry.Scale.Z);
-                var list = new List<SectorObjectElement>(destructible.InstanceTransforms.Count);
-                for (var i = 0; i < destructible.InstanceTransforms.Count; i++)
+                var list = new List<SectorObjectElement>(transforms.Count);
+                for (var i = 0; i < transforms.Count; i++)
                 {
                     SectorElementTransform? transform = null;
                     var text = $"instance {i}";
-                    if (destructible.InstanceTransforms[i] is { } t)
+                    if (transforms[i] is { } t)
                     {
                         var local = new System.Numerics.Vector3(t.Position.X, t.Position.Y, t.Position.Z);
                         var p = origin + System.Numerics.Vector3.Transform(local * scale, rotation);
@@ -385,22 +388,34 @@ public static class SectorObjectList
                     ? data.CollisionNodes[inner].Actors : null;
                 return (SectorElementKind.Actor, Actors(infos.CollisionNodeInfos[inner].NumActors, i =>
                     actors != null && i < actors.Count && actors[i]?.Transform is { } t
-                        ? SectorElementTransform.FromWorld(t.Position, t.Orientation) : null));
+                        ? SectorElementTransform.FromWorld(t.Position, t.Orientation) : null,
+                    i => actors != null && i < actors.Count ? (int?)actors[i]?.ShapeCount : null));
             }
             case worldCollisionNode collision:
             {
                 var actors = (collision.CompiledData?.Data as CollisionBuffer)?.Actors;
                 return (SectorElementKind.Actor, Actors(collision.NumActors, i =>
                     actors != null && i < actors.Count && actors[i] is { } actor
-                        ? SectorElementTransform.FromWorld(actor.Position, actor.Orientation) : null));
+                        ? SectorElementTransform.FromWorld(actor.Position, actor.Orientation) : null,
+                    i => actors != null && i < actors.Count ? actors[i]?.Shapes.Count : null));
             }
             default:
                 return (SectorElementKind.None, []);
         }
     }
 
-    private static List<SectorObjectElement> Actors(ushort count, Func<int, SectorElementTransform?> read) =>
-        Enumerable.Range(0, count).Select(i => new SectorObjectElement { Index = i, Text = $"actor {i}", Transform = read(i) }).ToList();
+    private static List<SectorObjectElement> Actors(ushort count, Func<int, SectorElementTransform?> read,
+        Func<int, int?> shapeCount) =>
+        Enumerable.Range(0, count).Select(i =>
+        {
+            var shapes = shapeCount(i);
+            return new SectorObjectElement
+            {
+                Index = i, Text = $"actor {i}", Transform = read(i), ShapeCountKnown = shapes.HasValue,
+                Shapes = Enumerable.Range(0, shapes ?? 0)
+                    .Select(j => new SectorObjectElement { Index = j, Text = $"shape {j}" }).ToArray()
+            };
+        }).ToList();
 
     internal static string FormatPosition(float x, float y, float z) =>
         string.Format(CultureInfo.InvariantCulture, "{0:0.##}, {1:0.##}, {2:0.##}", x, y, z);
@@ -432,13 +447,17 @@ public static class SectorObjectList
             text.AppendLine(CultureInfo.InvariantCulture, $"          type: {o.ClassName}");
 
             var ticked = o.Elements.Where(e => e.IsChecked).Select(e => e.Index).ToList();
-            if (ticked.Count > 0 && ticked.Count < o.Elements.Count && o.ElementKind != SectorElementKind.None)
+            var shapes = o.Elements.Where(e => !e.IsChecked)
+                .SelectMany(e => e.Shapes.Where(shape => shape.IsChecked)
+                    .Select(shape => FormattableString.Invariant($"[{e.Index}, {shape.Index}]"))).ToArray();
+            if (o.ElementKind != SectorElementKind.None &&
+                (shapes.Length > 0 || ticked.Count > 0 && ticked.Count < o.Elements.Count))
             {
                 var (expected, deletions) = o.ElementKind == SectorElementKind.Actor
                     ? ("expectedActors", "actorDeletions")
                     : ("expectedInstances", "instanceDeletions");
                 text.AppendLine(CultureInfo.InvariantCulture, $"          {expected}: {o.Elements.Count}");
-                text.AppendLine(CultureInfo.InvariantCulture, $"          {deletions}: [{string.Join(", ", ticked)}]");
+                text.AppendLine(CultureInfo.InvariantCulture, $"          {deletions}: [{string.Join(", ", ticked.Select(i => i.ToString(CultureInfo.InvariantCulture)).Concat(shapes))}]");
             }
         }
 
@@ -493,7 +512,8 @@ public static class SectorObjectList
     /// entries, indented to go under the nodeMutations of a sector the file already has.
     /// </summary>
     public static string BuildXlMutation(string sectorPath, int expectedNodes, IEnumerable<SectorObject> objects, bool entriesOnly = false,
-        ArchiveXlConditions? conditions = null, bool includeComments = true)
+        ArchiveXlConditions? conditions = null, bool includeComments = true, bool includeResource = false, bool includeAppearance = false,
+        int proxyNodesDelta = 0)
     {
         var text = new StringBuilder();
         if (!entriesOnly)
@@ -513,12 +533,19 @@ public static class SectorObjectList
             var fields = SectorXlCheck.SupportedFields(o.ClassName);
             if (fields.Resource && o.Resource is { Length: > 0 })
             {
-                text.AppendLine($"          # resource: {o.Resource.ReplaceLineEndings(" ")}");
+                text.AppendLine(includeResource
+                    ? $"          resource: '{o.Resource.ReplaceLineEndings(" ").Replace("'", "''")}'"
+                    : $"          # resource: {o.Resource.ReplaceLineEndings(" ")}");
             }
             if (fields.Appearance && o.Appearance is { Length: > 0 })
             {
-                text.AppendLine($"          # appearance: {o.Appearance.ReplaceLineEndings(" ")}");
+                text.AppendLine(includeAppearance
+                    ? $"          appearance: '{o.Appearance.ReplaceLineEndings(" ").Replace("'", "''")}'"
+                    : $"          # appearance: {o.Appearance.ReplaceLineEndings(" ")}");
             }
+
+            if (proxyNodesDelta > 0 && SectorXlCheck.SupportsProxyDelta(o.ClassName))
+                text.AppendLine(CultureInfo.InvariantCulture, $"          nbNodesUnderProxyDiff: {proxyNodesDelta}");
 
             var hasChecked = o.Elements.Any(e => e.IsChecked);
             if (!hasChecked && o.ClassName != nameof(worldInstancedMeshNode))

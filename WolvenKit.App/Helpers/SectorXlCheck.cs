@@ -16,7 +16,8 @@ public sealed record XlNodeDeletion(
     int ExpectedElements,
     IReadOnlyList<int> Elements,
     string? ParseProblem = null,
-    bool HasApplicableMutation = false);
+    bool HasApplicableMutation = false,
+    IReadOnlyList<(int Actor, int Shape)>? Shapes = null);
 
 /// <summary>A sector of an ArchiveXL file (streaming / sectors[]) with its removals and mutations.</summary>
 public sealed record XlSectorBlock(
@@ -48,13 +49,17 @@ public sealed class XlCheckResult
     {
         if (Valid.TryGetValue(entry.Index, out var previous))
         {
-            if (previous.Elements.Count == 0)
+            if (previous.ElementKind == SectorElementKind.None)
             {
                 return;
             }
-            if (entry.Elements.Count > 0)
+            if (entry.ElementKind != SectorElementKind.None)
             {
-                entry = entry with { Elements = previous.Elements.Union(entry.Elements).ToArray() };
+                entry = entry with
+                {
+                    Elements = previous.Elements.Union(entry.Elements).ToArray(),
+                    Shapes = (previous.Shapes ?? []).Union(entry.Shapes ?? []).ToArray()
+                };
             }
         }
         Valid[entry.Index] = entry;
@@ -206,7 +211,15 @@ public static class SectorXlCheck
             if (Int(node, countKey) is { } expected && expected > 0 &&
                 DeletionElements(singles) is { } elements && elements.All(e => e >= 0 && e < expected))
             {
-                return new XlNodeDeletion(index, type, kind, expected, elements);
+                var shapes = kind == SectorElementKind.Actor
+                    ? singles.Children.OfType<YamlSequenceNode>().Select(pair =>
+                        (int.Parse(((YamlScalarNode)pair.Children[0]).Value!, CultureInfo.InvariantCulture),
+                         int.Parse(((YamlScalarNode)pair.Children[1]).Value!, CultureInfo.InvariantCulture))).ToArray()
+                    : null;
+                if (shapes != null)
+                    elements = singles.Children.OfType<YamlScalarNode>()
+                        .Select(value => int.Parse(value.Value!, CultureInfo.InvariantCulture)).ToList();
+                return new XlNodeDeletion(index, type, kind, expected, elements, Shapes: shapes);
             }
 
             return new XlNodeDeletion(index, type, SectorElementKind.None, -1, Array.Empty<int>());
@@ -277,6 +290,9 @@ public static class SectorXlCheck
         return (false, false);
     }
 
+    internal static bool SupportsProxyDelta(string type) =>
+        type is nameof(worldPrefabProxyMeshNode) or nameof(worldCookedGenericProxyMeshNode);
+
     private static bool CheckMutationFields(YamlMappingNode node, string type, List<string> issues)
     {
         var applicable = false;
@@ -292,6 +308,17 @@ public static class SectorXlCheck
             {
                 // Transform sizes and values have already been checked.
                 applicable = true;
+                continue;
+            }
+
+            if (name == "nbNodesUnderProxyDiff")
+            {
+                if (!SupportsProxyDelta(type))
+                    issues.Add($"ArchiveXL ignores {name} on {type}");
+                else if (Int(node, name) is not > 0)
+                    issues.Add($"{name} needs a positive integer");
+                else
+                    applicable = true;
                 continue;
             }
 
@@ -423,6 +450,15 @@ public static class SectorXlCheck
         {
             var what = entry.ElementKind == SectorElementKind.Actor ? "actors" : "instances";
             problem = $"has {o.Elements.Count} {what}, the file expects {entry.ExpectedElements}";
+        }
+
+        if (problem is null && entry.Shapes is { Count: > 0 } shapes)
+        {
+            var invalid = shapes.Where(pair => !o.Elements[pair.Actor].ShapeCountKnown ||
+                pair.Shape < 0 || pair.Shape >= o.Elements[pair.Actor].Shapes.Count).ToArray();
+            if (invalid.Length > 0)
+                problem = "shape index out of range or shape data unavailable: " +
+                          string.Join(", ", invalid.Select(pair => $"[{pair.Actor}, {pair.Shape}]"));
         }
 
         if (isMutation && problem is null && (entry.ParseProblem is null || entry.HasApplicableMutation))

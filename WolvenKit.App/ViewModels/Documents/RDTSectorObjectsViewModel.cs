@@ -84,6 +84,9 @@ public partial class RDTSectorObjectsViewModel : RedDocumentTabViewModel
 
     [ObservableProperty] private bool _hasXl;
 
+    [ObservableProperty] private bool _includeMutationResource;
+    [ObservableProperty] private bool _includeMutationAppearance;
+    [ObservableProperty] private string _proxyNodesDelta = "0";
     [ObservableProperty] private bool _includeObjectComments = true;
 
     [ObservableProperty] private bool _limitXlToGameVersion;
@@ -328,15 +331,19 @@ public partial class RDTSectorObjectsViewModel : RedDocumentTabViewModel
         foreach (var (index, deletion) in result.Valid)
         {
             var o = objects[index];
-            if (deletion.Elements.Count > 0)
+            if (deletion.ElementKind != SectorElementKind.None)
             {
                 foreach (var element in o.Elements)
                 {
                     element.IsChecked = deletion.Elements.Contains(element.Index);
+                    foreach (var shape in element.Shapes)
+                        shape.IsChecked = deletion.Shapes?.Contains((element.Index, shape.Index)) == true;
                 }
 
                 var what = deletion.ElementKind == SectorElementKind.Actor ? "actors" : "instances";
-                o.XlMark = $"removes {what} {string.Join(", ", deletion.Elements)}";
+                var removed = deletion.Elements.Select(i => i.ToString()).Concat(
+                    (deletion.Shapes ?? []).Select(pair => $"[{pair.Actor}, {pair.Shape}]"));
+                o.XlMark = $"removes {what} {string.Join(", ", removed)}";
             }
             else
             {
@@ -427,7 +434,7 @@ public partial class RDTSectorObjectsViewModel : RedDocumentTabViewModel
     /// </summary>
     public void CopyXlRemoval(IEnumerable<SectorObject> selected, bool entriesOnly = false)
     {
-        var items = selected.Union(Objects.Where(o => o.Elements.Any(e => e.IsChecked))).ToList();
+        var items = selected.Union(Objects.Where(o => o.Elements.Any(e => e.IsChecked || e.Shapes.Any(shape => shape.IsChecked)))).ToList();
         if (items.Count == 0)
         {
             return;
@@ -452,7 +459,9 @@ public partial class RDTSectorObjectsViewModel : RedDocumentTabViewModel
             string yaml;
             try
             {
-                yaml = SectorObjectList.BuildXlMutation(RelativeFilePath, Objects.Count, items, entriesOnly, conditions, IncludeObjectComments);
+                if (!int.TryParse(ProxyNodesDelta, out var delta) || delta < 0)
+                    throw new InvalidOperationException("Enter a nonnegative proxy node delta.");
+                yaml = SectorObjectList.BuildXlMutation(RelativeFilePath, Objects.Count, items, entriesOnly, conditions, IncludeObjectComments, IncludeMutationResource, IncludeMutationAppearance, delta);
             }
             catch (InvalidOperationException ex)
             {
