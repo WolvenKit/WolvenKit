@@ -20,6 +20,8 @@ public partial class RDTAnimationPreviewViewModel
     private readonly HashSet<string> _dualConfigs = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string?> _automaticItems = new(StringComparer.Ordinal);
     private ILookup<string, string>? _itemsByType;
+    private Dictionary<string, string> _models = new(StringComparer.Ordinal);
+    private string? _variant;
     private int _indexVersion;
     private bool _indexing;
     private FoundProp? _secondPhotoProp;
@@ -32,11 +34,15 @@ public partial class RDTAnimationPreviewViewModel
         var version = _indexVersion;
         try
         {
+            var supported = _photoTypes.Values.SelectMany(types => types).ToHashSet(StringComparer.Ordinal);
             var index = await Task.Run(() => Records("Items.")
                 .Select(item => (Item: item, Type: ItemTypeOf(item)))
-                .Where(pair => pair.Type != null)
+                .Where(pair => pair.Type != null && supported.Contains(pair.Type))
                 .ToLookup(pair => pair.Type!, pair => pair.Item, StringComparer.Ordinal));
+            var models = await Task.Run(() => index.SelectMany(group => group).Distinct()
+                .ToDictionary(item => item, ModelName, StringComparer.Ordinal));
             if (version != _indexVersion || _disposed) return;
+            _models = models;
             _itemsByType = index;
             _typeFilter = null;
             ApplyPhotoMode();
@@ -70,7 +76,7 @@ public partial class RDTAnimationPreviewViewModel
             if (_disposed || version != _selectionVersion) return;
             try
             {
-                if (ItemEntity(item) is not { } path || !tried.Add(path)) continue;
+                if ((ItemLooks(item) ?? ItemEntity(item)) is not { } path || !tried.Add(path)) continue;
                 var (file, look) = SplitLook(path);
                 var visible = file.EndsWith(".ent", StringComparison.OrdinalIgnoreCase)
                     ? PropEntityMeshes(file, look).Count > 0
@@ -186,6 +192,13 @@ public partial class RDTAnimationPreviewViewModel
         }
     }
 
+    partial void OnPhotoItemChanged(string value)
+    {
+        // Rebuilding the list also changes the editable ComboBox text.
+        if (_typeFilter != null && !_changingPhoto && PhotoItems.Contains(value))
+            ApplyPhotoMode();
+    }
+
     partial void OnPhotoLeftChanged(bool value)
     {
         if (PhotoChoice == CustomPhoto || _typeFilter != null)
@@ -292,6 +305,8 @@ public partial class RDTAnimationPreviewViewModel
     private void ResolvePhotoSelection()
     {
         var previousType = _typeFilter;
+        var previousVariant = _variant;
+        _variant = null;
         _typeFilter = null;
         _secondPhotoProp = null;
         _photoProp = null;
@@ -302,48 +317,91 @@ public partial class RDTAnimationPreviewViewModel
         }
 
         var choice = PhotoChoice;
-        if (choice == AutoPhoto)
+        var preferred = new HashSet<string>(StringComparer.Ordinal);
+        if (choice == AutoPhoto && _photoMatches.TryGetValue(clip.Name, out var matches))
         {
-            if (!_photoMatches.TryGetValue(clip.Name, out var matches))
+            if (matches.Count != 1)
+            {
+                PhotoStatus = "Choose a configuration: " + string.Join(", ", matches);
+                return;
+            }
+            choice = matches.Single();
+        }
+        else if (choice == AutoPhoto)
+        {
+            var parts = clip.Name.Split("__", 2, StringSplitOptions.None);
+            var separator = parts.Length == 2 ? parts[1].IndexOf('_') : -1;
+            if (separator <= 0 || _photoTypes.Count == 0 ||
+                !Clips.Any(c => c.Name.StartsWith(parts[0] + "__", StringComparison.Ordinal) &&
+                    _photoMatches.ContainsKey(c.Name)))
             {
                 PhotoStatus = _photoDefinitions.Length == 0
                     ? "No definitions. Open Tweak Browser, then reload."
                     : "No matching Photo Mode pose. Select a config or enter an item.";
                 return;
             }
-
-            if (matches.Count != 1)
-            {
-                PhotoStatus = "Choose a configuration: " + string.Join(", ", matches);
-                return;
-            }
-
-            choice = matches.Single();
-        }
-
-        PhotoModeProp prop;
-        if (choice != null && _photoTypes.TryGetValue(choice, out var allowed))
-        {
-            _typeFilter = choice;
             if (_itemsByType == null)
             {
                 PhotoStatus = "Indexing TweakDB items…";
                 if (!_indexing) _ = IndexItemsAsync();
                 return;
             }
-            if (previousType != choice)
+
+            var suffix = parts[1][(separator + 1)..];
+            var best = 0;
+            foreach (var (record, model) in _models)
+            {
+                var score = PhotoModeProp.VariantScore(suffix, record, model);
+                if (score == 0 || score < best) continue;
+                if (score > best) preferred.Clear();
+                best = score;
+                preferred.Add(record);
+            }
+            var types = preferred.Select(ItemTypeOf).OfType<string>().Distinct().ToArray();
+            var family = parts[0] + "__" + parts[1][..separator];
+            var familyConfigs = Clips.Select(c => c.Name)
+                .Where(name => name == family || name.StartsWith(family + "_", StringComparison.Ordinal))
+                .SelectMany(name => _photoMatches.TryGetValue(name, out var configs) ? configs : Enumerable.Empty<string>())
+                .ToHashSet(StringComparer.Ordinal);
+            var candidates = _photoTypes.Where(pair => !_dualConfigs.Contains(pair.Key) &&
+                (types.Length == 0 ? familyConfigs.Contains(pair.Key) : types.All(pair.Value.Contains)))
+                .Select(pair => pair.Key).ToArray();
+            var related = candidates.Where(familyConfigs.Contains).ToArray();
+            if (related.Length == 1) candidates = related;
+            if (candidates.Length != 1)
+            {
+                PhotoStatus = "No unique model match. Choose a configuration.";
+                return;
+            }
+            choice = candidates[0];
+            _variant = clip.Name;
+        }
+
+        PhotoModeProp prop;
+        if (choice != null && _photoTypes.TryGetValue(choice, out var allowed))
+        {
+            if (_itemsByType == null)
+            {
+                PhotoStatus = "Indexing TweakDB items…";
+                if (!_indexing) _ = IndexItemsAsync();
+                return;
+            }
+            if (previousType != choice || previousVariant != _variant)
             {
                 PhotoItems = [Automatic, .. allowed.SelectMany(t => _itemsByType[t])
-                    .Distinct(StringComparer.Ordinal).OrderBy(i => i.Length).ThenBy(i => i, StringComparer.Ordinal)];
+                    .Distinct(StringComparer.Ordinal).OrderByDescending(preferred.Contains)
+                    .ThenByDescending(i => i.EndsWith("_Default", StringComparison.Ordinal)).ThenBy(i => i.Length).ThenBy(i => i, StringComparer.Ordinal)];
                 PhotoItem = Automatic;
             }
+            _typeFilter = choice;
+            var cacheKey = _variant ?? choice;
             var item = PhotoItem.Trim();
             if (item is "" or Automatic)
             {
-                if (!_automaticItems.TryGetValue(choice, out var resolved))
+                if (!_automaticItems.TryGetValue(cacheKey, out var resolved))
                 {
                     PhotoStatus = $"Looking for a visible model among {PhotoItems.Length - 1} compatible records…";
-                    _ = FindModelAsync(choice, _selectionVersion);
+                    _ = FindModelAsync(cacheKey, _selectionVersion);
                     return;
                 }
                 if (resolved == null)
@@ -386,7 +444,8 @@ public partial class RDTAnimationPreviewViewModel
             prop = options[0];
         }
 
-        if (ItemEntity(prop.Item) is not { } entity)
+        var resolvedPath = _typeFilter != null ? ItemLooks(prop.Item) ?? ItemEntity(prop.Item) : ItemEntity(prop.Item);
+        if (resolvedPath is not { } entity)
         {
             PhotoStatus = $"Cannot resolve {prop.Item}. {WhyNoLooks(prop.Item)}";
             return;
@@ -400,6 +459,8 @@ public partial class RDTAnimationPreviewViewModel
             return;
         }
         PhotoStatus = $"{prop.Config} · {prop.Item} @ {prop.Bone}";
+        if (_variant != null)
+            PhotoStatus += preferred.Contains(prop.Item) ? " (model name match)" : " (type match only)";
         _photoProp = new(entry, null, "Photo Mode: " + PhotoStatus);
         if (_dualConfigs.Contains(prop.Config))
         {

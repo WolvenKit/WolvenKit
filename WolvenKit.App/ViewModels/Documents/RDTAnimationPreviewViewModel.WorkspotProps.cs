@@ -1177,6 +1177,13 @@ public partial class RDTAnimationPreviewViewModel
     /// appearances of w_rifle_sniper__techtronika_grad.app), in the factories or by its file name; with the look the
     /// item wants after a '#' (w_rifle_sniper__techtronika_grad.app#panam).
     /// </summary>
+    private static string ModelName(string record) => Flat($"{record}.friendlyName") switch
+    {
+        CString text => text.ToString(),
+        CName name => name.GetResolvedText() ?? "",
+        _ => ""
+    };
+
     private string? ItemLooks(string record)
     {
         try
@@ -1192,10 +1199,9 @@ public partial class RDTAnimationPreviewViewModel
             // (w_rifle_sniper_techtronika_grad -> w_rifle_sniper__techtronika_grad.app: the underscores differ; its
             // parts' .ent files, ..._grad__base1.ent, have a rig and no meshes)
             if (path is null &&
-                TweakDBService.GetFlat($"{record}.friendlyName") is CName friendly &&
-                friendly.GetResolvedText() is { Length: > 0 } model && model != "None")
+                ModelName(record) is { Length: > 0 } model && model != "None")
             {
-                path = FactoryEntities().GetValueOrDefault(model) ?? EntityNamed(model) ?? AppearanceFileNamed(model) ?? EntityLike(model);
+                path = AppearanceFileNamed(model) ?? FactoryEntities().GetValueOrDefault(model) ?? EntityNamed(model) ?? EntityLike(model);
             }
 
             return path is null ? null : $"{path}#{LookOf(record)}";
@@ -1285,7 +1291,7 @@ public partial class RDTAnimationPreviewViewModel
     private static string WhyNoLooks(string record)
     {
         var looks = (Flat($"{record}.appearanceResourceName") as CName?)?.GetResolvedText();
-        var model = (Flat($"{record}.friendlyName") as CName?)?.GetResolvedText();
+        var model = ModelName(record);
         return $"no .ent for its looks {looks ?? "None"} nor its model {model ?? "None"}";
     }
 
