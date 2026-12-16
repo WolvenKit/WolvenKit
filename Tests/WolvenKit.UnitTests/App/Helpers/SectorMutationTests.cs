@@ -41,6 +41,26 @@ public class SectorMutationTests
         Assert.NotEmpty(SectorXlCheck.Check(invalid, [row]).Problems);
     }
 
+    [Fact]
+    public void ExportsEditableOverridesAndPositiveProxyDelta()
+    {
+        var row = new SectorObject
+        {
+            NodeDataIndex = 0, NodeIndex = 0, InnerIndex = 0,
+            ClassName = nameof(worldCookedGenericProxyMeshNode), Group = "Test",
+            Name = "Proxy", Variant = 0, VariantName = "Persistent",
+            Resource = @"base	est.mesh", Appearance = "author's appearance"
+        };
+        var yaml = SectorObjectList.BuildXlMutation("test.streamingsector", 1, [row],
+            includeResource: true, includeAppearance: true, proxyNodesDelta: 2);
+        Assert.Contains("resource: 'base", yaml);
+        Assert.Contains("appearance: 'author''s appearance'", yaml);
+        Assert.Contains("nbNodesUnderProxyDiff: 2", yaml);
+        Assert.Empty(SectorXlCheck.Check(SectorXlCheck.Parse(yaml)[0], [row]).Problems);
+        var invalid = SectorXlCheck.Parse(yaml.Replace("nbNodesUnderProxyDiff: 2", "nbNodesUnderProxyDiff: 0"))[0];
+        Assert.NotEmpty(SectorXlCheck.Check(invalid, [row]).Problems);
+    }
+
     private static SectorObject Mesh(ushort count = 3)
     {
         static RenderProxyTransform Instance(float x) => new()
