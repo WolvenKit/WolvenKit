@@ -4,6 +4,7 @@ using System.Linq;
 using System.Numerics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using WolvenKit.App.Helpers;
 using Channels = WolvenKit.App.Helpers.PoseAttachmentExport.Channels;
 
 namespace WolvenKit.App.ViewModels.Documents;
@@ -38,6 +39,12 @@ public partial class RDTAnimationPreviewViewModel
         return false;
     }
 
+    private Matrix4x4 AttachmentOffset(string name) =>
+        UsePhotoMode && PhotoOffset != DefaultOffset && _photoProp is { } prop &&
+        FoundPropsFor(SelectedClip).Contains(prop) &&
+        TryParseProp(prop.Entry, null, out _, out var bone, out var offset) && bone == name
+            ? offset : Matrix4x4.Identity;
+
     [RelayCommand]
     private void CopyHandPose()
     {
@@ -55,8 +62,9 @@ public partial class RDTAnimationPreviewViewModel
             if (!position && !rotation) continue;
             var sample = _samplers[i].Sample((float)Time);
             var prior = ActiveHand?.GetValueOrDefault(name) ?? default;
-            bones[name] = new(position ? prior.Position ?? sample.Translation : null,
-                rotation ? prior.Rotation ?? sample.Rotation : null);
+            var visible = PoseAttachmentExport.VisibleAttachment(prior.Position ?? sample.Translation,
+                prior.Rotation ?? sample.Rotation, slot ? AttachmentOffset(name) : Matrix4x4.Identity);
+            bones[name] = new(position ? visible.Position : null, rotation ? visible.Rotation : null);
         }
         if (bones.Count == 0)
         {
@@ -85,11 +93,20 @@ public partial class RDTAnimationPreviewViewModel
         foreach (var (name, value) in source.Bones)
         {
             var prior = edits.GetValueOrDefault(name);
-            edits[name] = new(value.Position ?? prior.Position, value.Rotation ?? prior.Rotation);
+            var offset = AttachmentOffset(name);
+            var edit = value;
+            if (offset != Matrix4x4.Identity)
+            {
+                var index = Array.FindIndex(_joints, joint => joint.Name == name);
+                var sample = _samplers[index].Sample((float)Time);
+                edit = PoseAttachmentExport.TransferAttachment(value, prior.Position ?? sample.Translation,
+                    prior.Rotation ?? sample.Rotation, offset);
+            }
+            edits[name] = new(edit.Position ?? prior.Position, edit.Rotation ?? prior.Rotation);
         }
         _handEdits[SelectedClip!.Name] = edits;
         UpdatePose();
-        HandStatus = $"Applied {source.Bones.Count} bones from {source.Clip} to {SelectedClip.Name}.";
+        HandStatus = $"Previewing {source.Bones.Count} bones from {source.Clip}. Apply to animation to keep changes.";
     }
 
     [RelayCommand]

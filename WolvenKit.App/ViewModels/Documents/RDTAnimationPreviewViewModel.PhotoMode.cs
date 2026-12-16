@@ -124,18 +124,31 @@ public partial class RDTAnimationPreviewViewModel
 
         var bytes = ExportPhotoPose();
         if (!PoseAttachmentExport.ApplyVerified(_animSet, clip.Name, bytes))
-            throw new InvalidOperationException("The selected animation already has these values.");
+        {
+            // Identical encoded channels need no write. Drop the transient overrides just as on success.
+            ClearPosePreview(clip.Name);
+            ApplyPhotoMode();
+            UpdatePose();
+            HandStatus = "Already matches the animation. No changes needed.";
+            if (UsePhotoMode) PhotoStatus += " · " + HandStatus;
+            return;
+        }
 
         Parent.SetIsDirty(true);
         if (Parent.GetMainFile() is RDTDataViewModel data && data.GetRootChunk() is { } root &&
             !data.DirtyChunks.Contains(root))
             data.DirtyChunks.Add(root);
 
-        _handEdits.Remove(clip.Name);
-        if (UsePhotoMode) _photoOffsets.Remove(clip.Name);
-        OnPropertyChanged(nameof(PhotoOffset));
+        ClearPosePreview(clip.Name);
         await LoadAnimationsAsync();
         if (SelectedClip?.Name == clip.Name) HandStatus = $"Applied to {clip.Name}. Use Save or Save As.";
+    }
+
+    private void ClearPosePreview(string name)
+    {
+        _handEdits.Remove(name);
+        if (UsePhotoMode) _photoOffsets.Remove(name);
+        OnPropertyChanged(nameof(PhotoOffset));
     }
 
     private byte[] ExportPhotoPose()

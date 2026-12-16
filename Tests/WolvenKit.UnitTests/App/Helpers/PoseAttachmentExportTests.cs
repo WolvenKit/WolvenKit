@@ -3,6 +3,7 @@ using System.IO;
 using WolvenKit.App.Helpers;
 using WolvenKit.RED4.Types;
 using Xunit;
+using M = System.Numerics.Matrix4x4;
 using Q = System.Numerics.Quaternion;
 using V = System.Numerics.Vector3;
 
@@ -10,6 +11,30 @@ namespace WolvenKit.UnitTests.App.Helpers;
 
 public class PoseAttachmentExportTests
 {
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void PastePreservesVisibleChannelsWithDifferentOffsets(bool position, bool rotation)
+    {
+        var sourceOffset = M.CreateRotationX(0.7f) * M.CreateTranslation(0.01f, -0.02f, 0.03f);
+        var targetOffset = M.CreateRotationY(-0.3f) * M.CreateTranslation(-0.04f, 0.02f, 0.01f);
+        var sourceRotation = Q.CreateFromAxisAngle(V.UnitZ, 1.2f);
+        var targetRotation = Q.CreateFromAxisAngle(V.UnitX, -0.8f);
+        var source = PoseAttachmentExport.VisibleAttachment(V.UnitX, sourceRotation, sourceOffset);
+        var edit = PoseAttachmentExport.TransferAttachment(
+            new(position ? source.Position : null, rotation ? source.Rotation : null),
+            V.UnitY, targetRotation, targetOffset);
+        var expected = sourceOffset * M.CreateFromQuaternion(sourceRotation) * M.CreateTranslation(V.UnitX);
+        var original = targetOffset * M.CreateFromQuaternion(targetRotation) * M.CreateTranslation(V.UnitY);
+        var actual = targetOffset * M.CreateFromQuaternion(edit.Rotation ?? targetRotation) *
+                     M.CreateTranslation(edit.Position ?? V.UnitY);
+        Assert.True(V.Distance(actual.Translation, (position ? expected : original).Translation) < 0.00001f);
+        foreach (var axis in new[] { V.UnitX, V.UnitY, V.UnitZ })
+            Assert.True(V.Distance(V.TransformNormal(axis, actual),
+                V.TransformNormal(axis, rotation ? expected : original)) < 0.00001f);
+    }
+
     [Fact]
     public void ApplyingTwoPosesPreservesBothAndReusesPrivateBuffers()
     {

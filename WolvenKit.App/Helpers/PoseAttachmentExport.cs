@@ -15,6 +15,25 @@ public static class PoseAttachmentExport
 {
     public readonly record struct Channels(V? Position, Q? Rotation);
 
+    // Preview renders offset * joint (row vectors). Copy the visible attachment and
+    // solve for the target joint so its own pending offset is applied exactly once.
+    public static Channels VisibleAttachment(V position, Q rotation, System.Numerics.Matrix4x4 offset)
+    {
+        var turn = Q.CreateFromRotationMatrix(offset);
+        return new(position + V.Transform(offset.Translation, rotation), Q.Normalize(rotation * turn));
+    }
+
+    public static Channels TransferAttachment(Channels source, V position, Q rotation, System.Numerics.Matrix4x4 offset)
+    {
+        if (offset == System.Numerics.Matrix4x4.Identity) return source;
+        var target = VisibleAttachment(position, rotation, offset);
+        var turn = source.Rotation is Q desired
+            ? Q.Normalize(desired * Q.Inverse(Q.CreateFromRotationMatrix(offset))) : rotation;
+        var move = source.Position != null || (source.Rotation != null && offset.Translation != V.Zero);
+        return new(move ? (source.Position ?? target.Position!.Value) - V.Transform(offset.Translation, turn) : null,
+            source.Rotation != null ? turn : null);
+    }
+
     public static byte[] Export(animAnimSet original, string clip, int joint, V translation, Q rotation,
         IReadOnlyDictionary<int, Channels>? replacements = null)
     {
