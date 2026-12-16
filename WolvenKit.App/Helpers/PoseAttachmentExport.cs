@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using WolvenKit.RED4.Archive.CR2W;
@@ -12,7 +13,10 @@ namespace WolvenKit.App.Helpers;
 
 public static class PoseAttachmentExport
 {
-    public static byte[] Export(animAnimSet original, string clip, int joint, V translation, Q rotation)
+    public readonly record struct Channels(V? Position, Q? Rotation);
+
+    public static byte[] Export(animAnimSet original, string clip, int joint, V translation, Q rotation,
+        IReadOnlyDictionary<int, Channels>? replacements = null)
     {
         // Round-trip first so neither the open document nor its shared buffers can be changed.
         var file = Read(Write(new CR2WFile { RootChunk = original }));
@@ -20,7 +24,14 @@ public static class PoseAttachmentExport
         var buffer = Find(set, clip);
         var address = buffer.DataAddress;
         var data = Slice(set, buffer);
-        Patch(buffer, data, joint, translation, rotation);
+        if (replacements != null)
+        {
+            ReplaceChannels(buffer, data, replacements);
+        }
+        if (joint >= 0)
+        {
+            Patch(buffer, data, joint, translation, rotation);
+        }
         // Other animations can reference the same chunk or range.
         address.UnkIndex = (uint)set.AnimationDataChunks.Count;
         address.FsetInBytes = 0;
@@ -90,11 +101,30 @@ public static class PoseAttachmentExport
 
         var position = positions[0] + V.Transform(translation, rotations[0]);
         var turn = Q.Normalize(rotations[0] * rotation);
-        var divisor = MathF.Sqrt(1 + MathF.Abs(turn.W));
-        var xyz = new V(turn.X, turn.Y, turn.Z) / divisor;
-        if (!float.IsFinite(position.LengthSquared() + xyz.LengthSquared()))
+        ReplaceChannels(b, data, new Dictionary<int, Channels> { [joint] = new(position, turn) });
+    }
+
+    public static void ReplaceChannels(animAnimationBufferCompressed b, byte[] data,
+        IReadOnlyDictionary<int, Channels> replacements)
+    {
+        b.TempBuffer = new SerializationDeferredDataBuffer(data);
+        b.ReadBuffer();
+        var all = b.AnimKeys.Concat(b.AnimKeysRaw).Concat(b.ConstAnimKeys).ToLookup(k => (int)(ushort)k.Idx);
+        foreach (var (idx, edit) in replacements)
         {
-            throw new InvalidDataException("Invalid attachment transform.");
+            var keys = all[idx];
+            if (edit.Position != null)
+            {
+                var values = keys.OfType<animKeyPosition>().Select(k => new V(k.Position.X, k.Position.Y, k.Position.Z)).ToArray();
+                if (values.Length == 0 || values.Any(v => !(V.Distance(v, values[0]) < 0.00001f)))
+                    throw new InvalidDataException($"Joint {idx} needs a static position channel.");
+            }
+            if (edit.Rotation != null)
+            {
+                var values = keys.OfType<animKeyRotation>().Select(k => Q.Normalize(new Q(k.Rotation.I, k.Rotation.J, k.Rotation.K, k.Rotation.R))).ToArray();
+                if (values.Length == 0 || values.Any(v => !(Math.Abs(Q.Dot(v, values[0])) > 0.999999f)))
+                    throw new InvalidDataException($"Joint {idx} needs a static rotation channel.");
+            }
         }
 
         using var writer = new BinaryWriter(new MemoryStream(data));
@@ -103,17 +133,26 @@ public static class PoseAttachmentExport
         {
             var offset = start;
             start += packed ? 10 : 16;
-            if (key.Idx != joint || key is not (animKeyPosition or animKeyRotation))
+            int joint = key.Idx;
+            if (!replacements.TryGetValue(joint, out var edit)) return;
+            V value;
+            if (key is animKeyPosition && edit.Position is V position)
+            {
+                value = position;
+            }
+            else if (key is animKeyRotation && edit.Rotation is Q rotation)
+            {
+                var turn = Q.Normalize(rotation);
+                var divisor = MathF.Sqrt(1 + MathF.Abs(turn.W));
+                value = new V(turn.X, turn.Y, turn.Z) / divisor;
+                writer.BaseStream.Position = offset + (constant ? 0 : 2);
+                writer.Write((ushort)(joint | 0x2000 | (turn.W < 0 ? 0x8000 : 0)));
+            }
+            else
             {
                 return;
             }
-            var value = position;
-            if (key is animKeyRotation)
-            {
-                writer.BaseStream.Position = offset + (constant ? 0 : 2);
-                writer.Write((ushort)(joint | 0x2000 | (turn.W < 0 ? 0x8000 : 0)));
-                value = xyz;
-            }
+            if (!float.IsFinite(value.LengthSquared())) throw new InvalidDataException("Invalid pose transform.");
             writer.BaseStream.Position = offset + 4;
             foreach (var component in new[] { value.X, value.Y, value.Z })
             {

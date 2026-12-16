@@ -31,6 +31,31 @@ public class PoseAttachmentExportTests
     }
 
     [Fact]
+    public void FingerAndSlotTransferLeavesUnselectedChannelsAlone()
+    {
+        var bytes = new byte[64];
+        using var writer = new BinaryWriter(new MemoryStream(bytes));
+        for (int i = 0; i < 4; i++)
+        {
+            writer.BaseStream.Position = i * 16;
+            writer.Write((ushort)((i < 2 ? 48 : 26) | ((i % 2) << 13)));
+        }
+        var b = new animAnimationBufferCompressed { NumConstAnimKeys = 4, Duration = 1 };
+        var turn = Q.CreateFromAxisAngle(V.UnitY, 1);
+        PoseAttachmentExport.ReplaceChannels(b, bytes, new System.Collections.Generic.Dictionary<int, PoseAttachmentExport.Channels>
+        {
+            [48] = new(null, turn),
+            [26] = new(V.UnitX, null)
+        });
+        Assert.Equal(0f, BitConverter.ToSingle(bytes, 4));
+        Assert.Equal(1f, BitConverter.ToSingle(bytes, 36));
+        Assert.Equal(0f, BitConverter.ToSingle(bytes, 56));
+        b.TempBuffer = new SerializationDeferredDataBuffer(bytes);
+        b.ReadBuffer();
+        Assert.Equal(turn.Y, (float)((animKeyRotation)b.ConstAnimKeys[1]).Rotation.J, 5);
+    }
+
+    [Fact]
     public void RefusesMissingChannels()
     {
         var buffer = new animAnimationBufferCompressed { NumConstAnimKeys = 1, Duration = 1 };
