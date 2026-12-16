@@ -119,8 +119,15 @@
                             <DockPanel>
                                 <Button DockPanel.Dock="Right" Content="Apply" Command="{Binding UsePhotoItemCommand}" />
                                 <CheckBox DockPanel.Dock="Right" Content="Left hand" Margin="6,0" IsChecked="{Binding PhotoLeft}"
-                                          ToolTip="Custom items only. Unchecked uses the right hand." />
+                                          ToolTip="Preview slot for manual items and type filters. Fixed configs use their own slot." />
                                 <TextBox Text="{Binding PhotoItem, UpdateSourceTrigger=PropertyChanged}" ToolTip="Custom Items.* record" />
+                            </DockPanel>
+                            <TextBlock Text="Local offset (m) and rotation (°) · Enter to preview" />
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="Save .anims copy" Click="SavePhotoPose"
+                                        ToolTip="Bake this static attachment into the selected clip. Install the copy in place of the original set. Configure the item separately in Photo Mode." />
+                                <Button DockPanel.Dock="Right" Content="Reset" Command="{Binding ResetPhotoOffsetCommand}" />
+                                <TextBox Text="{Binding PhotoOffset, UpdateSourceTrigger=LostFocus}" ToolTip="pos X Y Z rot X Y Z" />
                             </DockPanel>
                             <TextBox Text="{Binding PhotoStatus, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" />
                         </StackPanel>

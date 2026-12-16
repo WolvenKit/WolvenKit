@@ -14,7 +14,45 @@ public partial class RDTAnimationPreviewViewModel
     private const string CustomPhoto = "Custom item";
     private readonly Dictionary<CName, HashSet<string>> _photoMatches = new();
     private PhotoModeProp[] _photoDefinitions = [];
+    private readonly Dictionary<string, HashSet<string>> _photoTypes = new(StringComparer.Ordinal);
+    private string? _typeFilter;
     private FoundProp? _photoProp;
+    private const string DefaultOffset = "pos 0 0 0 rot 0 0 0";
+    private readonly Dictionary<string, string> _photoOffsets = new(StringComparer.Ordinal);
+    public string PhotoOffset
+    {
+        get => SelectedClip is { } clip ? _photoOffsets.GetValueOrDefault(clip.Name, DefaultOffset) : DefaultOffset;
+        set
+        {
+            if (SelectedClip is not { } clip || value == PhotoOffset) return;
+            _photoOffsets[clip.Name] = value;
+            OnPropertyChanged();
+            ApplyPhotoMode();
+        }
+    }
+
+    [RelayCommand]
+    private void ResetPhotoOffset() => PhotoOffset = DefaultOffset;
+
+    public byte[] ExportPhotoPose()
+    {
+        if (!UsePhotoMode || SelectedClip == null || _photoProp == null ||
+            !FoundPropsFor(SelectedClip).Contains(_photoProp) ||
+            !TryParseProp(_photoProp.Entry, null, out _, out var bone, out var offset) ||
+            Parent.GetFileFromDepotPathOrCache(_animSet.Rig.DepotPath)?.RootChunk is not animRig rig)
+        {
+            throw new InvalidOperationException("Apply a Photo Mode item and clear conflicting manual mesh entries first.");
+        }
+        var joint = rig.BoneNames.ToList().FindIndex(n => n.GetResolvedText() == bone);
+        if (joint < 0 || !System.Numerics.Matrix4x4.Decompose(offset, out _, out var q, out var v))
+        {
+            throw new InvalidOperationException("Missing attachment bone or invalid transform.");
+        }
+        // Inverse of the preview's game-to-viewer axis conversion.
+        return PoseAttachmentExport.Export(_animSet, SelectedClip.Name, joint,
+            new(v.X, -v.Z, v.Y), new(q.X, -q.Z, q.Y, q.W));
+    }
+
     private bool _changingPhoto;
     [ObservableProperty] private bool _usePhotoMode;
     [ObservableProperty] private string[] _photoOptions = [AutoPhoto, CustomPhoto];
@@ -46,7 +84,7 @@ public partial class RDTAnimationPreviewViewModel
 
     partial void OnPhotoLeftChanged(bool value)
     {
-        if (PhotoChoice == CustomPhoto)
+        if (PhotoChoice == CustomPhoto || _typeFilter != null)
         {
             ApplyPhotoMode();
         }
@@ -55,7 +93,7 @@ public partial class RDTAnimationPreviewViewModel
     [RelayCommand]
     private void UsePhotoItem()
     {
-        if (PhotoChoice == CustomPhoto)
+        if (PhotoChoice == CustomPhoto || _typeFilter != null)
         {
             ApplyPhotoMode();
         }
@@ -69,6 +107,22 @@ public partial class RDTAnimationPreviewViewModel
     private void ReloadPhotoMode()
     {
         _photoMatches.Clear();
+        _photoTypes.Clear();
+        if (Flat("photo_mode.poseItems.poseItemsDefinitions") is IEnumerable<CString> lines)
+        {
+            foreach (var line in lines)
+            {
+                var fields = line.ToString().Split([':', '='], 3);
+                if (fields.Length == 3 && fields[1] is "AcceptItemType" or "AcceptDualWieldItemType")
+                {
+                    if (!_photoTypes.TryGetValue(fields[0], out var types))
+                    {
+                        _photoTypes[fields[0]] = types = new(StringComparer.Ordinal);
+                    }
+                    types.UnionWith(fields[2].Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries));
+                }
+            }
+        }
         _photoDefinitions = Flat("photo_mode.poseItems.poseItemsDefinitions") is IEnumerable<CString> definitions
             ? definitions.Select(d => PhotoModeProp.Parse(d.ToString())).OfType<PhotoModeProp>().Distinct().ToArray()
             : [];
@@ -95,7 +149,7 @@ public partial class RDTAnimationPreviewViewModel
         _changingPhoto = true;
         try
         {
-            PhotoOptions = [AutoPhoto, CustomPhoto, .. _photoDefinitions.Select(d => d.Config).Distinct().Order(StringComparer.Ordinal)];
+            PhotoOptions = [AutoPhoto, CustomPhoto, .. _photoDefinitions.Select(d => d.Config).Distinct().Order(StringComparer.Ordinal), .. _photoTypes.Keys.Order(StringComparer.Ordinal)];
             PhotoChoice = previous != null && PhotoOptions.Contains(previous) ? previous : AutoPhoto;
         }
         finally
@@ -114,6 +168,7 @@ public partial class RDTAnimationPreviewViewModel
 
     private void ResolvePhotoProp()
     {
+        _typeFilter = null;
         _photoProp = null;
         PhotoStatus = "";
         if (!UsePhotoMode || SelectedClip is not { } clip)
@@ -142,7 +197,18 @@ public partial class RDTAnimationPreviewViewModel
         }
 
         PhotoModeProp prop;
-        if (choice == CustomPhoto)
+        if (choice != null && _photoTypes.TryGetValue(choice, out var allowed))
+        {
+            _typeFilter = choice;
+            var item = PhotoItem.Trim();
+            if (!item.StartsWith("Items.", StringComparison.Ordinal) || ItemTypeOf(item) is not { } type || !allowed.Contains(type))
+            {
+                PhotoStatus = $"{choice}: enter one preview Items.* record matching {string.Join(", ", allowed)} and click Apply.";
+                return;
+            }
+            prop = new(choice, item, PhotoLeft ? "WeaponLeft" : "WeaponRight");
+        }
+        else if (choice == CustomPhoto)
         {
             var item = PhotoItem.Trim();
             if (!item.StartsWith("Items.", StringComparison.Ordinal) || item.Length == 6)
@@ -169,7 +235,14 @@ public partial class RDTAnimationPreviewViewModel
             return;
         }
 
+        var entry = $"{entity} @ {prop.Bone} {PhotoOffset}".TrimEnd();
+        if (!TryParseProp(entry, null, out _, out _, out var transform) ||
+            !float.IsFinite(transform.M11 + transform.M22 + transform.M33 + transform.M41 + transform.M42 + transform.M43))
+        {
+            PhotoStatus = "Use pos X Y Z rot X Y Z (meters, degrees).";
+            return;
+        }
         PhotoStatus = $"{prop.Config} · {prop.Item} @ {prop.Bone}";
-        _photoProp = new($"{entity} @ {prop.Bone}", null, "Photo Mode: " + PhotoStatus);
+        _photoProp = new(entry, null, "Photo Mode: " + PhotoStatus);
     }
 }
