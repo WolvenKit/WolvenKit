@@ -98,28 +98,14 @@ public partial class RDTAnimationPreviewViewModel
     }
 
     private FoundProp? _photoProp;
-    private const string DefaultOffset = "pos 0 0 0 rot 0 0 0";
-    private readonly Dictionary<string, string> _photoOffsets = new(StringComparer.Ordinal);
-    public string PhotoOffset
-    {
-        get => SelectedClip is { } clip ? _photoOffsets.GetValueOrDefault(clip.Name, DefaultOffset) : DefaultOffset;
-        set
-        {
-            if (SelectedClip is not { } clip || value == PhotoOffset) return;
-            _photoOffsets[clip.Name] = value;
-            OnPropertyChanged();
-            ApplyPhotoMode();
-        }
-    }
-
     [RelayCommand]
-    private void ResetPhotoOffset() => PhotoOffset = DefaultOffset;
+    private void ResetPhotoOffset() => PhotoOffset = default;
 
     public async Task ApplyPhotoPoseAsync()
     {
         if (IsBusy || SelectedClip is not { } clip || !ReferenceEquals(Parent.Cr2wFile?.RootChunk, _animSet))
             throw new InvalidOperationException("Wait for the animation set to load.");
-        if (ActiveHand == null && (!UsePhotoMode || PhotoOffset == DefaultOffset))
+        if (ActiveHand == null && (!UsePhotoMode || PhotoOffset == default))
             throw new InvalidOperationException("Paste a hand pose or change the attachment offset first.");
 
         var bytes = ExportPhotoPose();
@@ -148,12 +134,12 @@ public partial class RDTAnimationPreviewViewModel
     {
         _handEdits.Remove(name);
         if (UsePhotoMode) _photoOffsets.Remove(name);
-        OnPropertyChanged(nameof(PhotoOffset));
+        NotifyOffset();
     }
 
     private byte[] ExportPhotoPose()
     {
-        if (SelectedClip != null && ActiveHand != null && (!UsePhotoMode || PhotoOffset == DefaultOffset) &&
+        if (SelectedClip != null && ActiveHand != null && (!UsePhotoMode || PhotoOffset == default) &&
             Parent.GetFileFromDepotPathOrCache(_animSet.Rig.DepotPath)?.RootChunk is animRig targetRig)
         {
             return PoseAttachmentExport.Export(_animSet, SelectedClip.Name, -1, default,
@@ -161,13 +147,13 @@ public partial class RDTAnimationPreviewViewModel
         }
         if (!UsePhotoMode || SelectedClip == null || _photoProp == null ||
             !FoundPropsFor(SelectedClip).Contains(_photoProp) ||
-            !TryParseProp(_photoProp.Entry, null, out _, out var bone, out var offset) ||
+            !TryParseProp(_photoProp.Entry, null, out _, out var bone, out _) ||
             Parent.GetFileFromDepotPathOrCache(_animSet.Rig.DepotPath)?.RootChunk is not animRig rig)
         {
             throw new InvalidOperationException("Apply a Photo Mode item and clear conflicting manual mesh entries first.");
         }
         var joint = rig.BoneNames.ToList().FindIndex(n => n.GetResolvedText() == bone);
-        if (joint < 0 || !System.Numerics.Matrix4x4.Decompose(offset, out _, out var q, out var v))
+        if (joint < 0 || !System.Numerics.Matrix4x4.Decompose(PhotoOffset.Matrix, out _, out var q, out var v))
         {
             throw new InvalidOperationException("Missing attachment bone or invalid transform.");
         }
@@ -464,13 +450,7 @@ public partial class RDTAnimationPreviewViewModel
             return;
         }
 
-        var entry = $"{entity} @ {prop.Bone} {PhotoOffset}".TrimEnd();
-        if (!TryParseProp(entry, null, out _, out _, out var transform) ||
-            !float.IsFinite(transform.M11 + transform.M22 + transform.M33 + transform.M41 + transform.M42 + transform.M43))
-        {
-            PhotoStatus = "Use pos X Y Z rot X Y Z (meters, degrees).";
-            return;
-        }
+        var entry = $"{entity} @ {prop.Bone}";
         PhotoStatus = $"{prop.Config} · {prop.Item} @ {prop.Bone}";
         if (_variant != null)
             PhotoStatus += preferred.Contains(prop.Item) ? " (model name match)" : " (type match only)";

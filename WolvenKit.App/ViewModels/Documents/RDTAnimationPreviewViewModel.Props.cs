@@ -193,7 +193,7 @@ public partial class RDTAnimationPreviewViewModel
                 foreach (var (mesh, locals) in placed)
                 {
                     props.Add((mesh, false, locals.Select(l => (joint, l * at)).ToArray()));
-                    groups.Add(group);
+                    groups.Add(UsePhotoMode && entry == _photoProp?.Entry ? PhotoGroup : group);
                 }
             }
         }
@@ -259,13 +259,7 @@ public partial class RDTAnimationPreviewViewModel
             index += 4;
         }
 
-        // the game's X / Y / Z axes are the preview's X / -Z / Y; turned about X, then Y, then Z
-        const float toRadians = MathF.PI / 180f;
-        var turn = NQuaternion.CreateFromAxisAngle(NVector3.UnitX, rotation.X * toRadians) *
-                   NQuaternion.CreateFromAxisAngle(-NVector3.UnitZ, rotation.Y * toRadians) *
-                   NQuaternion.CreateFromAxisAngle(NVector3.UnitY, rotation.Z * toRadians);
-        offset = NMatrix.CreateFromQuaternion(NQuaternion.Normalize(turn)) *
-                 NMatrix.CreateTranslation(position.X, position.Z, -position.Y);
+        offset = new WolvenKit.App.Helpers.PhotoPropTransform(position, rotation).Matrix;
         return true;
 
         static bool IsKeyword(string token) =>

@@ -40,10 +40,10 @@ public partial class RDTAnimationPreviewViewModel
     }
 
     private Matrix4x4 AttachmentOffset(string name) =>
-        UsePhotoMode && PhotoOffset != DefaultOffset && _photoProp is { } prop &&
+        UsePhotoMode && PhotoOffset != default && _photoProp is { } prop &&
         FoundPropsFor(SelectedClip).Contains(prop) &&
-        TryParseProp(prop.Entry, null, out _, out var bone, out var offset) && bone == name
-            ? offset : Matrix4x4.Identity;
+        TryParseProp(prop.Entry, null, out _, out var bone, out _) && bone == name
+            ? PhotoOffset.Matrix : Matrix4x4.Identity;
 
     [RelayCommand]
     private void CopyHandPose()

@@ -857,7 +857,7 @@ public partial class RDTAnimationPreviewViewModel
             }
         }
 
-        _body.Skin(world, deformed, PropShownAt(Time), out var positions, out var normals);
+        _body.Skin(world, deformed, PropShownAt(Time), UsePhotoMode ? PhotoOffset.Matrix : NMatrix.Identity, out var positions, out var normals);
         geometry.Positions = positions;
         geometry.Normals = normals;
     }
@@ -1470,7 +1470,7 @@ public partial class RDTAnimationPreviewViewModel
         }
 
         /// <summary>Linear blend skinning with the joints' world matrices of the current pose.</summary>
-        public void Skin(NMatrix[] world, NMatrix[]? deformed, Func<int, bool> propShown, out Vector3Collection positions,
+        public void Skin(NMatrix[] world, NMatrix[]? deformed, Func<int, bool> propShown, NMatrix photoOffset, out Vector3Collection positions,
             out Vector3Collection normals)
         {
             var skin = new NMatrix[_bones.Count];
@@ -1484,6 +1484,9 @@ public partial class RDTAnimationPreviewViewModel
                 }
 
                 var (joint, inverseBind, deformBone, deformInverseBind) = _bones[b];
+                // Apply only to the active prop, without loading meshes again during a drag.
+                if (b >= PropBoneStart && PropGroups[b - PropBoneStart] == PhotoGroup)
+                    inverseBind *= photoOffset;
                 skin[b] = deformed is not null && deformBone >= 0 && deformBone < deformed.Length
                     ? deformInverseBind * deformed[deformBone]
                     : joint < world.Length ? inverseBind * world[joint] : NMatrix.Identity;

@@ -22,6 +22,11 @@ namespace WolvenKit.Views.Documents
         public RDTAnimationPreviewView()
         {
             InitializeComponent();
+            gizmoToggle.IsVisibleChanged += (_, _) => TrackGizmo();
+            gizmoToggle.Checked += (_, _) => TrackGizmo();
+            gizmoToggle.Unchecked += (_, _) => TrackGizmo();
+            Loaded += (_, _) => TrackGizmo();
+            Unloaded += (_, _) => StopGizmo();
             DataContextChanged += (_, _) => Attach(DataContext as RDTAnimationPreviewViewModel);
             PreviewKeyDown += OnPreviewKeyDown;
 
@@ -259,6 +264,12 @@ namespace WolvenKit.Views.Documents
 
         private void OnPreviewKeyDown(object sender, KeyEventArgs e)
         {
+            if (_dragAxis >= 0)
+            {
+                if (e.Key == Key.Escape) FinishGizmo(true);
+                e.Handled = true;
+                return;
+            }
             // Enter applies a text box that updates when it is left (the body meshes)
             if (e.Key == Key.Enter && e.OriginalSource is TextBox { AcceptsReturn: false } box)
             {

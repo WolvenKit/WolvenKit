@@ -519,7 +519,7 @@ public partial class RDTAnimationPreviewViewModel : RedDocumentTabViewModel, IDi
         Duration = value?.Duration ?? 0;
         KeepRange();
         HandStatus = ActiveHand is { } edits ? $"Pasted bones: {edits.Count}" : "";
-        OnPropertyChanged(nameof(PhotoOffset));
+        NotifyOffset();
         ResolvePhotoProp();
         UpdatePropSlots();
         UpdateBaseChoice();

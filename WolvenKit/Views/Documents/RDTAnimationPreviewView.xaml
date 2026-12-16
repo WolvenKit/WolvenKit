@@ -178,10 +178,34 @@
                                             <Button Content="Reload" Command="{Binding ReloadPhotoModeCommand}"
                                                     Margin="0,2,0,2" Padding="8,4" ToolTip="Reload Photo Mode configurations from TweakDB" />
                                         </WrapPanel>
-                                        <TextBlock Margin="0,6,0,3" TextWrapping="Wrap"
-                                                   Text="Local offset (m) and rotation (°) · Enter to preview" />
-                                        <TextBox Text="{Binding PhotoOffset, UpdateSourceTrigger=LostFocus}"
-                                                 TextWrapping="Wrap" ToolTip="pos X Y Z rot X Y Z" />
+                                        <WrapPanel Margin="0,6,0,4">
+                                            <CheckBox x:Name="gizmoToggle" Content="Show gizmo" VerticalAlignment="Center"
+                                                      IsChecked="{Binding ShowGizmo}" Margin="0,0,12,0" />
+                                            <RadioButton Content="Move" IsChecked="True" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                            <RadioButton Content="Rotate" IsChecked="{Binding RotateGizmo}" VerticalAlignment="Center" />
+                                        </WrapPanel>
+                                        <TextBlock Text="Drag an axis · Shift for precision · Esc to cancel" TextWrapping="Wrap"
+                                                   Visibility="{Binding ShowGizmo, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                        <Grid Margin="0,4">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition /><ColumnDefinition /><ColumnDefinition />
+                                            </Grid.ColumnDefinitions>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+                                            <TextBlock Grid.Row="1" Text="Local (m)" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                            <TextBlock Grid.Row="2" Text="Rotation (°)" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                            <TextBlock Grid.Column="1" Text="X" HorizontalAlignment="Center" FontWeight="Bold" />
+                                            <TextBox Grid.Row="1" Grid.Column="1" Margin="2" Text="{Binding PosX, UpdateSourceTrigger=LostFocus}" />
+                                            <TextBox Grid.Row="2" Grid.Column="1" Margin="2" Text="{Binding RotX, UpdateSourceTrigger=LostFocus}" />
+                                            <TextBlock Grid.Column="2" Text="Y" HorizontalAlignment="Center" FontWeight="Bold" />
+                                            <TextBox Grid.Row="1" Grid.Column="2" Margin="2" Text="{Binding PosY, UpdateSourceTrigger=LostFocus}" />
+                                            <TextBox Grid.Row="2" Grid.Column="2" Margin="2" Text="{Binding RotY, UpdateSourceTrigger=LostFocus}" />
+                                            <TextBlock Grid.Column="3" Text="Z" HorizontalAlignment="Center" FontWeight="Bold" />
+                                            <TextBox Grid.Row="1" Grid.Column="3" Margin="2" Text="{Binding PosZ, UpdateSourceTrigger=LostFocus}" />
+                                            <TextBox Grid.Row="2" Grid.Column="3" Margin="2" Text="{Binding RotZ, UpdateSourceTrigger=LostFocus}" />
+                                        </Grid>
                                         <WrapPanel Margin="0,4,0,6">
                                             <Button Content="Reset" Command="{Binding ResetPhotoOffsetCommand}"
                                                     Margin="0,2,6,2" Padding="8,4" />
@@ -661,6 +685,13 @@
                         Size="10,10"
                         IsHitTestVisible="False" />
                 </hx:Viewport3DX>
+                <Canvas x:Name="gizmoCanvas" ClipToBounds="True" Visibility="Collapsed"
+                        MouseLeftButtonDown="BeginGizmo" MouseMove="DragGizmo" MouseLeftButtonUp="EndGizmo"
+                        LostMouseCapture="LoseGizmo">
+                    <Path Stroke="#FFFF5353" StrokeThickness="5" Tag="0" Cursor="Hand" />
+                    <Path Stroke="#FF61E77D" StrokeThickness="5" Tag="1" Cursor="Hand" />
+                    <Path Stroke="#FF529FFF" StrokeThickness="5" Tag="2" Cursor="Hand" />
+                </Canvas>
 
                 <!-- the picked bone: name and transform on the current frame (Esc lets it go) -->
                 <Border
