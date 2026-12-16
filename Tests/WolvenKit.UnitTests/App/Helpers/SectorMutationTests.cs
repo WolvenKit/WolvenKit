@@ -19,6 +19,28 @@ public class SectorMutationTests
         };
     }
 
+    [Fact]
+    public void ShapeRemovalRoundTripsWithoutRemovingItsActor()
+    {
+        var actor = new CollisionActor();
+        actor.Shapes.Add(new CollisionShapeSimple());
+        var node = new worldCollisionNode
+        {
+            NumActors = 1,
+            CompiledData = new DataBuffer { Data = new CollisionBuffer { Actors = { actor } } }
+        };
+        var row = Row(node);
+        row.Elements[0].Shapes[0].IsChecked = true;
+        var yaml = SectorObjectList.BuildXlRemoval("test.streamingsector", 1, [row]);
+        Assert.Contains("actorDeletions: [[0, 0]]", yaml);
+        var valid = SectorXlCheck.Check(SectorXlCheck.Parse(yaml)[0], [row]);
+        Assert.Empty(valid.Problems);
+        Assert.Empty(valid.Valid[0].Elements);
+        Assert.Equal((0, 0), Assert.Single(valid.Valid[0].Shapes!));
+        var invalid = SectorXlCheck.Parse(yaml.Replace("[0, 0]", "[0, 5]"))[0];
+        Assert.NotEmpty(SectorXlCheck.Check(invalid, [row]).Problems);
+    }
+
     private static SectorObject Mesh(ushort count = 3)
     {
         static RenderProxyTransform Instance(float x) => new()
