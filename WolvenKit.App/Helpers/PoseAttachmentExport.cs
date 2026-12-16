@@ -75,7 +75,13 @@ public static class PoseAttachmentExport
         {
             throw new InvalidDataException("Unexpected animation buffer length.");
         }
-        if (data.AsSpan().SequenceEqual(original)) return false;
+        // AnimationReader initializes a separate slice for ReadBuffer. Refresh it even
+        // on repeated Apply, when the serialized chunk may already have the requested bytes.
+        if (data.AsSpan().SequenceEqual(original))
+        {
+            target.TempBuffer = new SerializationDeferredDataBuffer(data);
+            return false;
+        }
 
         var address = target.DataAddress;
         var chunk = set.AnimationDataChunks[checked((int)(uint)address.UnkIndex)];
@@ -93,6 +99,7 @@ public static class PoseAttachmentExport
             address.UnkIndex = index;
             address.FsetInBytes = 0;
         }
+        target.TempBuffer = new SerializationDeferredDataBuffer(data);
         return true;
     }
 

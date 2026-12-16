@@ -45,6 +45,7 @@ public class PoseAttachmentExportTests
             data[0] = data[16] = 2;
             data[17] = 0x20;
             var buffer = new animAnimationBufferCompressed { NumConstAnimKeys = 2, Duration = 1 };
+            buffer.TempBuffer = new SerializationDeferredDataBuffer(data);
             buffer.DataAddress.UnkIndex = (uint)set.AnimationDataChunks.Count;
             buffer.DataAddress.FsetInBytes = 0;
             buffer.DataAddress.ZeInBytes = (uint)data.Length;
@@ -57,9 +58,17 @@ public class PoseAttachmentExportTests
 
         var first = PoseAttachmentExport.Export(set, "first", 2, V.UnitX, Q.Identity);
         Assert.True(PoseAttachmentExport.ApplyVerified(set, "first", first));
+        // Animation Preview calls ReadBuffer on the open document without a disk round trip.
+        var preview = Assert.IsType<animAnimationBufferCompressed>(
+            set.Animations[0].Chunk!.Animation.Chunk!.AnimBuffer.Chunk);
+        preview.ReadBuffer();
+        Assert.Equal(1f, (float)Assert.IsType<animKeyPosition>(preview.ConstAnimKeys[0]).Position.X);
         var second = PoseAttachmentExport.Export(set, "second", 2, V.UnitY, Q.Identity);
         Assert.True(PoseAttachmentExport.ApplyVerified(set, "second", second));
+        preview.TempBuffer = new SerializationDeferredDataBuffer(new byte[32]);
         Assert.False(PoseAttachmentExport.ApplyVerified(set, "first", first));
+        preview.ReadBuffer();
+        Assert.Equal(1f, (float)Assert.IsType<animKeyPosition>(preview.ConstAnimKeys[0]).Position.X);
         Assert.Equal(2, set.AnimationDataChunks.Count);
         Assert.Equal(1f, BitConverter.ToSingle(set.AnimationDataChunks[0].Buffer.Buffer.GetBytes(), 4));
         Assert.Equal(1f, BitConverter.ToSingle(set.AnimationDataChunks[1].Buffer.Buffer.GetBytes(), 8));
