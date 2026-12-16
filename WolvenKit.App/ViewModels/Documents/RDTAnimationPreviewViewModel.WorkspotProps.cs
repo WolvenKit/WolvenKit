@@ -138,8 +138,8 @@ public partial class RDTAnimationPreviewViewModel
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         if (UsePhotoMode)
         {
-            return _photoProp is { } photo && HandOfEntry(photo.Entry) is { } bone && !taken.Contains(bone)
-                ? [photo] : [];
+            return new[] { _photoProp, _secondPhotoProp }.OfType<FoundProp>()
+                .Where(photo => HandOfEntry(photo.Entry) is { } bone && !taken.Contains(bone));
         }
 
         return _foundProps.Where(p => (p.Clips is null || p.Clips.Contains(clip.Name)) &&

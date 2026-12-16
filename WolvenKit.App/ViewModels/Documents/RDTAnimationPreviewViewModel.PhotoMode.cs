@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WolvenKit.App.Helpers;
@@ -15,7 +16,81 @@ public partial class RDTAnimationPreviewViewModel
     private readonly Dictionary<CName, HashSet<string>> _photoMatches = new();
     private PhotoModeProp[] _photoDefinitions = [];
     private readonly Dictionary<string, HashSet<string>> _photoTypes = new(StringComparer.Ordinal);
+    private const string Automatic = "Automatic";
+    private readonly HashSet<string> _dualConfigs = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string?> _automaticItems = new(StringComparer.Ordinal);
+    private ILookup<string, string>? _itemsByType;
+    private int _indexVersion;
+    private bool _indexing;
+    private FoundProp? _secondPhotoProp;
+    [ObservableProperty] private string[] _photoItems = [];
     private string? _typeFilter;
+
+    private async Task IndexItemsAsync()
+    {
+        _indexing = true;
+        var version = _indexVersion;
+        try
+        {
+            var index = await Task.Run(() => Records("Items.")
+                .Select(item => (Item: item, Type: ItemTypeOf(item)))
+                .Where(pair => pair.Type != null)
+                .ToLookup(pair => pair.Type!, pair => pair.Item, StringComparer.Ordinal));
+            if (version != _indexVersion || _disposed) return;
+            _itemsByType = index;
+            _typeFilter = null;
+            ApplyPhotoMode();
+        }
+        catch (Exception ex)
+        {
+            if (version == _indexVersion && !_disposed) PhotoStatus = ex.Message;
+        }
+        finally
+        {
+            if (version == _indexVersion) _indexing = false;
+        }
+    }
+
+    private int _selectionVersion;
+
+    // Model readers use the document cache. Keep them on the UI thread but yield between probes.
+    private async Task FindModelAsync(string config, int version)
+    {
+        var tried = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+        string? match = null;
+        await Task.Yield();
+        foreach (var item in PhotoItems.Skip(1))
+        {
+            if (timer.ElapsedMilliseconds >= 12)
+            {
+                await Task.Delay(1);
+                timer.Restart();
+            }
+            if (_disposed || version != _selectionVersion) return;
+            try
+            {
+                if (ItemEntity(item) is not { } path || !tried.Add(path)) continue;
+                var (file, look) = SplitLook(path);
+                var visible = file.EndsWith(".ent", StringComparison.OrdinalIgnoreCase)
+                    ? PropEntityMeshes(file, look).Count > 0
+                    : file.EndsWith(".app", StringComparison.OrdinalIgnoreCase)
+                        ? PropAppearanceMeshes(file, look).Count > 0
+                        : FindMesh(file).Mesh != null;
+                if (!visible) continue;
+                match = item;
+                break;
+            }
+            catch (Exception ex)
+            {
+                _loggerService.Warning($"Cannot preview {item} ({ex.Message})");
+            }
+        }
+        if (_disposed || version != _selectionVersion) return;
+        _automaticItems[config] = match;
+        ApplyPhotoMode();
+    }
+
     private FoundProp? _photoProp;
     private const string DefaultOffset = "pos 0 0 0 rot 0 0 0";
     private readonly Dictionary<string, string> _photoOffsets = new(StringComparer.Ordinal);
@@ -34,7 +109,7 @@ public partial class RDTAnimationPreviewViewModel
     [RelayCommand]
     private void ResetPhotoOffset() => PhotoOffset = DefaultOffset;
 
-    public async System.Threading.Tasks.Task ApplyPhotoPoseAsync()
+    public async Task ApplyPhotoPoseAsync()
     {
         if (IsBusy || SelectedClip is not { } clip || !ReferenceEquals(Parent.Cr2wFile?.RootChunk, _animSet))
             throw new InvalidOperationException("Wait for the animation set to load.");
@@ -53,8 +128,8 @@ public partial class RDTAnimationPreviewViewModel
         _handEdits.Remove(clip.Name);
         if (UsePhotoMode) _photoOffsets.Remove(clip.Name);
         OnPropertyChanged(nameof(PhotoOffset));
-        HandStatus = $"Applied to {clip.Name}. Use Save or Save As.";
         await LoadAnimationsAsync();
+        if (SelectedClip?.Name == clip.Name) HandStatus = $"Applied to {clip.Name}. Use Save or Save As.";
     }
 
     private byte[] ExportPhotoPose()
@@ -137,6 +212,13 @@ public partial class RDTAnimationPreviewViewModel
     {
         _photoMatches.Clear();
         _photoTypes.Clear();
+        _dualConfigs.Clear();
+        _automaticItems.Clear();
+        _indexVersion++;
+        _indexing = false;
+        _itemsByType = null;
+        _typeFilter = null;
+        PhotoItems = [];
         if (Flat("photo_mode.poseItems.poseItemsDefinitions") is IEnumerable<CString> lines)
         {
             foreach (var line in lines)
@@ -148,6 +230,7 @@ public partial class RDTAnimationPreviewViewModel
                     {
                         _photoTypes[fields[0]] = types = new(StringComparer.Ordinal);
                     }
+                    if (fields[1] == "AcceptDualWieldItemType") _dualConfigs.Add(fields[0]);
                     types.UnionWith(fields[2].Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries));
                 }
             }
@@ -197,7 +280,20 @@ public partial class RDTAnimationPreviewViewModel
 
     private void ResolvePhotoProp()
     {
+        _selectionVersion++;
+        ResolvePhotoSelection();
+        if (_typeFilter == null && PhotoItems.Length > 0)
+        {
+            PhotoItems = [];
+            PhotoItem = "";
+        }
+    }
+
+    private void ResolvePhotoSelection()
+    {
+        var previousType = _typeFilter;
         _typeFilter = null;
+        _secondPhotoProp = null;
         _photoProp = null;
         PhotoStatus = "";
         if (!UsePhotoMode || SelectedClip is not { } clip)
@@ -229,20 +325,52 @@ public partial class RDTAnimationPreviewViewModel
         if (choice != null && _photoTypes.TryGetValue(choice, out var allowed))
         {
             _typeFilter = choice;
+            if (_itemsByType == null)
+            {
+                PhotoStatus = "Indexing TweakDB items…";
+                if (!_indexing) _ = IndexItemsAsync();
+                return;
+            }
+            if (previousType != choice)
+            {
+                PhotoItems = [Automatic, .. allowed.SelectMany(t => _itemsByType[t])
+                    .Distinct(StringComparer.Ordinal).OrderBy(i => i.Length).ThenBy(i => i, StringComparer.Ordinal)];
+                PhotoItem = Automatic;
+            }
             var item = PhotoItem.Trim();
+            if (item is "" or Automatic)
+            {
+                if (!_automaticItems.TryGetValue(choice, out var resolved))
+                {
+                    PhotoStatus = $"Looking for a visible model among {PhotoItems.Length - 1} compatible records…";
+                    _ = FindModelAsync(choice, _selectionVersion);
+                    return;
+                }
+                if (resolved == null)
+                {
+                    PhotoStatus = $"No visible model for {choice}. Enter an Items.* record or reload.";
+                    return;
+                }
+                item = resolved;
+            }
             if (!item.StartsWith("Items.", StringComparison.Ordinal) || ItemTypeOf(item) is not { } type || !allowed.Contains(type))
             {
-                PhotoStatus = $"{choice}: enter one preview Items.* record matching {string.Join(", ", allowed)} and click Apply.";
+                PhotoStatus = $"Choose an item matching {string.Join(", ", allowed)}.";
                 return;
             }
             prop = new(choice, item, PhotoLeft ? "WeaponLeft" : "WeaponRight");
+        }
+        else if (choice == "POSE_HIDE_WEAPON")
+        {
+            PhotoStatus = "This pose hides the item.";
+            return;
         }
         else if (choice == CustomPhoto)
         {
             var item = PhotoItem.Trim();
             if (!item.StartsWith("Items.", StringComparison.Ordinal) || item.Length == 6)
             {
-                PhotoStatus = "Enter an Items.* record and click Apply.";
+                PhotoStatus = "Enter an Items.* record and click Preview.";
                 return;
             }
             prop = new(CustomPhoto, item, PhotoLeft ? "WeaponLeft" : "WeaponRight");
@@ -273,5 +401,11 @@ public partial class RDTAnimationPreviewViewModel
         }
         PhotoStatus = $"{prop.Config} · {prop.Item} @ {prop.Bone}";
         _photoProp = new(entry, null, "Photo Mode: " + PhotoStatus);
+        if (_dualConfigs.Contains(prop.Config))
+        {
+            var other = PhotoLeft ? "WeaponRight" : "WeaponLeft";
+            _secondPhotoProp = new($"{entity} @ {other}", null, $"Photo Mode: {prop.Item} @ {other}");
+            PhotoStatus += $" + {other} (offset applies to {prop.Bone} only)";
+        }
     }
 }

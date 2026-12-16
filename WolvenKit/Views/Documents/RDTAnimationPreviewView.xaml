@@ -161,13 +161,19 @@
                                     <StackPanel Visibility="{Binding UsePhotoMode, Converter={StaticResource BooleanToVisibilityConverter}}">
                                         <ComboBox Margin="0,5,0,0" ItemsSource="{Binding PhotoOptions}"
                                                   SelectedItem="{Binding PhotoChoice, Mode=TwoWay}" />
-                                        <TextBox Margin="0,5,0,0" Text="{Binding PhotoItem, UpdateSourceTrigger=PropertyChanged}"
-                                                 ToolTip="Custom Items.* record" />
+                                        <ComboBox Margin="0,5,0,0" IsEditable="True" MaxDropDownHeight="240"
+                                                  ItemsSource="{Binding PhotoItems}" Text="{Binding PhotoItem, UpdateSourceTrigger=PropertyChanged}"
+                                                  ScrollViewer.CanContentScroll="True" VirtualizingPanel.IsVirtualizing="True"
+                                                  ToolTip="Choose Automatic or enter an Items.* record, then click Preview.">
+                                            <ComboBox.ItemsPanel>
+                                                <ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate>
+                                            </ComboBox.ItemsPanel>
+                                        </ComboBox>
                                         <WrapPanel Margin="0,4,0,0">
                                             <CheckBox Content="Left hand" Margin="0,3,10,3" VerticalAlignment="Center"
                                                       IsChecked="{Binding PhotoLeft}"
                                                       ToolTip="Preview slot for manual items and type filters. Fixed configs use their own slot." />
-                                            <Button Content="Apply" Command="{Binding UsePhotoItemCommand}"
+                                            <Button Content="Preview" Command="{Binding UsePhotoItemCommand}"
                                                     Margin="0,2,6,2" Padding="8,4" />
                                             <Button Content="Reload" Command="{Binding ReloadPhotoModeCommand}"
                                                     Margin="0,2,0,2" Padding="8,4" ToolTip="Reload Photo Mode configurations from TweakDB" />
