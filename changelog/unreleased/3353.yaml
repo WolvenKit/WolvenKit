@@ -1,0 +1,6 @@
+changes:
+    - type: "added"
+      packages: ["Nuget Packages"]
+      pr-number: 3353
+      author: "notaspirit"
+      description: "Interface for PhysicsGeometryBaseData derrivatives grouping common properties"
