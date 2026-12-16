@@ -45,6 +45,38 @@ public static class PoseAttachmentExport
         return result;
     }
 
+    // Commit only the verified clip. Other clips may share the original byte range.
+    public static bool ApplyVerified(animAnimSet set, string clip, byte[] exported)
+    {
+        var edited = (animAnimSet)Read(exported).RootChunk;
+        var target = Find(set, clip);
+        var data = Slice(edited, Find(edited, clip));
+        var original = Slice(set, target);
+        if (data.Length != original.Length)
+        {
+            throw new InvalidDataException("Unexpected animation buffer length.");
+        }
+        if (data.AsSpan().SequenceEqual(original)) return false;
+
+        var address = target.DataAddress;
+        var chunk = set.AnimationDataChunks[checked((int)(uint)address.UnkIndex)];
+        var buffer = new SerializationDeferredDataBuffer(data);
+        if (chunk.Buffer.Buffer.GetBytes().Length == data.Length &&
+            set.Animations.All(a => a.Chunk?.Animation.Chunk?.AnimBuffer.Chunk is animAnimationBufferCompressed b &&
+                (ReferenceEquals(b, target) || b.DataAddress.UnkIndex != address.UnkIndex)))
+        {
+            chunk.Buffer = buffer;
+        }
+        else
+        {
+            var index = (uint)set.AnimationDataChunks.Count;
+            set.AnimationDataChunks.Add(new animAnimDataChunk { Buffer = buffer });
+            address.UnkIndex = index;
+            address.FsetInBytes = 0;
+        }
+        return true;
+    }
+
     private static animAnimationBufferCompressed Find(animAnimSet set, string name)
     {
         var anim = set.Animations.Select(a => a.Chunk?.Animation.Chunk)

@@ -179,8 +179,8 @@
                                         <WrapPanel Margin="0,4,0,6">
                                             <Button Content="Reset" Command="{Binding ResetPhotoOffsetCommand}"
                                                     Margin="0,2,6,2" Padding="8,4" />
-                                            <Button Content="Save .anims copy" Click="SavePhotoPose" Margin="0,2,0,2" Padding="8,4"
-                                                    ToolTip="Bake this static attachment into the selected clip. Install the copy in place of the original set. Configure the item separately in Photo Mode." />
+                                            <Button Content="Apply to animation" Click="ApplyPhotoPose" Margin="0,2,0,2" Padding="8,4"
+                                                    ToolTip="Apply pasted bones and the static offset to this clip. Use Save or Save As to write the document." />
                                         </WrapPanel>
                                         <TextBox Text="{Binding PhotoStatus, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" />
                                     </StackPanel>
@@ -230,8 +230,8 @@
                                         <Button Content="Copy" Command="{Binding CopyHandPoseCommand}" Margin="0,2,6,2" Padding="8,4" />
                                         <Button Content="Paste" Command="{Binding PasteHandPoseCommand}" Margin="0,2,6,2" Padding="8,4" />
                                         <Button Content="Reset" Command="{Binding ResetHandPoseCommand}" Margin="0,2,6,2" Padding="8,4" />
-                                        <Button Content="Save .anims copy" Click="SavePhotoPose" Margin="0,2,0,2" Padding="8,4"
-                                                ToolTip="Export static channels of the selected clip, including any active Photo Mode offset." />
+                                        <Button Content="Apply to animation" Click="ApplyPhotoPose" Margin="0,2,0,2" Padding="8,4"
+                                                ToolTip="Apply static channels of the selected clip, including any active Photo Mode offset." />
                                     </WrapPanel>
                                     <TextBlock Text="{Binding HandStatus}" TextWrapping="Wrap" Margin="0,4,0,0" />
                                 </StackPanel>

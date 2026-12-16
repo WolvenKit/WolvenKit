@@ -34,7 +34,30 @@ public partial class RDTAnimationPreviewViewModel
     [RelayCommand]
     private void ResetPhotoOffset() => PhotoOffset = DefaultOffset;
 
-    public byte[] ExportPhotoPose()
+    public async System.Threading.Tasks.Task ApplyPhotoPoseAsync()
+    {
+        if (IsBusy || SelectedClip is not { } clip || !ReferenceEquals(Parent.Cr2wFile?.RootChunk, _animSet))
+            throw new InvalidOperationException("Wait for the animation set to load.");
+        if (ActiveHand == null && (!UsePhotoMode || PhotoOffset == DefaultOffset))
+            throw new InvalidOperationException("Paste a hand pose or change the attachment offset first.");
+
+        var bytes = ExportPhotoPose();
+        if (!PoseAttachmentExport.ApplyVerified(_animSet, clip.Name, bytes))
+            throw new InvalidOperationException("The selected animation already has these values.");
+
+        Parent.SetIsDirty(true);
+        if (Parent.GetMainFile() is RDTDataViewModel data && data.GetRootChunk() is { } root &&
+            !data.DirtyChunks.Contains(root))
+            data.DirtyChunks.Add(root);
+
+        _handEdits.Remove(clip.Name);
+        if (UsePhotoMode) _photoOffsets.Remove(clip.Name);
+        OnPropertyChanged(nameof(PhotoOffset));
+        HandStatus = $"Applied to {clip.Name}. Use Save or Save As.";
+        await LoadAnimationsAsync();
+    }
+
+    private byte[] ExportPhotoPose()
     {
         if (SelectedClip != null && ActiveHand != null && (!UsePhotoMode || PhotoOffset == DefaultOffset) &&
             Parent.GetFileFromDepotPathOrCache(_animSet.Rig.DepotPath)?.RootChunk is animRig targetRig)

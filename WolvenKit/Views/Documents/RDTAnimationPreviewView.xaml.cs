@@ -245,22 +245,15 @@ namespace WolvenKit.Views.Documents
 
         // as in Blender: Space plays / pauses, A / D step a frame (or go to the previous / next pose), Shift + A / D jump
         // to the first / last frame, W / S go to the previous / next animation; not while typing in the filter
-        private void SavePhotoPose(object sender, RoutedEventArgs e)
+        private async void ApplyPhotoPose(object sender, RoutedEventArgs e)
         {
-            var picker = new Microsoft.Win32.SaveFileDialog
-            {
-                Filter = "Animation set|*.anims", DefaultExt = ".anims", FileName = "adjusted.anims"
-            };
-            if (picker.ShowDialog() != true) return;
             try
             {
-                var bytes = _viewModel.ExportPhotoPose();
-                using var file = new System.IO.FileStream(picker.FileName, System.IO.FileMode.CreateNew);
-                file.Write(bytes);
+                await _viewModel.ApplyPhotoPoseAsync();
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, "Save a new animation set", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(ex.Message, "Apply to animation", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
 
