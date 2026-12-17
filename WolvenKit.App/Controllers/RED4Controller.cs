@@ -309,6 +309,13 @@ public partial class RED4Controller : ObservableObject, IGameController
                     return false;
                 }
             }
+
+            var i = 0;
+            while (Process.GetProcessesByName("Cyberpunk2077").Length > 0 && i < 5)
+            {
+                Thread.Sleep(500);
+                i++;
+            }
         }
 
         // Now install it
