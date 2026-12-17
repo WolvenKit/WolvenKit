@@ -17,6 +17,10 @@ public sealed partial class PoseClip(string name, float duration) : CommunityToo
 
     private static string DisplayName(string value)
     {
+        if (value.Length > 6 && value.EndsWith("_baked", StringComparison.OrdinalIgnoreCase))
+        {
+            value = value[..^6];
+        }
         // Separate snake_case, camelCase, acronym boundaries and numbered variants.
         var spaced = Regex.Replace(value, @"(?<=\p{Ll})(?=\p{Lu})|(?<=\p{Lu})(?=\p{Lu}\p{Ll})|(?<=\p{L})(?=\d)", " ");
         var words = Regex.Split(spaced.Trim(), @"[_\s-]+").Where(w => w.Length > 0).ToArray();
@@ -36,9 +40,11 @@ public sealed partial class PoseClip(string name, float duration) : CommunityToo
 
     public void FormatOriginalLabel()
     {
-        if (Label == Name)
+        var formatted = DisplayName(Name);
+        if (Label == Name || (Name.EndsWith("_baked", StringComparison.OrdinalIgnoreCase) &&
+            Label.Trim() == formatted + " Baked"))
         {
-            Label = DisplayName(Name);
+            Label = formatted;
         }
     }
     public string Time { get; set; } = "0";
@@ -92,6 +98,12 @@ public sealed class PoseSource(string fileName, string rig, List<PoseClip> clips
         .Concat(Massive ? ["adamSmasher"] : Array.Empty<string>())
         .Concat(Cat ? ["quadruped"] : Array.Empty<string>())
         .Distinct().ToArray();
+
+    internal static string TargetGroup(string target) =>
+        s_womanAverage.Contains(target) ? "Female" :
+        s_manAverage.Contains(target) ? "Male" :
+        s_manBig.Contains(target) ? "Man Big" :
+        target == "adamSmasher" ? "Massive" : "Cat";
 
     private static string RigName(string path) =>
         Path.GetFileNameWithoutExtension(path.Replace('\\', '/'));

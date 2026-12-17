@@ -356,4 +356,35 @@ public class PosePackTests
         source.Included = true;
         Assert.Contains("Custom", Pack(source).PhotoMode());
     }
+
+    [Fact]
+    public void SharedCategoryUsesIndependentRigListsAndOriginalAnimationNames()
+    {
+        var source = Source();
+        source.WomanAverage = true;
+        var clip = source.Clips[0] = new PoseClip("Floating_Chase_B_Baked", 1);
+        var pack = new PosePack("Hound", "hound_kissy_poses", " Kissy Poses ", [source]);
+        Assert.Equal("hound_kissy_poses", pack.FileStem);
+        Assert.Equal("hound_houndstooth", new PosePack("Hound", "Houndstooth", "Test", [source]).Id);
+        Assert.Equal("Floating Chase B", clip.Label);
+        var yaml = pack.PhotoMode();
+        Assert.Contains("# Female poses", yaml);
+        Assert.Contains("# Male poses", yaml);
+        Assert.Contains("judyPoses: *hound_kissy_poses_femaleNPCs", yaml);
+        Assert.Contains("kerryPoses: *hound_kissy_poses_maleNPCs", yaml);
+        Assert.Contains("animationName: \"Floating_Chase_B_Baked\"", yaml);
+        Assert.Contains("displayName: \"Kissy Poses\"", yaml);
+        var stream = new YamlStream();
+        stream.Load(new StringReader(yaml));
+        var root = stream.Documents[0].RootNode;
+        var male = (YamlSequenceNode)root["photo_mode.character.malePoses"];
+        var female = (YamlSequenceNode)root["photo_mode.character.femalePoses"];
+        Assert.NotSame(male, female);
+        Assert.Equal(male[0].ToString(), female[0].ToString());
+        Assert.Single(((YamlSequenceNode)root["photo_mode.character.poseCategories"]).Children);
+        clip.Label = "  Custom  Baked  ";
+        Assert.Contains("displayName: \"Custom  Baked\"", pack.PhotoMode());
+        Assert.Contains("= \"Custom  Baked\"", pack.WorldBuilder());
+        Assert.DoesNotContain("houndhound", pack.PhotoMode(new PoseLocalization(true)));
+    }
 }

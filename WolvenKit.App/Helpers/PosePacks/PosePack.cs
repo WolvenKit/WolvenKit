@@ -12,7 +12,16 @@ public sealed class PosePack(string author, string title, string category, IEnum
 {
     public string Id { get; } = PackId(author, title);
 
-    private static string PackId(string author, string title) => (Identifier(author) + "_" + Identifier(title)).ToLowerInvariant();
+    private static string PackId(string author, string title, string separator = "_")
+    {
+        var owner = Identifier(author);
+        var name = Identifier(title);
+        if (name.StartsWith(owner + "_", StringComparison.OrdinalIgnoreCase))
+        {
+            name = name[(owner.Length + 1)..].TrimStart('_');
+        }
+        return (owner + separator + name).ToLowerInvariant();
+    }
 
     public static string PoseId(string author, string title, string group, string animation) =>
         $"PhotoModePoses.{PackId(author, title)}_{Identifier(group)}_{Identifier(animation)}";
@@ -147,7 +156,7 @@ public sealed class PosePack(string author, string title, string category, IEnum
         var text = new StringBuilder();
         text.AppendLine("return {");
         text.AppendLine($"  modder = {Quote(author)},");
-        text.AppendLine($"  category = {Quote(title)},");
+        text.AppendLine($"  category = {Quote(title.Trim())},");
         text.AppendLine("  animsets = {");
         var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var (source, clips) in Selected())
@@ -172,7 +181,7 @@ public sealed class PosePack(string author, string title, string category, IEnum
             text.AppendLine("      names = {");
             foreach (var clip in clips)
             {
-                text.AppendLine($"        [{Quote(clip.Name)}] = {Quote(clip.Label)},");
+                text.AppendLine($"        [{Quote(clip.Name)}] = {Quote(clip.Label.Trim())},");
             }
             text.AppendLine("      },");
             text.AppendLine("    },");
@@ -183,14 +192,15 @@ public sealed class PosePack(string author, string title, string category, IEnum
 
     public string PhotoMode(PoseLocalization? localization = null)
     {
-        var prefix = "UI-Photomode-" + (Identifier(author) + Identifier(title)).ToLowerInvariant();
-        var categoryLabel = localization?.Register(prefix, category) ?? category;
+        var prefix = "UI-Photomode-" + PackId(author, title, "");
+        var categoryLabel = localization?.Register(prefix, category.Trim()) ?? category.Trim();
         var key = "PhotoModePoseCategories." + Id;
         var yaml = new StringBuilder();
         yaml.AppendLine($"{key}:");
         yaml.AppendLine("  $base: PhotoModePoseCategories.idleCategory");
         yaml.AppendLine($"  categoryName: {key}");
         yaml.AppendLine($"  displayName: {Quote(categoryLabel)}");
+        yaml.AppendLine();
         yaml.AppendLine("photo_mode.character.poseCategories:");
         yaml.AppendLine($"  - !append-once {key}");
 
@@ -236,7 +246,7 @@ public sealed class PosePack(string author, string title, string category, IEnum
                 yaml.AppendLine($"  animationTime: {time.ToString("R", CultureInfo.InvariantCulture)}");
                 yaml.AppendLine($"  category: {key}");
                 var label = localization?.Register($"{prefix}-{Identifier(source.Group)}-{Identifier(clip.Name)}",
-                    clip.Label, pose: true) ?? clip.Label;
+                    clip.Label.Trim(), pose: true) ?? clip.Label.Trim();
                 yaml.AppendLine($"  displayName: {Quote(label)}");
                 foreach (var target in targets)
                 {
@@ -252,30 +262,28 @@ public sealed class PosePack(string author, string title, string category, IEnum
         if (props.Count > 0)
         {
             yaml.AppendLine();
+            yaml.AppendLine("# Prop definitions");
             yaml.AppendLine("photo_mode.poseItems.poseItemsDefinitions:");
             foreach (var definition in props.Values)
             {
                 yaml.AppendLine($"  - !append-once {definition}");
             }
         }
-        // Share identical NPC lists without emitting duplicate keys for overlapping sets.
-        var anchors = new Dictionary<string, string>();
-        foreach (var (target, list) in lists)
+        // Each rig has an independent list even when it shares every pose with another rig.
+        foreach (var group in lists.GroupBy(pair => PoseSource.TargetGroup(pair.Key)))
         {
-            var signature = string.Join(",", list);
-            var flat = $"photo_mode.character.{target}Poses";
-            if (anchors.TryGetValue(signature, out var anchor))
-            {
-                yaml.AppendLine($"{flat}: *{anchor}");
-                continue;
-            }
-            anchor = $"{Id}_{target}NPCs";
-            anchors.Add(signature, anchor);
             yaml.AppendLine();
-            yaml.AppendLine($"{flat}: &{anchor}");
-            foreach (var record in list)
+            yaml.AppendLine($"# {group.Key} poses");
+            var first = group.First();
+            var anchor = $"{Id}_{first.Key}NPCs";
+            yaml.AppendLine($"photo_mode.character.{first.Key}Poses: &{anchor}");
+            foreach (var record in first.Value)
             {
                 yaml.AppendLine($"  - !append-once {record}");
+            }
+            foreach (var target in group.Skip(1))
+            {
+                yaml.AppendLine($"photo_mode.character.{target.Key}Poses: *{anchor}");
             }
         }
         return yaml.ToString();
