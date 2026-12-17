@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -59,7 +60,13 @@ public partial class PosePackDialog : Window
     private const string DraftFilter = "Pose pack draft (*.posepack.json)|*.posepack.json";
 
     private string Snapshot() => new PosePackDraft(Author.Text, PackName.Text, Category.Text, _sources.ToList(),
-        Yaml.IsChecked == true, Lua.IsChecked == true, Xl.IsChecked == true).Serialize();
+        Yaml.IsChecked == true, Lua.IsChecked == true, Xl.IsChecked == true)
+    {
+        Localization = Localize.IsChecked == true,
+        LocalizationPath = LocPath.Text,
+        PoseNames = PoseNames.IsChecked == true,
+        LegacyNpc = LegacyNpc.IsChecked == true
+    }.Serialize();
 
     private bool ConfirmChanges()
     {
@@ -146,6 +153,10 @@ public partial class PosePackDialog : Window
             Yaml.SetCurrentValue(CheckBox.IsCheckedProperty, draft.Yaml);
             Lua.SetCurrentValue(CheckBox.IsCheckedProperty, draft.Lua);
             Xl.SetCurrentValue(CheckBox.IsCheckedProperty, draft.ArchiveXL);
+            Localize.SetCurrentValue(CheckBox.IsCheckedProperty, draft.Localization);
+            LocPath.SetCurrentValue(TextBox.TextProperty, draft.LocalizationPath);
+            PoseNames.SetCurrentValue(CheckBox.IsCheckedProperty, draft.PoseNames);
+            LegacyNpc.SetCurrentValue(CheckBox.IsCheckedProperty, draft.LegacyNpc);
             foreach (var source in draft.Sources)
             {
                 _sources.Add(source);
@@ -244,19 +255,37 @@ public partial class PosePackDialog : Window
         try
         {
             var pack = new PosePack(Author.Text.Trim(), PackName.Text.Trim(), Category.Text.Trim(), _sources);
-            var output = new Dictionary<string, string>();
+            var output = new Dictionary<string, byte[]>();
+            var localization = Localize.IsChecked == true ? new PoseLocalization(PoseNames.IsChecked == true) : null;
+            if (localization != null && (Yaml.IsChecked != true || Xl.IsChecked != true))
+            {
+                throw new InvalidDataException("Select Photo Mode YAML and ArchiveXL to generate localization.");
+            }
+            if (LegacyNpc.IsChecked == true && (Xl.IsChecked != true ||
+                !_sources.Any(s => s.ManAverage && s.Clips.Any(c => c.Include))))
+            {
+                throw new InvalidDataException("Legacy NPC compatibility requires ArchiveXL and a selected Man Average set.");
+            }
+            var locPath = localization == null ? null : pack.LocalizationPath(LocPath.Text);
+            var changed = new List<string>();
             if (Yaml.IsChecked == true)
             {
-                output.Add(Path.Combine(_project.GetResourceTweakDirectory(), pack.FileStem + ".yaml"), pack.PhotoMode());
+                output.Add(Path.Combine(_project.GetResourceTweakDirectory(), pack.FileStem + ".yaml"), Encoding.UTF8.GetBytes(pack.PhotoMode(localization)));
             }
             if (Xl.IsChecked == true)
             {
-                output.Add(Path.Combine(_project.ResourcesDirectory, pack.FileStem + ".xl"), pack.ArchiveXL());
+                output.Add(Path.Combine(_project.ResourcesDirectory, pack.FileStem + ".xl"), Encoding.UTF8.GetBytes(
+                    pack.ArchiveXL(locPath, LegacyNpc.IsChecked == true)));
+            }
+            if (localization != null)
+            {
+                var target = Path.Combine(_project.ModDirectory, locPath);
+                output.Add(target, localization.Merge(File.Exists(target) ? File.ReadAllBytes(target) : null, out changed));
             }
             if (Lua.IsChecked == true)
             {
                 var lua = pack.WorldBuilder();
-                output.Add(Path.Combine(_project.GetResourceCETDirectory(), "entSpawner", "data", "poses", pack.FileStem + ".lua"), lua);
+                output.Add(Path.Combine(_project.GetResourceCETDirectory(), "entSpawner", "data", "poses", pack.FileStem + ".lua"), Encoding.UTF8.GetBytes(lua));
             }
             if (output.Count == 0)
             {
@@ -264,8 +293,11 @@ public partial class PosePackDialog : Window
             }
 
             var existing = output.Keys.Where(File.Exists).ToList();
+            var changes = changed.Count == 0 ? "" :
+                $"\n\nUpdate {changed.Count} existing localization key(s):\n" + string.Join("\n", changed.Take(6)) +
+                (changed.Count > 6 ? "\n…" : "");
             if (existing.Count > 0 && MessageBox.Show(this,
-                    "Replace these files?\n" + string.Join("\n", existing), Title, MessageBoxButton.YesNo,
+                    "Replace these files?\n" + string.Join("\n", existing) + changes, Title, MessageBoxButton.YesNo,
                     MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
             {
                 return;
@@ -273,7 +305,16 @@ public partial class PosePackDialog : Window
             foreach (var (path, content) in output)
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-                File.WriteAllText(path, content);
+                var temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+                try
+                {
+                    File.WriteAllBytes(temp, content);
+                    File.Move(temp, path, true);
+                }
+                finally
+                {
+                    File.Delete(temp);
+                }
             }
             MessageBox.Show(this, "Generated files\n" + string.Join("\n", output.Keys), Title);
 

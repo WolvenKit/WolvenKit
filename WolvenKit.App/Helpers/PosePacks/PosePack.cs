@@ -68,7 +68,24 @@ public sealed class PosePack(string author, string title, string category, IEnum
         return path;
     }
 
-    public string ArchiveXL()
+    public string LocalizationPath(string input)
+    {
+        var path = input.Trim().Replace('/', '\\');
+        if (path.Length == 0)
+        {
+            var set = ArchivePath(Selected().First().Source);
+            path = set[..(set.LastIndexOf('\\') + 1)] + "localization.json";
+        }
+        if (!path.EndsWith(".json", StringComparison.OrdinalIgnoreCase) ||
+            path.IndexOfAny([':', '*', '?', '"', '<', '>', '|']) >= 0 || path.Any(char.IsControl) ||
+            path.Split('\\').Any(part => part.Length == 0 || part.EndsWith('.') || part != part.Trim()))
+        {
+            throw new InvalidDataException("Use an archive-relative localization .json path.");
+        }
+        return path;
+    }
+
+    public string ArchiveXL(string? localizationPath = null, bool legacyNpc = false)
     {
         var text = new StringBuilder();
         text.AppendLine("animations:");
@@ -95,6 +112,20 @@ public sealed class PosePack(string author, string title, string category, IEnum
             Register(source.ManBig, "photomode_mb.ent");
             Register(source.Massive, "photomode_mm.ent");
             Register(source.Cat, "photomode_cat.ent");
+            if (legacyNpc && source.ManAverage)
+            {
+                const string folder = @"base\characters\entities\photomode_replacer\";
+                Register(true, folder + "photomode_npc_man_average.ent");
+                Register(true, folder + "photomode_npc_npv_masc1.ent");
+                Register(true, folder + "photomode_npc_npv_masc2.ent");
+            }
+        }
+        if (localizationPath is not null)
+        {
+            text.AppendLine();
+            text.AppendLine("localization:");
+            text.AppendLine("  onscreens:");
+            text.AppendLine($"    en-us: {Quote(LocalizationPath(localizationPath))}");
         }
         return text.ToString();
     }
@@ -138,14 +169,16 @@ public sealed class PosePack(string author, string title, string category, IEnum
         return text.AppendLine("}").ToString();
     }
 
-    public string PhotoMode()
+    public string PhotoMode(PoseLocalization? localization = null)
     {
+        var prefix = "UI-Photomode-" + (Identifier(author) + Identifier(title)).ToLowerInvariant();
+        var categoryLabel = localization?.Register(prefix, category) ?? category;
         var key = "PhotoModePoseCategories." + Id;
         var yaml = new StringBuilder();
         yaml.AppendLine($"{key}:");
         yaml.AppendLine("  $base: PhotoModePoseCategories.idleCategory");
         yaml.AppendLine($"  categoryName: {key}");
-        yaml.AppendLine($"  displayName: {Quote(category)}");
+        yaml.AppendLine($"  displayName: {Quote(categoryLabel)}");
         yaml.AppendLine("photo_mode.character.poseCategories:");
         yaml.AppendLine($"  - !append-once {key}");
 
@@ -190,7 +223,9 @@ public sealed class PosePack(string author, string title, string category, IEnum
                 yaml.AppendLine($"  animationName: {Quote(clip.Name)}");
                 yaml.AppendLine($"  animationTime: {time.ToString("R", CultureInfo.InvariantCulture)}");
                 yaml.AppendLine($"  category: {key}");
-                yaml.AppendLine($"  displayName: {Quote(clip.Label)}");
+                var label = localization?.Register($"{prefix}-{Identifier(source.Group)}-{Identifier(clip.Name)}",
+                    clip.Label, pose: true) ?? clip.Label;
+                yaml.AppendLine($"  displayName: {Quote(label)}");
                 foreach (var target in targets)
                 {
                     if (!lists.TryGetValue(target, out var list))

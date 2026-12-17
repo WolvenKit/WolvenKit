@@ -4,6 +4,9 @@ using System.Numerics;
 using System.Text.Json.Nodes;
 using SharpGLTF.Schema2;
 using WolvenKit.App.Helpers.PosePacks;
+using WolvenKit.RED4.Archive.IO;
+using JsonResource = WolvenKit.RED4.Types.JsonResource;
+using localizationPersistenceOnScreenEntries = WolvenKit.RED4.Types.localizationPersistenceOnScreenEntries;
 using Xunit;
 using YamlDotNet.RepresentationModel;
 
@@ -229,5 +232,53 @@ public class PosePackTests
         var unknown = Source();
         unknown.ManAverage = false;
         Assert.Throws<InvalidDataException>(() => Pack(unknown).ArchiveXL());
+    }
+
+    [Fact]
+    public void LocalizationLinksCategoryAndOptionalClipsAndUpdatesOnlyMatchingKeys()
+    {
+        var source = Source();
+        var pack = new PosePack("Chase81", "KatanaTestPose", "Katana", [source]);
+        const string key = "UI-Photomode-chase81katanatestpose";
+        var labels = new PoseLocalization(true);
+        var yaml = pack.PhotoMode(labels);
+        Assert.Contains($"displayName: \"{key}\"", yaml);
+        Assert.Contains($"displayName: \"{key}-man_base-lean\"", yaml);
+        var original = labels.Merge(null, out var first);
+        Assert.Empty(first);
+
+        var categoryOnly = new PoseLocalization(false);
+        var updated = new PosePack("Chase81", "KatanaTestPose", "Обновлено", [source]);
+        Assert.Contains("displayName: \"lean\"", updated.PhotoMode(categoryOnly));
+        var bytes = categoryOnly.Merge(original, out var changed);
+        Assert.Equal(key, Assert.Single(changed));
+        using var reader = new CR2WReader(new MemoryStream(bytes));
+        Assert.Equal(EFileReadErrorCodes.NoError, reader.ReadFile(out var file));
+        var root = Assert.IsType<JsonResource>(file!.RootChunk);
+        var data = Assert.IsType<localizationPersistenceOnScreenEntries>(root.Root.Chunk);
+        Assert.Equal(2, data.Entries.Count);
+        Assert.Equal("Обновлено", data.Entries[0].FemaleVariant.ToString());
+        Assert.Equal("lean", data.Entries[1].FemaleVariant.ToString());
+    }
+
+    [Fact]
+    public void LocalizationPathAndLegacyRegistrationsFollowSelectedSet()
+    {
+        var source = Source();
+        var pack = Pack(source);
+        Assert.Equal(@"mod\localization.json", pack.LocalizationPath(""));
+        Assert.Throws<InvalidDataException>(() => pack.LocalizationPath(@"..\file.json"));
+        Assert.Throws<InvalidDataException>(() => pack.LocalizationPath(@"C:\file.json"));
+        var yaml = new YamlStream();
+        yaml.Load(new StringReader(pack.ArchiveXL("custom/en.json", true)));
+        var root = yaml.Documents[0].RootNode;
+        Assert.Equal(@"custom\en.json", root["localization"]["onscreens"]["en-us"].ToString());
+        Assert.Equal(4, ((YamlSequenceNode)root["animations"]).Children.Count);
+        Assert.DoesNotContain("photomode_replacer", pack.ArchiveXL());
+        var draft = new PosePackDraft("A", "B", "C", [source], true, false, true)
+        {
+            Localization = true, LocalizationPath = "custom/en.json", PoseNames = true, LegacyNpc = true
+        };
+        Assert.Equal(draft.Serialize(), PosePackDraft.Parse(draft.Serialize()).Serialize());
     }
 }

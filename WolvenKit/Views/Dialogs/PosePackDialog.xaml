@@ -41,13 +41,25 @@
             </DockPanel>
         </StackPanel>
         <StackPanel DockPanel.Dock="Bottom">
+            <WrapPanel Margin="0,8,0,4">
+                <CheckBox x:Name="Localize" Content="Localization JSON (en-us)" Margin="0,0,16,0"
+                          ToolTip="Generate YAML and ArchiveXL with a localized category. Enter the category text above." />
+                <CheckBox x:Name="PoseNames" Content="Localize pose names" Margin="0,0,16,0"
+                          IsEnabled="{Binding IsChecked, ElementName=Localize}" />
+                <CheckBox x:Name="LegacyNpc" Content="Legacy NPC compatibility (Man Average)"
+                          ToolTip="Also register the three male Photo Mode replacer entities in ArchiveXL." />
+            </WrapPanel>
+            <DockPanel IsEnabled="{Binding IsChecked, ElementName=Localize}">
+                <Label Content="Localization path" />
+                <TextBox x:Name="LocPath" ToolTip="Archive-relative JSON path. Leave blank to use the first selected set's folder." />
+            </DockPanel>
             <TextBlock Margin="0,8" TextWrapping="Wrap" Opacity="0.85"
-                       Text="Photo Mode uses seconds and a POSE_* config or an existing Items.* record. World Builder plays the full clip. Supply the installed .anims path for each set. GLB input reads metadata only. ArchiveXL registers the entire set for each selected rig." />
+                       Text="Blank localization path uses localization.json beside the first selected set. World Builder plays the full clip. Supply the installed .anims path for each set. GLB input reads metadata only. ArchiveXL registers the entire set for each selected rig." />
             <DockPanel>
                 <Button DockPanel.Dock="Right" Content="Close" IsCancel="True" />
                 <Button DockPanel.Dock="Right" x:Name="Generate" Content="Generate files" Click="Save" />
                 <CheckBox x:Name="Yaml" Content="Photo Mode YAML" IsChecked="True" VerticalAlignment="Center" Margin="0,0,20,0" />
-                <CheckBox x:Name="Xl" Content="ArchiveXL" VerticalAlignment="Center" Margin="0,0,20,0" />
+                <CheckBox x:Name="Xl" Content="ArchiveXL" IsChecked="True" VerticalAlignment="Center" Margin="0,0,20,0" />
                 <CheckBox x:Name="Lua" Content="World Builder Lua" IsChecked="True" VerticalAlignment="Center" />
             </DockPanel>
         </StackPanel>

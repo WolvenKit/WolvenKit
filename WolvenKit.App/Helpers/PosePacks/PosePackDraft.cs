@@ -10,6 +10,10 @@ public sealed record PosePackDraft(string Author, string Title, string Category,
     bool Yaml, bool Lua, bool ArchiveXL)
 {
     public int Version { get; init; } = 1;
+    public bool Localization { get; init; }
+    public bool PoseNames { get; init; }
+    public bool LegacyNpc { get; init; }
+    public string LocalizationPath { get; init; } = "";
 
     private static readonly JsonSerializerOptions s_options = new()
     {
