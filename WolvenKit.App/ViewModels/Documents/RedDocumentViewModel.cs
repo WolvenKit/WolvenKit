@@ -345,7 +345,7 @@ public partial class RedDocumentViewModel : DocumentViewModel, IDisposable
             tab.OnSectorNodeSelected += OnSectorNodeSelected;
             TabItemViewModels.Add(tab);
 
-            var objectsTab = new RDTSectorObjectsViewModel(wss, this);
+            var objectsTab = new RDTSectorObjectsViewModel(wss, this, _appViewModel.SettingsManager.CP77ExecutablePath);
             objectsTab.NodeOpenRequested += OnSectorObjectOpenRequested;
             objectsTab.PreviewOpenRequested += OnSectorObjectPreviewRequested;
             objectsTab.ObjectPicked += OnSectorObjectPicked;

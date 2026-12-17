@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using WolvenKit.RED4.Types;
 using YamlDotNet.RepresentationModel;
 
 namespace WolvenKit.App.Helpers;
@@ -14,7 +15,9 @@ public sealed record XlNodeDeletion(
     SectorElementKind ElementKind,
     int ExpectedElements,
     IReadOnlyList<int> Elements,
-    string? ParseProblem = null);
+    string? ParseProblem = null,
+    bool HasApplicableMutation = false,
+    IReadOnlyList<(int Actor, int Shape)>? Shapes = null);
 
 /// <summary>A sector of an ArchiveXL file (streaming / sectors[]) with its removals and mutations.</summary>
 public sealed record XlSectorBlock(
@@ -38,7 +41,29 @@ public sealed class XlCheckResult
     /// <summary>
     /// ArchiveXL skips the whole sector when its nodeData count isn't expectedNodes (after a game patch, typically).
     /// </summary>
-    public bool SectorRejected { get; set; }
+    public bool SectorRejected => RejectedBlocks > 0;
+    public int RejectedBlocks { get; set; }
+    public HashSet<int> Mutated { get; } = [];
+
+    public void AddRemoval(XlNodeDeletion entry)
+    {
+        if (Valid.TryGetValue(entry.Index, out var previous))
+        {
+            if (previous.ElementKind == SectorElementKind.None)
+            {
+                return;
+            }
+            if (entry.ElementKind != SectorElementKind.None)
+            {
+                entry = entry with
+                {
+                    Elements = previous.Elements.Union(entry.Elements).ToArray(),
+                    Shapes = (previous.Shapes ?? []).Union(entry.Shapes ?? []).ToArray()
+                };
+            }
+        }
+        Valid[entry.Index] = entry;
+    }
 }
 
 /// <summary>
@@ -51,7 +76,7 @@ public sealed class XlCheckResult
 /// </summary>
 public static class SectorXlCheck
 {
-    public static List<XlSectorBlock> Parse(string yaml)
+    public static List<XlSectorBlock> Parse(string yaml, ArchiveXlConditions? conditions = null)
     {
         var stream = new YamlStream();
         using (var reader = new StringReader(yaml))
@@ -62,7 +87,7 @@ public static class SectorXlCheck
         var result = new List<XlSectorBlock>();
         foreach (var document in stream.Documents)
         {
-            if (document.RootNode is not YamlMappingNode root ||
+            if (document.RootNode is not YamlMappingNode root || conditions?.Apply(root) == false ||
                 Child(root, "streaming") is not YamlMappingNode streaming ||
                 Child(streaming, "sectors") is not YamlSequenceNode sectors)
             {
@@ -85,13 +110,40 @@ public static class SectorXlCheck
         return result;
     }
 
-    /// <summary>The block of a file for this sector: same depot path, else the same file name.</summary>
-    public static XlSectorBlock? FindBlock(IEnumerable<XlSectorBlock> blocks, string sectorPath)
+    /// <summary>ArchiveXL applies all matching blocks in order. Only fall back to an unambiguous file name.</summary>
+    public static List<XlSectorBlock> FindBlocks(IEnumerable<XlSectorBlock> blocks, string sectorPath)
     {
-        var list = blocks.ToList();
         var path = Normalize(sectorPath);
-        return list.FirstOrDefault(b => Normalize(b.Path) == path) ??
-               list.FirstOrDefault(b => string.Equals(FileName(b.Path), FileName(path), StringComparison.OrdinalIgnoreCase));
+        var candidates = blocks.Where(b => FileName(Normalize(b.Path)) == FileName(path)).ToList();
+        var exact = candidates.Where(b => Normalize(b.Path) == path).ToList();
+        return exact.Count > 0 || candidates.Select(b => Normalize(b.Path)).Distinct().Skip(1).Any()
+            ? exact : candidates;
+    }
+
+    public static XlCheckResult CheckBlocks(IReadOnlyList<XlSectorBlock> blocks, IReadOnlyList<SectorObject> objects)
+    {
+        var combined = new XlCheckResult();
+        foreach (var block in blocks)
+        {
+            var result = Check(block, objects);
+            combined.Problems.AddRange(result.Problems);
+            if (result.SectorRejected)
+            {
+                combined.RejectedBlocks++;
+                continue;
+            }
+
+            foreach (var (index, problem) in result.RowProblems)
+            {
+                combined.RowProblems[index] = problem;
+            }
+            foreach (var removal in result.Valid.Values)
+            {
+                combined.AddRemoval(removal);
+            }
+            combined.Mutated.UnionWith(result.Mutated);
+        }
+        return combined;
     }
 
     public static XlCheckResult Check(XlSectorBlock block, IReadOnlyList<SectorObject> objects)
@@ -99,10 +151,11 @@ public static class SectorXlCheck
         var result = new XlCheckResult();
         if (block.ExpectedNodes != objects.Count)
         {
-            result.SectorRejected = true;
+            result.RejectedBlocks = 1;
             result.Problems.Add(string.Format(CultureInfo.InvariantCulture,
-                "The sector has {0} nodeData entries, the file expects {1}: ArchiveXL skips the whole sector.",
+                "The sector has {0} nodeData entries, the file expects {1}: ArchiveXL skips this sector block.",
                 objects.Count, block.ExpectedNodes?.ToString(CultureInfo.InvariantCulture) ?? "none"));
+            return result;
         }
 
         foreach (var deletion in block.Deletions)
@@ -158,7 +211,15 @@ public static class SectorXlCheck
             if (Int(node, countKey) is { } expected && expected > 0 &&
                 DeletionElements(singles) is { } elements && elements.All(e => e >= 0 && e < expected))
             {
-                return new XlNodeDeletion(index, type, kind, expected, elements);
+                var shapes = kind == SectorElementKind.Actor
+                    ? singles.Children.OfType<YamlSequenceNode>().Select(pair =>
+                        (int.Parse(((YamlScalarNode)pair.Children[0]).Value!, CultureInfo.InvariantCulture),
+                         int.Parse(((YamlScalarNode)pair.Children[1]).Value!, CultureInfo.InvariantCulture))).ToArray()
+                    : null;
+                if (shapes != null)
+                    elements = singles.Children.OfType<YamlScalarNode>()
+                        .Select(value => int.Parse(value.Value!, CultureInfo.InvariantCulture)).ToList();
+                return new XlNodeDeletion(index, type, kind, expected, elements, Shapes: shapes);
             }
 
             return new XlNodeDeletion(index, type, SectorElementKind.None, -1, Array.Empty<int>());
@@ -191,8 +252,100 @@ public static class SectorXlCheck
         return elements;
     }
 
+    // WorldStreaming/Extension.cpp checks the base classes too (e.g. destructible meshes are mesh nodes).
+    internal static (bool Resource, bool Appearance) SupportedFields(string className)
+    {
+        if (!className.StartsWith("world", StringComparison.Ordinal) ||
+            className.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '_'))
+        {
+            return (false, false);
+        }
+
+        var type = typeof(worldNode).Assembly.GetType($"WolvenKit.RED4.Types.{className}");
+        for (; type is not null && type != typeof(worldNode); type = type.BaseType)
+        {
+            switch (type.Name)
+            {
+                case nameof(worldMeshNode):
+                case nameof(worldInstancedMeshNode):
+                case nameof(worldCookedStaticMeshNode):
+                case nameof(worldCookedGenericProxyMeshNode):
+                case nameof(worldEntityNode):
+                case nameof(worldPhysicalDestructionNode):
+                case nameof(worldFoliageNode):
+                    return (true, true);
+                case nameof(worldPopulationSpawnerNode):
+                    return (false, true);
+                case nameof(worldCookedStaticDecalNode):
+                case nameof(worldCookedAcousticSectorNode):
+                case nameof(worldEffectNode):
+                case nameof(worldStaticDecalNode):
+                case nameof(worldStaticOccluderMeshNode):
+                case nameof(worldInstancedOccluderNode):
+                case nameof(worldTerrainMeshNode):
+                    return (true, false);
+            }
+        }
+
+        return (false, false);
+    }
+
+    internal static bool SupportsProxyDelta(string type) =>
+        type is nameof(worldPrefabProxyMeshNode) or nameof(worldCookedGenericProxyMeshNode);
+
+    private static bool CheckMutationFields(YamlMappingNode node, string type, List<string> issues)
+    {
+        var applicable = false;
+        var fields = SupportedFields(type);
+        foreach (var (key, value) in node.Children)
+        {
+            if (key is not YamlScalarNode { Value: { } name })
+            {
+                continue;
+            }
+
+            if (name is "position" or "orientation" or "scale")
+            {
+                // Transform sizes and values have already been checked.
+                applicable = true;
+                continue;
+            }
+
+            if (name == "nbNodesUnderProxyDiff")
+            {
+                if (!SupportsProxyDelta(type))
+                    issues.Add($"ArchiveXL ignores {name} on {type}");
+                else if (Int(node, name) is not > 0)
+                    issues.Add($"{name} needs a positive integer");
+                else
+                    applicable = true;
+                continue;
+            }
+
+            bool? supported = name switch
+            {
+                "resource" or "mesh" or "meshRef" or "material" or "effect" or "entityTemplate" => fields.Resource,
+                "appearance" or "appearanceName" or "meshAppearance" => fields.Appearance,
+                _ => null
+            };
+            if (supported == false)
+            {
+                issues.Add($"ArchiveXL ignores {name} on {type}");
+            }
+            else if (supported == true && value is not YamlScalarNode { Value.Length: > 0 })
+            {
+                issues.Add($"{name} needs a scalar value");
+            }
+            else if (supported == true)
+            {
+                applicable = true;
+            }
+        }
+        return applicable;
+    }
+
     // LoadYAML / ParseSubMutations: a malformed position (3 or 4 numbers), orientation (4) or scale (3) skips the
-    // whole entry. Singles are maps with an index and a transform (position: 4 numbers); without a valid expected*
+    // whole entry. Singles are maps with an index and a transform (position: 3 or 4 numbers); without a valid expected*
     // there are none and the node is mutated as a whole; an invalid or out-of-range single is skipped on its own.
     private static XlNodeDeletion ReadMutation(YamlMappingNode node, int index, string type)
     {
@@ -238,16 +391,20 @@ public static class SectorXlCheck
             }
         }
 
-        var problem = skipped > 0
-            ? $"{skipped} single {(kind == SectorElementKind.Actor ? "actor" : "instance")} mutation(s) invalid or out of range; ArchiveXL skips them"
-            : null;
-        return new XlNodeDeletion(index, type, elements.Count > 0 ? kind : SectorElementKind.None, elements.Count > 0 ? expected : 0, elements, problem);
+        var issues = new List<string>();
+        var applicable = CheckMutationFields(node, type, issues);
+        if (skipped > 0)
+        {
+            issues.Add($"{skipped} single {(kind == SectorElementKind.Actor ? "actor" : "instance")} mutation(s) invalid or out of range; ArchiveXL skips them");
+        }
+        var problem = issues.Count == 0 ? null : string.Join("; ", issues);
+        return new XlNodeDeletion(index, type, elements.Count > 0 ? kind : SectorElementKind.None, elements.Count > 0 ? expected : 0, elements, problem, applicable || elements.Count > 0);
     }
 
     private static bool IsValidSingleTransform(YamlMappingNode map)
     {
         var any = false;
-        foreach (var (name, sizes) in new[] { ("position", new[] { 4 }), ("orientation", new[] { 4 }), ("scale", new[] { 3 }) })
+        foreach (var (name, sizes) in new[] { ("position", new[] { 3, 4 }), ("orientation", new[] { 4 }), ("scale", new[] { 3 }) })
         {
             if (Child(map, name) is not { } value)
             {
@@ -284,10 +441,6 @@ public static class SectorXlCheck
             // checked first: with another class ArchiveXL leaves the node alone, whatever else the entry says
             problem = $"is {o.ClassName}, the file expects {entry.Type}";
         }
-        else if (entry.ParseProblem is not null)
-        {
-            problem = entry.ParseProblem;
-        }
         else if (entry.ExpectedElements < 0)
         {
             problem = "expected* missing or a single index is invalid or out of range; ArchiveXL drops the singles and removes the whole node";
@@ -299,6 +452,21 @@ public static class SectorXlCheck
             problem = $"has {o.Elements.Count} {what}, the file expects {entry.ExpectedElements}";
         }
 
+        if (problem is null && entry.Shapes is { Count: > 0 } shapes)
+        {
+            var invalid = shapes.Where(pair => !o.Elements[pair.Actor].ShapeCountKnown ||
+                pair.Shape < 0 || pair.Shape >= o.Elements[pair.Actor].Shapes.Count).ToArray();
+            if (invalid.Length > 0)
+                problem = "shape index out of range or shape data unavailable: " +
+                          string.Join(", ", invalid.Select(pair => $"[{pair.Actor}, {pair.Shape}]"));
+        }
+
+        if (isMutation && problem is null && (entry.ParseProblem is null || entry.HasApplicableMutation))
+        {
+            result.Mutated.Add(entry.Index);
+        }
+
+        problem ??= entry.ParseProblem;
         if (problem is not null)
         {
             result.RowProblems[entry.Index] = problem;
@@ -309,9 +477,9 @@ public static class SectorXlCheck
         if (!isMutation && (problem is null || entry.ExpectedElements < 0) &&
             string.Equals(o.ClassName, entry.Type, StringComparison.Ordinal))
         {
-            result.Valid[entry.Index] = entry.ExpectedElements < 0
+            result.AddRemoval(entry.ExpectedElements < 0
                 ? entry with { ExpectedElements = 0, Elements = Array.Empty<int>() }
-                : entry;
+                : entry);
         }
     }
 

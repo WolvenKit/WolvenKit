@@ -28,7 +28,7 @@
                     Margin="{DynamicResource WolvenKitMarginTinyLeft}"
                     Padding="8,2"
                     Content="Check .xl..."
-                    ToolTip="Check an ArchiveXL removal against this sector, as ArchiveXL does: marks what it removes, flags what no longer matches (after a game patch the indices point at other objects)"
+                    ToolTip="Check removals and mutations for the installed game version and DLC, including ArchiveXL 1.29 conditions"
                     Command="{Binding CheckXlCommand}" />
                 <CheckBox
                     DockPanel.Dock="Right"
@@ -78,6 +78,11 @@
                     ToolTip="Words anywhere in a row: name, resource, class, variant, flags or index (hedge 1057, decal variant 7)"
                     Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged, Delay=200}" />
             </DockPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,4">
+                <TextBlock Text="Proxy node delta" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <TextBox Width="56" Text="{Binding ProxyNodesDelta, UpdateSourceTrigger=PropertyChanged}"
+                         ToolTip="Positive increment for prefab proxy nodes. Zero omits it." />
+            </StackPanel>
             <TextBlock
                 Margin="{DynamicResource WolvenKitMarginTinyTop}"
                 Foreground="{DynamicResource ContentForegroundAlt}"
@@ -86,6 +91,7 @@
                 Margin="{DynamicResource WolvenKitMarginTinyTop}"
                 Foreground="{DynamicResource WolvenKitOrange}"
                 Text="{Binding XlSummary}"
+                TextWrapping="Wrap"
                 Visibility="{Binding HasXl, Converter={StaticResource BooleanToVisibilityConverter}}" />
         </StackPanel>
 
@@ -129,20 +135,43 @@
                     <!-- flat items rather than submenus, so every copy is one click -->
                     <MenuItem
                         Header="Copy ArchiveXL removal (.xl)"
-                        ToolTip="Game version line, streaming / sectors, this sector's path and expectedNodes, then nodeDeletions for the selected rows (index, type)"
+                        ToolTip="Streaming / sectors, this sector's path and expectedNodes, then nodeDeletions for the selected rows (index, type)"
                         Click="CopyXlRemoval_OnClick" />
                     <MenuItem
                         Header="Copy ArchiveXL removal entries only"
-                        ToolTip="Only the selected rows' entries, indented to go under nodeDeletions of this sector in a file that already has it"
+                        ToolTip="Only entries for selected rows and checked elements, indented to go under nodeDeletions of this sector in a file that already has it"
                         Click="CopyXlRemovalEntries_OnClick" />
                     <MenuItem
                         Header="Copy ArchiveXL mutation (.xl)"
-                        ToolTip="Game version line, streaming / sectors, this sector's path and expectedNodes, then nodeMutations for the selected rows: index, type and their current position, orientation and scale to edit"
+                        ToolTip="Copy transforms for selected rows and checked elements. With no checks, worldInstancedMeshNode exports all instances. Other nodes export the node transform."
                         Click="CopyXlMutation_OnClick" />
                     <MenuItem
                         Header="Copy ArchiveXL mutation entries only"
-                        ToolTip="Only the selected rows' entries, indented to go under nodeMutations of this sector in a file that already has it. A sector with only nodeDeletions so far needs a nodeMutations: line above them, at the same indent as nodeDeletions:"
+                        ToolTip="Only entries for selected rows and checked elements, indented to go under nodeMutations of this sector in a file that already has it. A sector with only nodeDeletions so far needs a nodeMutations: line above them, at the same indent as nodeDeletions:"
                         Click="CopyXlMutationEntries_OnClick" />
+                    <Separator />
+                    <MenuItem Header="Export resource as mutation" IsCheckable="True"
+                              IsChecked="{Binding IncludeMutationResource, Mode=TwoWay}" />
+                    <MenuItem Header="Export appearance as mutation" IsCheckable="True"
+                              IsChecked="{Binding IncludeMutationAppearance, Mode=TwoWay}" />
+                    <MenuItem
+                        Header="Include object comments"
+                        IsCheckable="True"
+                        StaysOpenOnClick="True"
+                        IsChecked="{Binding IncludeObjectComments, Mode=TwoWay}"
+                        ToolTip="Add a label above each entry. Commented resource and appearance fields stay available for editing." />
+                    <MenuItem
+                        Header="Limit to current game version ($game)"
+                        IsCheckable="True"
+                        StaysOpenOnClick="True"
+                        IsChecked="{Binding LimitXlToGameVersion, Mode=TwoWay}"
+                        ToolTip="Add the exact installed game version to full .xl copies only (ArchiveXL 1.29+)." />
+                    <MenuItem
+                        Header="Limit to installed DLC ($dlc)"
+                        IsCheckable="True"
+                        StaysOpenOnClick="True"
+                        IsChecked="{Binding LimitXlToDlc, Mode=TwoWay}"
+                        ToolTip="Add ep1 for Phantom Liberty or none for the base game to full .xl copies only (ArchiveXL 1.29+)." />
                     <Separator />
                     <MenuItem
                         Header="Copy class, indices and position"
@@ -270,7 +299,7 @@
                 </Style>
             </DataGrid.RowStyle>
 
-            <!-- instances / collision actors of the selected row: ticked ones are removed on their own by Copy ArchiveXL removal -->
+            <!-- instances / collision actors of the selected row: checked elements for ArchiveXL removals and mutations -->
             <DataGrid.RowDetailsTemplate>
                 <DataTemplate>
                     <!-- as wide as the grid, so the actor / instance boxes wrap instead of making one long line -->
@@ -282,7 +311,8 @@
                         <StackPanel>
                             <TextBlock
                                 Foreground="{DynamicResource ContentForegroundAlt}"
-                                Text="Tick the ones to remove on their own with Copy ArchiveXL removal (all or none: the whole object)" />
+                                TextWrapping="Wrap"
+                                Text="Select instances or actors for individual changes. Select collision shapes for shape removals." />
                             <ItemsControl ItemsSource="{Binding Elements}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
@@ -291,10 +321,17 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <CheckBox
-                                            Margin="0,2,16,2"
-                                            Content="{Binding Text}"
-                                            IsChecked="{Binding IsChecked}" />
+                                        <StackPanel Margin="0,2,16,2">
+                                            <CheckBox Content="{Binding Text}" IsChecked="{Binding IsChecked}" />
+                                            <ItemsControl ItemsSource="{Binding Shapes}" Margin="12,0,0,0">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <CheckBox Content="{Binding Text}" IsChecked="{Binding IsChecked}"
+                                                                  ToolTip="Remove this collision shape" />
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>

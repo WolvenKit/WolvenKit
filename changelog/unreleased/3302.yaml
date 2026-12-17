@@ -3,4 +3,4 @@ changes:
       packages: ["App"]
       pr-number: 3302
       author: "Ametis81"
-      description: "Sector Objects tab in .streamingsector files: every object (nodeData entry) on its own row, grouped by variant and kind, with search and filters, linked with the data tab and the sector preview; copy ArchiveXL removals (.xl) for objects, single instances or collision actors, and check an existing .xl file against the sector."
+      description: "Sector Objects tab in .streamingsector files: every object (nodeData entry) on its own row, grouped by variant and kind, with search and filters, linked with the data tab and the sector preview; copy ArchiveXL removals (.xl) for objects, single instances or collision actors, and check an existing .xl file against the sector. Check all matching blocks and optionally copy removals and mutations with ArchiveXL 1.29 game version and DLC conditions. Copy transforms for individual instances and collision actors, remove individual collision shapes, and optionally export resource and appearance overrides and proxy node deltas."
