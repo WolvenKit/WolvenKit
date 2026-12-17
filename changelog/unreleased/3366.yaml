@@ -1,0 +1,6 @@
+changes:
+    - type: "added"
+      packages: ["App"]
+      pr-number: 3366
+      author: "manavortex"
+      description: "New Launch Options: Close Game (it does exactly what you think"
