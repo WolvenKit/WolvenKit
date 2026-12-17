@@ -92,7 +92,7 @@ public partial class PosePackDialog : Window
     private string _saved;
     private const string DraftFilter = "Pose pack draft (*.posepack.json)|*.posepack.json";
 
-    private string Snapshot() => new PosePackDraft(Author.Text, PackName.Text, Category.Text, _sources.ToList(),
+    private string Snapshot() => new PosePackDraft(Author.Text, PackName.Text, Category.Text, _sources.Where(s => s.ShouldSaveInDraft()).ToList(),
         Yaml.IsChecked == true, Lua.IsChecked == true, Xl.IsChecked == true)
     {
         Localization = Localize.IsChecked == true,
@@ -212,10 +212,24 @@ public partial class PosePackDialog : Window
         }
     }
 
-    private sealed class AnimationRow(string path, PoseSource source, bool missing)
+    private sealed class AnimationRow(string path, PoseSource source, bool missing) : System.ComponentModel.INotifyPropertyChanged
     {
         public string Path { get; } = path;
-        public PoseSource Source { get; set; } = source;
+        public PoseSource Source { get; private set; } = source;
+        public bool Excluded => Source is { Included: false };
+        public event System.ComponentModel.PropertyChangedEventHandler PropertyChanged;
+
+        public void Update(PoseSource value, bool include)
+        {
+            value.Included = include;
+            if (Source != value)
+            {
+                Source = value;
+                PropertyChanged?.Invoke(this, new(nameof(Source)));
+            }
+            PropertyChanged?.Invoke(this, new(nameof(Included)));
+            PropertyChanged?.Invoke(this, new(nameof(Excluded)));
+        }
         public bool Included => Source?.Included == true;
         public bool Missing { get; } = missing;
         public string Label => Missing ? $"[Missing] {Path}" : Path;
@@ -265,46 +279,60 @@ public partial class PosePackDialog : Window
         }
     }
 
+    private async void SelectSet(object sender, SelectionChangedEventArgs e)
+    {
+        if (Files.SelectedItem is AnimationRow { Source: null } row)
+        {
+            await LoadSet(row, false);
+        }
+    }
+
     private async void ToggleSet(object sender, RoutedEventArgs e)
     {
-        if (sender is not CheckBox { DataContext: AnimationRow row } box)
+        if (sender is CheckBox { DataContext: AnimationRow row } box)
         {
-            return;
+            await LoadSet(row, box.IsChecked == true);
+            box.GetBindingExpression(CheckBox.IsCheckedProperty)?.UpdateTarget();
         }
+    }
 
-        var include = box.IsChecked == true;
+    private async Task LoadSet(AnimationRow row, bool include)
+    {
         try
         {
             if (!CommitEdits())
             {
                 return;
             }
-            if (row.Source == null)
+
+            var source = row.Source;
+            if (source == null)
             {
                 var parser = Locator.Current.GetService<Red4ParserService>();
                 var archive = _project.ModDirectory;
                 SetCurrentValue(IsEnabledProperty, false);
-                var source = await Task.Run(() => PoseSource.Read(Path.Combine(archive, row.Path), archive, parser));
+                source = await Task.Run(() => PoseSource.Read(Path.Combine(archive, row.Path), archive, parser));
                 if (!IsVisible)
                 {
                     return;
                 }
-                row.Source = source;
+                source.BeginPreview();
                 _sources.Add(source);
             }
-            row.Source.Included = include;
-            Files.SetCurrentValue(ListBox.SelectedItemProperty, null);
-            Files.SetCurrentValue(ListBox.SelectedItemProperty, row);
+            row.Update(source, include);
             UpdateSuggestedPath();
         }
         catch (Exception ex)
         {
+            if (Files.SelectedItem == row)
+            {
+                Files.SetCurrentValue(ListBox.SelectedItemProperty, null);
+            }
             MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         finally
         {
             SetCurrentValue(IsEnabledProperty, true);
-            box.GetBindingExpression(CheckBox.IsCheckedProperty)?.UpdateTarget();
         }
     }
 

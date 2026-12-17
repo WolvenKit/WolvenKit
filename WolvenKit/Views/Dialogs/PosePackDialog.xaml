@@ -40,7 +40,7 @@
                 <Label Content="Filter project .anims" />
                 <TextBox x:Name="Filter" TextChanged="FilterChanged" ToolTip="Filter .anims files by path" />
             </DockPanel>
-            <ListBox x:Name="Files" Height="88" ScrollViewer.HorizontalScrollBarVisibility="Auto">
+            <ListBox x:Name="Files" SelectionChanged="SelectSet" Height="88" ScrollViewer.HorizontalScrollBarVisibility="Auto">
                 <ListBox.ItemTemplate>
                     <DataTemplate>
                         <StackPanel Orientation="Horizontal">
@@ -100,13 +100,25 @@
                     <CheckBox Margin="20,0,0,0" Content="Massive" ToolTip="Adam Smasher" IsChecked="{Binding Massive}" />
                     <CheckBox Margin="20,0,0,0" Content="Cat" ToolTip="Nibbles" IsChecked="{Binding Cat}" />
                 </StackPanel>
+                <TextBlock Text="This animation set is excluded from generation." FontWeight="SemiBold" Margin="0,6,0,0">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding SelectedItem.Excluded, ElementName=Files}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
                 <DockPanel Margin="0,10">
                     <Button DockPanel.Dock="Right" Click="FormatLabels" Content="Format names"
                             ToolTip="Format display names that still match the animation name in this set." />
                     <Button DockPanel.Dock="Right" Click="SelectNone" Content="None" />
                     <Button DockPanel.Dock="Right" Click="SelectAllClips" Content="All" />
                     <TextBlock VerticalAlignment="Center" FontWeight="SemiBold"
-                               Text="{Binding Clips.Count, StringFormat='Animations  ({0})', FallbackValue='Check an animation set to get started'}" />
+                               Text="{Binding Clips.Count, StringFormat='Animations  ({0})', FallbackValue='Select an animation set to get started'}" />
                 </DockPanel>
             </StackPanel>
             <DataGrid x:Name="Rows" ItemsSource="{Binding Clips}" AutoGenerateColumns="False" CanUserAddRows="False"

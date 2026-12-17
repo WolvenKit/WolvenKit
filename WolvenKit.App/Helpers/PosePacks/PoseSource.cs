@@ -55,6 +55,18 @@ public sealed class PoseSource(string fileName, string rig, List<PoseClip> clips
     public string FileName { get; } = Path.GetFileName(fileName);
     public string Rig { get; } = rig;
     public bool Included { get; set; } = true;
+
+    private string? _previewSnapshot;
+
+    public void BeginPreview()
+    {
+        Included = false;
+        _previewSnapshot = System.Text.Json.JsonSerializer.Serialize(this);
+    }
+
+    public bool ShouldSaveInDraft() => Included || _previewSnapshot is null ||
+        _previewSnapshot != System.Text.Json.JsonSerializer.Serialize(this);
+
     public string DepotPath { get; set; } = "";
     public List<PoseClip> Clips { get; } = clips;
     public string Group { get; set; } = RigName(rig);

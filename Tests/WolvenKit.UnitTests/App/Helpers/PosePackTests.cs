@@ -338,4 +338,22 @@ public class PosePackTests
             Assert.Contains("animationName: \"lean\"", yaml);
         }
     }
+
+    [Fact]
+    public void PreviewOnlyEntersDraftWhenEditedOrIncluded()
+    {
+        var source = Source();
+        source.BeginPreview();
+        Assert.False(source.Included);
+        Assert.False(source.ShouldSaveInDraft());
+        Assert.Throws<InvalidDataException>(() => Pack(source).PhotoMode());
+        source.Included = true;
+        Assert.True(source.ShouldSaveInDraft());
+        source.Included = false;
+        Assert.False(source.ShouldSaveInDraft());
+        source.Clips[0].Label = "Custom";
+        Assert.True(source.ShouldSaveInDraft());
+        source.Included = true;
+        Assert.Contains("Custom", Pack(source).PhotoMode());
+    }
 }
