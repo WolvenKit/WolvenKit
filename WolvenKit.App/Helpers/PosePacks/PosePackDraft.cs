@@ -5,7 +5,7 @@ using System.Text.Json;
 
 namespace WolvenKit.App.Helpers.PosePacks;
 
-// Store the imported metadata so drafts can be opened without the original GLB or game files.
+// Store the imported metadata so drafts can be opened without the original animation files.
 public sealed record PosePackDraft(string Author, string Title, string Category, List<PoseSource> Sources,
     bool Yaml, bool Lua, bool ArchiveXL)
 {

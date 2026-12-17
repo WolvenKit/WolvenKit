@@ -1,8 +1,4 @@
-using System.Collections.Generic;
 using System.IO;
-using System.Numerics;
-using System.Text.Json.Nodes;
-using SharpGLTF.Schema2;
 using WolvenKit.App.Helpers.PosePacks;
 using WolvenKit.RED4.Archive.IO;
 using JsonResource = WolvenKit.RED4.Types.JsonResource;
@@ -103,25 +99,25 @@ public class PosePackTests
     }
 
     [Fact]
-    public void ReadsNamedNormalClipsFromGlb()
+    public void UncheckedSetsKeepEditsButAreExcludedFromAllOutputs()
     {
-        var model = ModelRoot.CreateModel();
-        var node = model.UseScene(0).CreateNode("test");
-        foreach (var type in new[] { "Normal", "Additive" })
-        {
-            var animation = model.CreateAnimation(type);
-            animation.Extras = new JsonObject { ["animationType"] = type };
-            animation.CreateTranslationChannel(node, new Dictionary<float, Vector3>
-            {
-                [0] = Vector3.Zero, [1] = Vector3.One
-            }, true);
-        }
-        using var input = new MemoryStream(model.WriteGLB().ToArray());
-        var source = PoseSource.ReadGlb("test.glb", input);
-        Assert.Empty(source.Targets);
-        var clip = Assert.Single(source.Clips);
-        Assert.Equal("Normal", clip.Name);
-        Assert.Equal(1f, clip.Duration);
+        var first = Source();
+        first.Included = false;
+        first.Clips[0].Label = "Edited";
+        var second = Source();
+        second.DepotPath = "other/second.anims";
+        var draft = new PosePackDraft("A", "B", "C", [first, second], true, true, true);
+        var sources = PosePackDraft.Parse(draft.Serialize()).Sources;
+        var pack = Pack(sources.ToArray());
+        Assert.DoesNotContain("Edited", pack.PhotoMode());
+        Assert.DoesNotContain("Edited", pack.WorldBuilder());
+        Assert.DoesNotContain("sample.anims", pack.ArchiveXL());
+        Assert.Equal(@"other\localization.json", pack.LocalizationPath(""));
+        sources[0].Included = true;
+        sources[1].Included = false;
+        Assert.Contains("Edited", pack.PhotoMode());
+        Assert.Contains("Edited", pack.WorldBuilder());
+        Assert.Contains("sample.anims", pack.ArchiveXL());
     }
 
     [Fact]

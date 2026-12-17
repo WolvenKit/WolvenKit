@@ -4,7 +4,6 @@ using System.Collections.ObjectModel;
 using System.IO;
 using System.Globalization;
 using System.Windows.Data;
-using WolvenKit.Views.Editors;
 using Adonis = AdonisUI.Controls;
 using MessageBox = AdonisUI.Controls.MessageBox;
 using MessageBoxButton = AdonisUI.Controls.MessageBoxButton;
@@ -57,18 +56,6 @@ public partial class PosePackDialog : Window
         Author.Text = project.Author ?? "";
         Category.Text = project.ModName;
         PackName.Text = project.ModName;
-        Files.ItemsSource = _sources;
-        ProjectAnimations.PropertyChanged += (_, args) =>
-        {
-            if (args.PropertyName == nameof(FilterableDropdownMenu.SelectedOption) &&
-                ProjectAnimations.SelectedOption is { Length: > 0 } path && Files.SelectedItem is PoseSource source)
-            {
-                source.DepotPath = path;
-                AnimationPath.GetBindingExpression(TextBox.TextProperty)?.UpdateTarget();
-                UpdateSuggestedPath();
-                ProjectAnimations.SetCurrentValue(FilterableDropdownMenu.SelectedOptionProperty, null);
-            }
-        };
         Loaded += (_, _) => RefreshProjectAnimations();
         _sources.CollectionChanged += (_, _) => UpdateSuggestedPath();
         UpdateSuggestedPath();
@@ -95,7 +82,7 @@ public partial class PosePackDialog : Window
             }
             catch (InvalidDataException)
             {
-                suggestion = "Select a pose and set its .anims path, or enter a .json path here.";
+                suggestion = "Check an animation set and a pose, or enter a .json path here.";
             }
         }
         SuggestedPath.SetCurrentValue(TextBlock.TextProperty, suggestion);
@@ -197,6 +184,7 @@ public partial class PosePackDialog : Window
         try
         {
             var draft = PosePackDraft.Parse(File.ReadAllText(picker.FileName));
+            Files.SetCurrentValue(ListBox.ItemsSourceProperty, null);
             _sources.Clear();
             Author.SetCurrentValue(TextBox.TextProperty, draft.Author);
             PackName.SetCurrentValue(TextBox.TextProperty, draft.Title);
@@ -212,7 +200,8 @@ public partial class PosePackDialog : Window
             {
                 _sources.Add(source);
             }
-            Files.SetCurrentValue(ComboBox.SelectedIndexProperty, _sources.Count > 0 ? 0 : -1);
+            Filter.SetCurrentValue(TextBox.TextProperty, "");
+            RefreshProjectAnimations();
             _draftPath = picker.FileName;
             DraftName.SetCurrentValue(TextBlock.TextProperty, _draftPath);
             _saved = Snapshot();
@@ -223,78 +212,99 @@ public partial class PosePackDialog : Window
         }
     }
 
-    private async void AddFiles(object sender, RoutedEventArgs e)
+    private sealed class AnimationRow(string path, PoseSource source, bool missing)
     {
-        var picker = new OpenFileDialog
-        {
-            InitialDirectory = _project.ModDirectory,
-            Filter = "Animation sets (*.anims, *.glb)|*.anims;*.glb",
-            Multiselect = true
-        };
-        if (picker.ShowDialog(this) != true)
-        {
-            return;
-        }
+        public string Path { get; } = path;
+        public PoseSource Source { get; set; } = source;
+        public bool Included => Source?.Included == true;
+        public bool Missing { get; } = missing;
+        public string Label => Missing ? $"[Missing] {Path}" : Path;
+    }
 
-        RefreshProjectAnimations();
-        var parser = Locator.Current.GetService<Red4ParserService>();
-        var archive = _project.ModDirectory;
-        var errors = new List<string>();
-        SetCurrentValue(IsEnabledProperty, false);
-        try
+    private void FilterChanged(object sender, TextChangedEventArgs e) => ApplyFilter();
+
+    private void ApplyFilter()
+    {
+        if (Files != null)
         {
-            foreach (var file in picker.FileNames)
-            {
-                try
-                {
-                    var source = await Task.Run(() => PoseSource.Read(file, archive, parser));
-                    if (!IsVisible)
-                    {
-                        return;
-                    }
-                    _sources.Add(source);
-                    Files.SetCurrentValue(ComboBox.SelectedItemProperty, source);
-                }
-                catch (Exception ex)
-                {
-                    errors.Add($"{Path.GetFileName(file)} — {ex.Message}");
-                }
-            }
-        }
-        finally
-        {
-            SetCurrentValue(IsEnabledProperty, true);
-        }
-        if (errors.Count > 0 && IsVisible)
-        {
-            MessageBox.Show(this, string.Join(Environment.NewLine, errors), Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            Files.Items.Filter = item => item is AnimationRow row &&
+                row.Label.Contains(Filter.Text.Trim(), StringComparison.OrdinalIgnoreCase);
         }
     }
+
+    private void RefreshFiles(object sender, RoutedEventArgs e) => RefreshProjectAnimations();
 
     private void RefreshProjectAnimations()
     {
         try
         {
+            var current = (Files.SelectedItem as AnimationRow)?.Source;
             var archive = _project.ModDirectory;
-            var files = Directory.EnumerateFiles(archive, "*.anims", SearchOption.AllDirectories)
+            var paths = Directory.EnumerateFiles(archive, "*.anims", SearchOption.AllDirectories)
                 .Select(file => PoseSource.ArchiveAnimationPath(archive, file))
-                .Where(path => path.Length > 0)
-                .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
-                .ToDictionary(path => path);
-            ProjectAnimations.SetCurrentValue(FilterableDropdownMenu.OptionsProperty, files);
+                .Where(path => path.Length > 0).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var rows = new List<AnimationRow>();
+            foreach (var source in _sources)
+            {
+                var path = source.DepotPath.Replace('/', '\\');
+                var missing = !paths.Remove(path);
+                rows.Add(new AnimationRow(path.Length == 0 ? source.FileName : path, source, missing));
+            }
+            rows.AddRange(paths.OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
+                .Select(path => new AnimationRow(path, null, false)));
+            Files.SetCurrentValue(ListBox.ItemsSourceProperty, rows);
+            ApplyFilter();
+            var visible = Files.Items.OfType<AnimationRow>();
+            Files.SetCurrentValue(ListBox.SelectedItemProperty,
+                visible.FirstOrDefault(row => current != null && row.Source == current) ??
+                visible.FirstOrDefault(row => row.Included));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            ProjectAnimations.SetCurrentValue(ToolTipProperty, ex.Message);
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
-    private void RemoveFile(object sender, RoutedEventArgs e)
+    private async void ToggleSet(object sender, RoutedEventArgs e)
     {
-        if (Files.SelectedItem is PoseSource source)
+        if (sender is not CheckBox { DataContext: AnimationRow row } box)
         {
-            _sources.Remove(source);
-            Files.SetCurrentValue(ComboBox.SelectedIndexProperty, _sources.Count - 1);
+            return;
+        }
+
+        var include = box.IsChecked == true;
+        try
+        {
+            if (!CommitEdits())
+            {
+                return;
+            }
+            if (row.Source == null)
+            {
+                var parser = Locator.Current.GetService<Red4ParserService>();
+                var archive = _project.ModDirectory;
+                SetCurrentValue(IsEnabledProperty, false);
+                var source = await Task.Run(() => PoseSource.Read(Path.Combine(archive, row.Path), archive, parser));
+                if (!IsVisible)
+                {
+                    return;
+                }
+                row.Source = source;
+                _sources.Add(source);
+            }
+            row.Source.Included = include;
+            Files.SetCurrentValue(ListBox.SelectedItemProperty, null);
+            Files.SetCurrentValue(ListBox.SelectedItemProperty, row);
+            UpdateSuggestedPath();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally
+        {
+            SetCurrentValue(IsEnabledProperty, true);
+            box.GetBindingExpression(CheckBox.IsCheckedProperty)?.UpdateTarget();
         }
     }
 
@@ -303,7 +313,7 @@ public partial class PosePackDialog : Window
 
     private void FormatLabels(object sender, RoutedEventArgs e)
     {
-        if (Files.SelectedItem is PoseSource source && CommitEdits())
+        if (Files.SelectedItem is AnimationRow { Source: PoseSource source } && CommitEdits())
         {
             foreach (var clip in source.Clips)
             {
@@ -315,7 +325,7 @@ public partial class PosePackDialog : Window
 
     private void SetSelection(bool include)
     {
-        if (Files.SelectedItem is PoseSource source && CommitEdits())
+        if (Files.SelectedItem is AnimationRow { Source: PoseSource source } && CommitEdits())
         {
             foreach (var clip in source.Clips)
             {
@@ -337,6 +347,11 @@ public partial class PosePackDialog : Window
         }
         try
         {
+            if (Files.ItemsSource is not IEnumerable<AnimationRow> rows ||
+                rows.Any(row => row.Included && (row.Missing || !File.Exists(Path.Combine(_project.ModDirectory, row.Path)))))
+            {
+                throw new InvalidDataException("Restore missing .anims files and refresh the list, or uncheck them before generating.");
+            }
             var pack = new PosePack(Author.Text.Trim(), PackName.Text.Trim(), Category.Text.Trim(), _sources);
             var output = new Dictionary<string, byte[]>();
             var localization = Localize.IsChecked == true ? new PoseLocalization(PoseNames.IsChecked == true) : null;
@@ -345,7 +360,7 @@ public partial class PosePackDialog : Window
                 throw new InvalidDataException("Select Photo Mode YAML and ArchiveXL to generate localization.");
             }
             if (LegacyNpc.IsChecked == true && (Xl.IsChecked != true ||
-                !_sources.Any(s => s.ManAverage && s.Clips.Any(c => c.Include))))
+                !_sources.Any(s => s.Included && s.ManAverage && s.Clips.Any(c => c.Include))))
             {
                 throw new InvalidDataException("Legacy NPC compatibility requires ArchiveXL and a selected Man Average set.");
             }

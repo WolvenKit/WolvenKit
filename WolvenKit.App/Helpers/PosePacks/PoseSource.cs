@@ -2,9 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
-using SharpGLTF.Schema2;
 using WolvenKit.RED4.CR2W;
 using WolvenKit.RED4.Types;
 
@@ -56,6 +54,7 @@ public sealed class PoseSource(string fileName, string rig, List<PoseClip> clips
 {
     public string FileName { get; } = Path.GetFileName(fileName);
     public string Rig { get; } = rig;
+    public bool Included { get; set; } = true;
     public string DepotPath { get; set; } = "";
     public List<PoseClip> Clips { get; } = clips;
     public string Group { get; set; } = RigName(rig);
@@ -88,22 +87,14 @@ public sealed class PoseSource(string fileName, string rig, List<PoseClip> clips
     public static PoseSource Read(string file, string archive, Red4ParserService parser)
     {
         using var stream = File.OpenRead(file);
-        PoseSource source;
-        if (file.EndsWith(".glb", StringComparison.OrdinalIgnoreCase))
+        using var reader = new BinaryReader(stream);
+        if (!file.EndsWith(".anims", StringComparison.OrdinalIgnoreCase) ||
+            !parser.TryReadRed4File(reader, false, out var red) || red.RootChunk is not animAnimSet set)
         {
-            source = ReadGlb(file, stream);
-        }
-        else
-        {
-            using var reader = new BinaryReader(stream);
-            if (!file.EndsWith(".anims", StringComparison.OrdinalIgnoreCase) ||
-                !parser.TryReadRed4File(reader, false, out var red) || red.RootChunk is not animAnimSet set)
-            {
-                throw new InvalidDataException("Expected a RED4 animation set or binary glTF.");
-            }
-            source = FromSet(file, set);
+            throw new InvalidDataException("Expected a RED4 animation set.");
         }
 
+        var source = FromSet(file, set);
         source.DepotPath = ArchiveAnimationPath(archive, file);
         return source;
     }
@@ -125,17 +116,6 @@ public sealed class PoseSource(string fileName, string rig, List<PoseClip> clips
             .Where(a => a.AnimationType == Enums.animAnimationType.Normal)
             .Select(a => new PoseClip(a.Name.GetResolvedText() ?? "", a.Duration));
         return Create(file, set.Rig.DepotPath.GetResolvedText() ?? "", clips);
-    }
-
-    public static PoseSource ReadGlb(string file, Stream stream)
-    {
-        var model = ModelRoot.ReadGLB(stream);
-        var rigs = model.LogicalSkins.Select(s => (s.Extras as JsonObject)?["rigPath"]?.ToString())
-            .OfType<string>().Distinct().ToArray();
-        var clips = model.LogicalAnimations
-            .Where(a => (a.Extras as JsonObject)?["animationType"]?.ToString() is null or "Normal")
-            .Select(a => new PoseClip(a.Name ?? "", a.Duration));
-        return Create(file, rigs.Length == 1 ? rigs[0] : "", clips);
     }
 
     private static PoseSource Create(string file, string rig, IEnumerable<PoseClip> animations)

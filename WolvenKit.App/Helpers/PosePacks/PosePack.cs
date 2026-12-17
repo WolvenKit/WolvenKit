@@ -45,7 +45,7 @@ public sealed class PosePack(string author, string title, string category, IEnum
             throw new InvalidDataException("Author and pack name must each include a Latin letter or digit for the record ID.");
         }
         var found = false;
-        foreach (var source in sources)
+        foreach (var source in sources.Where(s => s.Included))
         {
             var clips = source.Clips.Where(c => c.Include).ToList();
             if (clips.Count == 0)
@@ -75,7 +75,7 @@ public sealed class PosePack(string author, string title, string category, IEnum
 
     public static string DefaultLocalizationPath(IEnumerable<PoseSource> sets)
     {
-        var source = sets.FirstOrDefault(s => s.Clips.Any(c => c.Include))
+        var source = sets.FirstOrDefault(s => s.Included && s.Clips.Any(c => c.Include))
             ?? throw new InvalidDataException("Select at least one animation.");
         var set = ArchivePath(source);
         return set[..(set.LastIndexOf('\\') + 1)] + "localization.json";
