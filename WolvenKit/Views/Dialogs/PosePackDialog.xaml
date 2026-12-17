@@ -100,7 +100,7 @@
                     <CheckBox Margin="20,0,0,0" Content="Massive" ToolTip="Adam Smasher" IsChecked="{Binding Massive}" />
                     <CheckBox Margin="20,0,0,0" Content="Cat" ToolTip="Nibbles" IsChecked="{Binding Cat}" />
                 </StackPanel>
-                <TextBlock Text="This animation set is excluded from generation." FontWeight="SemiBold" Margin="0,6,0,0">
+                <TextBlock Text="This animation set is excluded from generation." Foreground="{DynamicResource WolvenKitYellow}" FontWeight="SemiBold" Margin="0,6,0,0">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock">
                             <Setter Property="Visibility" Value="Collapsed" />
