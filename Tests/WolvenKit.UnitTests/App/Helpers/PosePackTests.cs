@@ -170,10 +170,11 @@ public class PosePackTests
     [InlineData("C:/mod/a.anims")]
     [InlineData("raw/test.glb")]
     [InlineData("")]
-    public void RequiresDepotPathOnlyForWorldBuilder(string path)
+    public void RequiresDepotPathForLuaAndArchiveXL(string path)
     {
         var source = Source();
         source.DepotPath = path;
+        Assert.Throws<InvalidDataException>(() => Pack(source).ArchiveXL());
         Assert.Throws<InvalidDataException>(() => Pack(source).WorldBuilder());
         Assert.Contains("animationTime: 0", Pack(source).PhotoMode());
     }
@@ -189,5 +190,44 @@ public class PosePackTests
         Assert.Contains("[\"lean\"] = \"A \\\"quote\\\"\"", lua);
         Assert.DoesNotContain("skip", lua);
         Assert.Throws<InvalidDataException>(() => Pack(source).PhotoMode());
+    }
+
+    [Fact]
+    public void DraftPreservesEditsAndExcludedClips()
+    {
+        var source = Source();
+        source.Group = "custom";
+        source.Cat = true;
+        var clip = source.Clips[0];
+        clip.Prop = "Items.test";
+        clip.Hand = "Left";
+        clip.Label = "Поза";
+        clip.Time = "0.25";
+        var draft = new PosePackDraft("A", "B", "C", [source, Source()], true, false, true);
+        var json = draft.Serialize();
+        var loaded = PosePackDraft.Parse(json);
+        Assert.Equal(json, loaded.Serialize());
+        Assert.False(loaded.Sources[0].Clips[1].Include);
+        Assert.Equal(Pack(source).PhotoMode(), Pack(loaded.Sources[0]).PhotoMode());
+        Assert.Throws<InvalidDataException>(() => PosePackDraft.Parse(json.Replace("\"Version\": 1", "\"Version\": 2")));
+    }
+
+    [Fact]
+    public void ArchiveRegistersEachSelectedRigAndSetOnce()
+    {
+        var source = Source();
+        source.WomanAverage = source.ManBig = source.Massive = source.Cat = true;
+        var skipped = Source();
+        skipped.DepotPath = "";
+        skipped.Clips[0].Include = false;
+        var yaml = new YamlStream();
+        yaml.Load(new StringReader(Pack(source, source, skipped).ArchiveXL()));
+        var rows = (YamlSequenceNode)yaml.Documents[0].RootNode["animations"];
+        Assert.Equal(5, rows.Children.Count);
+        Assert.Equal("photomode_ma.ent", rows[1]["entity"].ToString());
+        Assert.Equal(source.DepotPath, rows[1]["set"].ToString());
+        var unknown = Source();
+        unknown.ManAverage = false;
+        Assert.Throws<InvalidDataException>(() => Pack(unknown).ArchiveXL());
     }
 }

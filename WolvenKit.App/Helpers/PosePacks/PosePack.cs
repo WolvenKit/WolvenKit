@@ -56,6 +56,49 @@ public sealed class PosePack(string author, string title, string category, IEnum
         }
     }
 
+    private static string ArchivePath(PoseSource source)
+    {
+        var path = source.DepotPath.Trim().Replace('/', '\\');
+        if (!path.EndsWith(".anims", StringComparison.OrdinalIgnoreCase) ||
+            path.IndexOfAny([':', '*', '?', '"', '<', '>', '|']) >= 0 ||
+            path.Split('\\').Any(s => s is "" or "." or "..") || path.Any(char.IsControl))
+        {
+            throw new InvalidDataException($"{source.FileName} needs an archive-relative .anims path.");
+        }
+        return path;
+    }
+
+    public string ArchiveXL()
+    {
+        var text = new StringBuilder();
+        text.AppendLine("animations:");
+        var entries = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (source, _) in Selected())
+        {
+            var path = ArchivePath(source);
+            if (source.Targets.Length == 0)
+            {
+                throw new InvalidDataException($"Select at least one Photo Mode rig for {source.FileName}.");
+            }
+
+            void Register(bool enabled, string entity)
+            {
+                if (enabled && entries.Add(entity + ":" + path))
+                {
+                    text.AppendLine($"  - entity: {entity}");
+                    text.AppendLine($"    set: {Quote(path)}");
+                }
+            }
+
+            Register(source.WomanAverage, "photomode_wa.ent");
+            Register(source.ManAverage, "photomode_ma.ent");
+            Register(source.ManBig, "photomode_mb.ent");
+            Register(source.Massive, "photomode_mm.ent");
+            Register(source.Cat, "photomode_cat.ent");
+        }
+        return text.ToString();
+    }
+
     public string WorldBuilder()
     {
         var text = new StringBuilder();
@@ -66,12 +109,10 @@ public sealed class PosePack(string author, string title, string category, IEnum
         var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var (source, clips) in Selected())
         {
-            var path = source.DepotPath.Trim().Replace('/', '\\');
-            if (!path.EndsWith(".anims", StringComparison.OrdinalIgnoreCase) ||
-                path.IndexOfAny([':', '*', '?', '"', '<', '>', '|']) >= 0 ||
-                path.Split('\\').Any(s => s is "" or "." or "..") || !paths.Add(path))
+            var path = ArchivePath(source);
+            if (!paths.Add(path))
             {
-                throw new InvalidDataException($"{source.FileName} needs a unique, archive-relative .anims path.");
+                throw new InvalidDataException($"{source.FileName} needs a unique .anims path.");
             }
             text.AppendLine("    {");
             text.AppendLine($"      path = {Quote(path)},");

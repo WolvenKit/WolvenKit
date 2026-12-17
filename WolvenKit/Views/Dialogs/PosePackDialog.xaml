@@ -12,6 +12,12 @@
     </Window.Resources>
     <DockPanel Margin="18">
         <StackPanel DockPanel.Dock="Top">
+            <DockPanel Margin="0,0,0,8">
+                <Button Content="Open draft" Click="OpenDraft" />
+                <Button Content="Save draft" Click="SaveDraft" />
+                <Button Content="Save draft as" Click="SaveDraftAs" />
+                <TextBlock x:Name="DraftName" VerticalAlignment="Center" Margin="8,0" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
             <UniformGrid Columns="3" Margin="0,0,0,14">
                 <StackPanel Margin="0,0,8,0">
                     <Label Content="Author" />
@@ -36,11 +42,12 @@
         </StackPanel>
         <StackPanel DockPanel.Dock="Bottom">
             <TextBlock Margin="0,8" TextWrapping="Wrap" Opacity="0.85"
-                       Text="Photo Mode uses seconds and a POSE_* config or an existing Items.* record. World Builder plays the full clip. Supply the installed .anims path for each set. GLB input reads metadata only. Register Photo Mode animations separately via ArchiveXL." />
+                       Text="Photo Mode uses seconds and a POSE_* config or an existing Items.* record. World Builder plays the full clip. Supply the installed .anims path for each set. GLB input reads metadata only. ArchiveXL registers the entire set for each selected rig." />
             <DockPanel>
-                <Button DockPanel.Dock="Right" Content="Cancel" IsCancel="True" />
+                <Button DockPanel.Dock="Right" Content="Close" IsCancel="True" />
                 <Button DockPanel.Dock="Right" x:Name="Generate" Content="Generate files" Click="Save" />
                 <CheckBox x:Name="Yaml" Content="Photo Mode YAML" IsChecked="True" VerticalAlignment="Center" Margin="0,0,20,0" />
+                <CheckBox x:Name="Xl" Content="ArchiveXL" VerticalAlignment="Center" Margin="0,0,20,0" />
                 <CheckBox x:Name="Lua" Content="World Builder Lua" IsChecked="True" VerticalAlignment="Center" />
             </DockPanel>
         </StackPanel>
@@ -53,13 +60,12 @@
                         <TextBox Text="{Binding Group, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
                     <StackPanel>
-                        <Label Content="World Builder · archive-relative .anims path" />
+                        <Label Content="ArchiveXL / World Builder · archive-relative .anims path" />
                         <TextBox Text="{Binding DepotPath, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
                 </DockPanel>
                 <StackPanel Orientation="Horizontal" Margin="0,12,0,4"
-                            ToolTip="Assign this set to the Photo Mode characters for each selected rig."
-                            IsEnabled="{Binding IsChecked, ElementName=Yaml}">
+                            ToolTip="Assign this set to the Photo Mode characters for each selected rig.">
                     <TextBlock Text="Photo Mode rigs" VerticalAlignment="Center" FontWeight="SemiBold" />
                     <CheckBox Margin="20,0,0,0" Content="Woman Average" IsChecked="{Binding WomanAverage}" />
                     <CheckBox Margin="20,0,0,0" Content="Man Average" IsChecked="{Binding ManAverage}" />

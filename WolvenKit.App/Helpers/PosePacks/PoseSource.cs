@@ -19,13 +19,14 @@ public sealed partial class PoseClip(string name, float duration) : CommunityToo
     [CommunityToolkit.Mvvm.ComponentModel.ObservableProperty]
     [CommunityToolkit.Mvvm.ComponentModel.NotifyPropertyChangedFor(nameof(IsCustomItem))]
     private string _prop = "POSE_HIDE_WEAPON";
+    [System.Text.Json.Serialization.JsonIgnore]
     public bool IsCustomItem => Prop.Trim().StartsWith("Items.", StringComparison.Ordinal);
     public string Hand { get; set; } = "Right";
 }
 
-public sealed class PoseSource(string file, string rig, List<PoseClip> clips)
+public sealed class PoseSource(string fileName, string rig, List<PoseClip> clips)
 {
-    public string FileName => Path.GetFileName(file);
+    public string FileName { get; } = Path.GetFileName(fileName);
     public string Rig { get; } = rig;
     public string DepotPath { get; set; } = "";
     public List<PoseClip> Clips { get; } = clips;
@@ -45,6 +46,7 @@ public sealed class PoseSource(string file, string rig, List<PoseClip> clips)
     public bool Massive { get; set; } = RigName(rig).ToLowerInvariant() is "man_massive" or "adam_smasher_skeleton";
     public bool Cat { get; set; } = RigName(rig).Equals("amb_004__cyber_cat_skeleton", StringComparison.OrdinalIgnoreCase);
 
+    [System.Text.Json.Serialization.JsonIgnore]
     public string[] Targets => (WomanAverage ? s_womanAverage : Array.Empty<string>())
         .Concat(ManAverage ? s_manAverage : [])
         .Concat(ManBig ? s_manBig : [])

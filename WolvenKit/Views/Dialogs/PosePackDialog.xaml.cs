@@ -50,6 +50,115 @@ public partial class PosePackDialog : Window
         PackName.Text = project.ModName;
         Files.ItemsSource = _sources;
         ReloadConfigs(this, new RoutedEventArgs());
+        _saved = Snapshot();
+        Closing += (_, args) => args.Cancel = !ConfirmChanges();
+    }
+
+    private string _draftPath;
+    private string _saved;
+    private const string DraftFilter = "Pose pack draft (*.posepack.json)|*.posepack.json";
+
+    private string Snapshot() => new PosePackDraft(Author.Text, PackName.Text, Category.Text, _sources.ToList(),
+        Yaml.IsChecked == true, Lua.IsChecked == true, Xl.IsChecked == true).Serialize();
+
+    private bool ConfirmChanges()
+    {
+        if (!CommitEdits())
+        {
+            return false;
+        }
+        if (_saved == Snapshot())
+        {
+            return true;
+        }
+        return MessageBox.Show(this, "Save your pose pack draft before continuing?", Title,
+            MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.Yes) switch
+        {
+            MessageBoxResult.Yes => WriteDraft(false),
+            MessageBoxResult.No => true,
+            _ => false
+        };
+    }
+
+    private void SaveDraft(object sender, RoutedEventArgs e) => WriteDraft(false);
+    private void SaveDraftAs(object sender, RoutedEventArgs e) => WriteDraft(true);
+
+    private bool WriteDraft(bool saveAs)
+    {
+        if (!CommitEdits())
+        {
+            return false;
+        }
+        try
+        {
+            var path = _draftPath;
+            if (path is null || saveAs)
+            {
+                var picker = new SaveFileDialog
+                {
+                    Filter = DraftFilter, DefaultExt = ".posepack.json", OverwritePrompt = true,
+                    InitialDirectory = _project.ProjectDirectory,
+                    FileName = new PosePack(Author.Text, PackName.Text, Category.Text, _sources).FileStem + ".posepack.json"
+                };
+                if (picker.ShowDialog(this) != true)
+                {
+                    return false;
+                }
+                path = picker.FileName;
+            }
+            var json = Snapshot();
+            var temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                File.WriteAllText(temp, json);
+                File.Move(temp, path, true);
+            }
+            finally
+            {
+                File.Delete(temp);
+            }
+            _saved = json;
+            _draftPath = path;
+            DraftName.SetCurrentValue(TextBlock.TextProperty, _draftPath);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return false;
+        }
+    }
+
+    private void OpenDraft(object sender, RoutedEventArgs e)
+    {
+        var picker = new OpenFileDialog { Filter = DraftFilter, InitialDirectory = _project.ProjectDirectory };
+        if (picker.ShowDialog(this) != true || !ConfirmChanges())
+        {
+            return;
+        }
+        try
+        {
+            var draft = PosePackDraft.Parse(File.ReadAllText(picker.FileName));
+            _sources.Clear();
+            Author.SetCurrentValue(TextBox.TextProperty, draft.Author);
+            PackName.SetCurrentValue(TextBox.TextProperty, draft.Title);
+            Category.SetCurrentValue(TextBox.TextProperty, draft.Category);
+            Yaml.SetCurrentValue(CheckBox.IsCheckedProperty, draft.Yaml);
+            Lua.SetCurrentValue(CheckBox.IsCheckedProperty, draft.Lua);
+            Xl.SetCurrentValue(CheckBox.IsCheckedProperty, draft.ArchiveXL);
+            foreach (var source in draft.Sources)
+            {
+                _sources.Add(source);
+            }
+            Files.SetCurrentValue(ComboBox.SelectedIndexProperty, _sources.Count > 0 ? 0 : -1);
+            _draftPath = picker.FileName;
+            DraftName.SetCurrentValue(TextBlock.TextProperty, _draftPath);
+            _saved = Snapshot();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 
     private async void AddFiles(object sender, RoutedEventArgs e)
@@ -140,6 +249,10 @@ public partial class PosePackDialog : Window
             {
                 output.Add(Path.Combine(_project.GetResourceTweakDirectory(), pack.FileStem + ".yaml"), pack.PhotoMode());
             }
+            if (Xl.IsChecked == true)
+            {
+                output.Add(Path.Combine(_project.ResourcesDirectory, pack.FileStem + ".xl"), pack.ArchiveXL());
+            }
             if (Lua.IsChecked == true)
             {
                 var lua = pack.WorldBuilder();
@@ -163,7 +276,7 @@ public partial class PosePackDialog : Window
                 File.WriteAllText(path, content);
             }
             MessageBox.Show(this, "Generated files\n" + string.Join("\n", output.Keys), Title);
-            DialogResult = true;
+
         }
         catch (Exception ex)
         {
