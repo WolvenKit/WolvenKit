@@ -315,4 +315,15 @@ public class PosePackTests
         Assert.Equal(@"other\localization.json", pack.LocalizationPath(""));
         Assert.Equal(@"custom\en.json", pack.LocalizationPath("custom/en.json"));
     }
+
+    [Fact]
+    public void PickerUsesOnlyAnimationFilesInsideTheArchive()
+    {
+        var root = Path.GetFullPath("archive");
+        Assert.Equal(@"houndtest\animations\pma.anims",
+            PoseSource.ArchiveAnimationPath(root, Path.Combine(root, "houndtest", "animations", "pma.anims")));
+        Assert.Equal("pma.ANIMS", PoseSource.ArchiveAnimationPath(root, Path.Combine(root, "pma.ANIMS")));
+        Assert.Empty(PoseSource.ArchiveAnimationPath(root, Path.Combine(root, "pma.glb")));
+        Assert.Empty(PoseSource.ArchiveAnimationPath(root, Path.Combine(root, "..", "archive2", "pma.anims")));
+    }
 }

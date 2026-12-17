@@ -245,6 +245,38 @@ public partial class PosePackDialog : Window
         }
     }
 
+    private void SelectAnimationPath(object sender, RoutedEventArgs e)
+    {
+        if (Files.SelectedItem is not PoseSource source || !CommitEdits())
+        {
+            return;
+        }
+
+        var archive = _project.ModDirectory;
+        var picker = new OpenFileDialog
+        {
+            Title = "Select your .anims file",
+            InitialDirectory = archive,
+            Filter = "Animation sets (*.anims)|*.anims"
+        };
+        if (picker.ShowDialog(this) != true)
+        {
+            return;
+        }
+
+        var path = PoseSource.ArchiveAnimationPath(archive, picker.FileName);
+        if (path.Length == 0)
+        {
+            MessageBox.Show(this, "Choose an .anims file inside the project's archive folder or enter its archive path manually.",
+                Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        source.DepotPath = path;
+        AnimationPath.GetBindingExpression(TextBox.TextProperty)?.UpdateTarget();
+        UpdateSuggestedPath();
+    }
+
     private void RemoveFile(object sender, RoutedEventArgs e)
     {
         if (Files.SelectedItem is PoseSource source)

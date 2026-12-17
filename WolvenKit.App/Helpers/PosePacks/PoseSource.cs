@@ -104,13 +104,18 @@ public sealed class PoseSource(string fileName, string rig, List<PoseClip> clips
             source = FromSet(file, set);
         }
 
-        var relative = Path.GetRelativePath(archive, file);
-        if (file.EndsWith(".anims", StringComparison.OrdinalIgnoreCase) &&
-            !Path.IsPathRooted(relative) && !relative.StartsWith(".." + Path.DirectorySeparatorChar))
-        {
-            source.DepotPath = relative.Replace('/', '\\');
-        }
+        source.DepotPath = ArchiveAnimationPath(archive, file);
         return source;
+    }
+
+    public static string ArchiveAnimationPath(string archive, string file)
+    {
+        var relative = Path.GetRelativePath(archive, file);
+        return file.EndsWith(".anims", StringComparison.OrdinalIgnoreCase) &&
+               !Path.IsPathRooted(relative) &&
+               !relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal)
+            ? relative.Replace('/', '\\')
+            : "";
     }
 
     public static PoseSource FromSet(string file, animAnimSet set)

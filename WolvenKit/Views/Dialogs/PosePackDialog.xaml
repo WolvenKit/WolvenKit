@@ -77,7 +77,13 @@
                     </StackPanel>
                     <StackPanel>
                         <Label Content="ArchiveXL / World Builder · archive-relative .anims path" />
-                        <TextBox Text="{Binding DepotPath, UpdateSourceTrigger=PropertyChanged, NotifyOnSourceUpdated=True}" SourceUpdated="PathChanged" />
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="Select .anims file" Click="SelectAnimationPath"
+                                    IsEnabled="{Binding HasItems, ElementName=Files}"
+                                    ToolTip="Set the archive path for this set without importing its poses again." />
+                            <TextBox x:Name="AnimationPath" Text="{Binding DepotPath, UpdateSourceTrigger=PropertyChanged, NotifyOnSourceUpdated=True}"
+                                     SourceUpdated="PathChanged" />
+                        </DockPanel>
                     </StackPanel>
                 </DockPanel>
                 <StackPanel Orientation="Horizontal" Margin="0,12,0,4"
