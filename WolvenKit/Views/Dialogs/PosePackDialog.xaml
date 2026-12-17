@@ -51,16 +51,20 @@
             </WrapPanel>
             <DockPanel IsEnabled="{Binding IsChecked, ElementName=Localize}">
                 <Label Content="Localization path" />
-                <TextBox x:Name="LocPath" ToolTip="Archive-relative JSON path. Leave blank to use the first selected set's folder." />
+                <Grid ToolTip="Enter a path relative to the archive folder. Clear it to use the suggested path.">
+                    <TextBox x:Name="LocPath" TextChanged="PathChanged" />
+                    <TextBlock x:Name="SuggestedPath" Margin="6,0" VerticalAlignment="Center"
+                               Opacity="0.75" IsHitTestVisible="False" TextTrimming="CharacterEllipsis" />
+                </Grid>
             </DockPanel>
             <TextBlock Margin="0,8" TextWrapping="Wrap" Opacity="0.85"
-                       Text="Blank localization path uses localization.json beside the first selected set. World Builder plays the full clip. Supply the installed .anims path for each set. GLB input reads metadata only. ArchiveXL registers the entire set for each selected rig." />
+                       Text="World Builder plays the full clip. Supply the installed .anims path for each set. GLB input reads metadata only. ArchiveXL registers the entire set for each selected rig." />
             <DockPanel>
                 <Button DockPanel.Dock="Right" Content="Close" IsCancel="True" />
                 <Button DockPanel.Dock="Right" x:Name="Generate" Content="Generate files" Click="Save" />
                 <CheckBox x:Name="Yaml" Content="Photo Mode YAML" IsChecked="True" VerticalAlignment="Center" Margin="0,0,20,0" />
                 <CheckBox x:Name="Xl" Content="ArchiveXL" IsChecked="True" VerticalAlignment="Center" Margin="0,0,20,0" />
-                <CheckBox x:Name="Lua" Content="World Builder Lua" IsChecked="True" VerticalAlignment="Center" />
+                <CheckBox x:Name="Lua" Content="World Builder Lua" IsChecked="False" VerticalAlignment="Center" />
             </DockPanel>
         </StackPanel>
         <DockPanel DataContext="{Binding SelectedItem, ElementName=Files}">
@@ -73,7 +77,7 @@
                     </StackPanel>
                     <StackPanel>
                         <Label Content="ArchiveXL / World Builder · archive-relative .anims path" />
-                        <TextBox Text="{Binding DepotPath, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Text="{Binding DepotPath, UpdateSourceTrigger=PropertyChanged, NotifyOnSourceUpdated=True}" SourceUpdated="PathChanged" />
                     </StackPanel>
                 </DockPanel>
                 <StackPanel Orientation="Horizontal" Margin="0,12,0,4"
@@ -100,7 +104,7 @@
                     <DataGridTemplateColumn Header="Use" Width="46">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
-                                <CheckBox IsChecked="{Binding Include, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <CheckBox IsChecked="{Binding Include, UpdateSourceTrigger=PropertyChanged, NotifyOnSourceUpdated=True}" SourceUpdated="PathChanged" HorizontalAlignment="Center" VerticalAlignment="Center" />
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>

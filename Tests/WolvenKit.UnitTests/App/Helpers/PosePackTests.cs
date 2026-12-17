@@ -301,4 +301,18 @@ public class PosePackTests
         clip.FormatOriginalLabel();
         Assert.Equal("My_Pose", clip.Label);
     }
+
+    [Fact]
+    public void SuggestedPathTracksFirstIncludedSetWithoutChangingOverrides()
+    {
+        var first = Source();
+        var second = Source();
+        second.DepotPath = "other/second.anims";
+        var pack = Pack(first, second);
+        Assert.Equal(@"mod\localization.json", pack.LocalizationPath(""));
+        first.Clips[0].Include = false;
+        Assert.Equal(@"other\localization.json", PosePack.DefaultLocalizationPath([first, second]));
+        Assert.Equal(@"other\localization.json", pack.LocalizationPath(""));
+        Assert.Equal(@"custom\en.json", pack.LocalizationPath("custom/en.json"));
+    }
 }

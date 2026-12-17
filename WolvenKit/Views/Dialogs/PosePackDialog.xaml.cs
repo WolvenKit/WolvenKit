@@ -50,9 +50,35 @@ public partial class PosePackDialog : Window
         Category.Text = project.ModName;
         PackName.Text = project.ModName;
         Files.ItemsSource = _sources;
+        _sources.CollectionChanged += (_, _) => UpdateSuggestedPath();
+        UpdateSuggestedPath();
         ReloadConfigs(this, new RoutedEventArgs());
         _saved = Snapshot();
         Closing += (_, args) => args.Cancel = !ConfirmChanges();
+    }
+
+    private void PathChanged(object sender, RoutedEventArgs e) => UpdateSuggestedPath();
+
+    private void UpdateSuggestedPath()
+    {
+        if (SuggestedPath is null)
+        {
+            return;
+        }
+        var suggestion = "";
+        if (string.IsNullOrWhiteSpace(LocPath.Text))
+        {
+            try
+            {
+                // The default depends only on the included clips and their archive paths.
+                suggestion = PosePack.DefaultLocalizationPath(_sources);
+            }
+            catch (InvalidDataException)
+            {
+                suggestion = "Select a pose and set its .anims path, or enter a .json path here.";
+            }
+        }
+        SuggestedPath.SetCurrentValue(TextBlock.TextProperty, suggestion);
     }
 
     private string _draftPath;
@@ -252,6 +278,7 @@ public partial class PosePackDialog : Window
                 clip.Include = include;
             }
             Rows.Items.Refresh();
+            UpdateSuggestedPath();
         }
     }
 

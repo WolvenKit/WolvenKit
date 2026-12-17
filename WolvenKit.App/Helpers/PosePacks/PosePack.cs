@@ -68,13 +68,20 @@ public sealed class PosePack(string author, string title, string category, IEnum
         return path;
     }
 
+    public static string DefaultLocalizationPath(IEnumerable<PoseSource> sets)
+    {
+        var source = sets.FirstOrDefault(s => s.Clips.Any(c => c.Include))
+            ?? throw new InvalidDataException("Select at least one animation.");
+        var set = ArchivePath(source);
+        return set[..(set.LastIndexOf('\\') + 1)] + "localization.json";
+    }
+
     public string LocalizationPath(string input)
     {
         var path = input.Trim().Replace('/', '\\');
         if (path.Length == 0)
         {
-            var set = ArchivePath(Selected().First().Source);
-            path = set[..(set.LastIndexOf('\\') + 1)] + "localization.json";
+            path = DefaultLocalizationPath(sources);
         }
         if (!path.EndsWith(".json", StringComparison.OrdinalIgnoreCase) ||
             path.IndexOfAny([':', '*', '?', '"', '<', '>', '|']) >= 0 || path.Any(char.IsControl) ||
