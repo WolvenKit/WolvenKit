@@ -16,7 +16,7 @@ public class LaunchProfile
     [Category("Build and Install")]
     [Display(Name = "Install to Game directory")]
     public bool Install { get; set; }
-    
+
     // installsound files
     // install tweak files
     // install script files
@@ -26,8 +26,8 @@ public class LaunchProfile
     public bool CleanAll { get; set; } = true;
 
     [Category("Build and Install")]
-    [Display(Name = "Clean after build to save disk space?")]
-    public bool CleanAllPostBuild { get; set; } = false;
+    [Display(Name = "Close running game?")]
+    public bool CloseGame { get; set; } = false;
 
     /// <summary>
     /// Pack as REDMod
@@ -80,6 +80,10 @@ public class LaunchProfile
             _loadSaveName = value;
         }
     }
+
+    [Category("Game Launch")]
+    [Display(Name = "Clean after build to save disk space?")]
+    public bool CleanAllPostBuild { get; set; } = false;
 
     [Category("Game Launch")]
     [Display(Name = "Game Commandline Arguments")]
