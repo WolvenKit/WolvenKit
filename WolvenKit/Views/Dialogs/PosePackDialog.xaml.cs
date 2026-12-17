@@ -2,6 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
+using System.Globalization;
+using System.Windows.Data;
+using WolvenKit.Views.Editors;
+using Adonis = AdonisUI.Controls;
+using MessageBox = AdonisUI.Controls.MessageBox;
+using MessageBoxButton = AdonisUI.Controls.MessageBoxButton;
+using MessageBoxImage = AdonisUI.Controls.MessageBoxImage;
+using MessageBoxResult = AdonisUI.Controls.MessageBoxResult;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -50,6 +58,18 @@ public partial class PosePackDialog : Window
         Category.Text = project.ModName;
         PackName.Text = project.ModName;
         Files.ItemsSource = _sources;
+        ProjectAnimations.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(FilterableDropdownMenu.SelectedOption) &&
+                ProjectAnimations.SelectedOption is { Length: > 0 } path && Files.SelectedItem is PoseSource source)
+            {
+                source.DepotPath = path;
+                AnimationPath.GetBindingExpression(TextBox.TextProperty)?.UpdateTarget();
+                UpdateSuggestedPath();
+                ProjectAnimations.SetCurrentValue(FilterableDropdownMenu.SelectedOptionProperty, null);
+            }
+        };
+        Loaded += (_, _) => RefreshProjectAnimations();
         _sources.CollectionChanged += (_, _) => UpdateSuggestedPath();
         UpdateSuggestedPath();
         ReloadConfigs(this, new RoutedEventArgs());
@@ -104,8 +124,13 @@ public partial class PosePackDialog : Window
         {
             return true;
         }
-        return MessageBox.Show(this, "Save your pose pack draft before continuing?", Title,
-            MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.Yes) switch
+        return MessageBox.Show(this, new Adonis.MessageBoxModel
+        {
+            Caption = Title,
+            Text = "Save changes to your pose pack draft?",
+            Icon = MessageBoxImage.Question,
+            Buttons = Adonis.MessageBoxButtons.YesNoCancel("Save", "Discard", "Cancel")
+        }) switch
         {
             MessageBoxResult.Yes => WriteDraft(false),
             MessageBoxResult.No => true,
@@ -211,6 +236,7 @@ public partial class PosePackDialog : Window
             return;
         }
 
+        RefreshProjectAnimations();
         var parser = Locator.Current.GetService<Red4ParserService>();
         var archive = _project.ModDirectory;
         var errors = new List<string>();
@@ -245,36 +271,22 @@ public partial class PosePackDialog : Window
         }
     }
 
-    private void SelectAnimationPath(object sender, RoutedEventArgs e)
+    private void RefreshProjectAnimations()
     {
-        if (Files.SelectedItem is not PoseSource source || !CommitEdits())
+        try
         {
-            return;
+            var archive = _project.ModDirectory;
+            var files = Directory.EnumerateFiles(archive, "*.anims", SearchOption.AllDirectories)
+                .Select(file => PoseSource.ArchiveAnimationPath(archive, file))
+                .Where(path => path.Length > 0)
+                .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(path => path);
+            ProjectAnimations.SetCurrentValue(FilterableDropdownMenu.OptionsProperty, files);
         }
-
-        var archive = _project.ModDirectory;
-        var picker = new OpenFileDialog
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Title = "Select your .anims file",
-            InitialDirectory = archive,
-            Filter = "Animation sets (*.anims)|*.anims"
-        };
-        if (picker.ShowDialog(this) != true)
-        {
-            return;
+            ProjectAnimations.SetCurrentValue(ToolTipProperty, ex.Message);
         }
-
-        var path = PoseSource.ArchiveAnimationPath(archive, picker.FileName);
-        if (path.Length == 0)
-        {
-            MessageBox.Show(this, "Choose an .anims file inside the project's archive folder or enter its archive path manually.",
-                Title, MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
-
-        source.DepotPath = path;
-        AnimationPath.GetBindingExpression(TextBox.TextProperty)?.UpdateTarget();
-        UpdateSuggestedPath();
     }
 
     private void RemoveFile(object sender, RoutedEventArgs e)
@@ -395,4 +407,15 @@ public partial class PosePackDialog : Window
             MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
+}
+
+public sealed class PoseIdConverter : IMultiValueConverter
+{
+    public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture) =>
+        values is [string author, string pack, string group, string animation]
+            ? PosePack.PoseId(author.Trim(), pack.Trim(), group, animation)
+            : "";
+
+    public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
 }

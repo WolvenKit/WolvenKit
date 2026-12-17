@@ -10,7 +10,12 @@ namespace WolvenKit.App.Helpers.PosePacks;
 
 public sealed class PosePack(string author, string title, string category, IEnumerable<PoseSource> sources)
 {
-    public string Id { get; } = (Identifier(author) + "_" + Identifier(title)).ToLowerInvariant();
+    public string Id { get; } = PackId(author, title);
+
+    private static string PackId(string author, string title) => (Identifier(author) + "_" + Identifier(title)).ToLowerInvariant();
+
+    public static string PoseId(string author, string title, string group, string animation) =>
+        $"PhotoModePoses.{PackId(author, title)}_{Identifier(group)}_{Identifier(animation)}";
 
     public static IEnumerable<string> ConfigurationNames(IEnumerable<string> definitions) =>
         definitions.Select(line => line.Split(':', 2)[0].Trim())
@@ -206,7 +211,7 @@ public sealed class PosePack(string author, string title, string category, IEnum
                 {
                     throw new InvalidDataException($"{clip.Name} needs a time from 0 to {clip.Duration} seconds. Use a decimal point.");
                 }
-                var record = $"PhotoModePoses.{Id}_{Identifier(source.Group)}_{Identifier(clip.Name)}";
+                var record = PoseId(author, title, source.Group, clip.Name);
                 if (!records.Add(record))
                 {
                     throw new InvalidDataException($"Duplicate record {record}. Use distinct group names for different sets.");

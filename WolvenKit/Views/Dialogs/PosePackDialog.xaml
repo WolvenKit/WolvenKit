@@ -1,10 +1,12 @@
 <Window x:Class="WolvenKit.Views.Dialogs.PosePackDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:editors="clr-namespace:WolvenKit.Views.Editors"
         xmlns:local="clr-namespace:WolvenKit.Views.Dialogs"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Photo Mode Pose Pack" WindowStartupLocation="CenterOwner"
-        Width="1120" Height="710" MinWidth="800" MinHeight="600">
+        Width="1280" Height="740" MinWidth="800" MinHeight="600">
     <Window.Resources>
+        <local:PoseIdConverter x:Key="PoseId" />
         <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
             <Setter Property="Margin" Value="4,0" />
             <Setter Property="Padding" Value="12,5" />
@@ -72,17 +74,17 @@
                 <TextBlock Text="{Binding Rig, StringFormat='Rig   {0}'}" TextTrimming="CharacterEllipsis" />
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Right" Width="240" Margin="8,0,0,0">
-                        <Label Content="Group / pose ID prefix" />
-                        <TextBox Text="{Binding Group, UpdateSourceTrigger=PropertyChanged}" />
+                        <Label Content="Pose group (YAML ID / Lua)" />
+                        <TextBox x:Name="GroupName" ToolTip="Used in the YAML pose ID and World Builder group. The animation name stays unchanged." Text="{Binding Group, UpdateSourceTrigger=PropertyChanged}" />
                     </StackPanel>
                     <StackPanel>
-                        <Label Content="ArchiveXL / World Builder · archive-relative .anims path" />
+                        <editors:FilterableDropdownMenu x:Name="ProjectAnimations" Label="Project .anims" IsInline="True"
+                            IsEnabled="{Binding HasItems, ElementName=Files}"
+                            ToolTip="Filter project files and select an animation set to fill the archive path below." />
                         <DockPanel>
-                            <Button DockPanel.Dock="Right" Content="Select .anims file" Click="SelectAnimationPath"
-                                    IsEnabled="{Binding HasItems, ElementName=Files}"
-                                    ToolTip="Set the archive path for this set without importing its poses again." />
+                            <Label Content="Archive path" />
                             <TextBox x:Name="AnimationPath" Text="{Binding DepotPath, UpdateSourceTrigger=PropertyChanged, NotifyOnSourceUpdated=True}"
-                                     SourceUpdated="PathChanged" />
+                                     ToolTip="ArchiveXL and World Builder use this editable .anims path." SourceUpdated="PathChanged" />
                         </DockPanel>
                     </StackPanel>
                 </DockPanel>
@@ -115,6 +117,23 @@
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
                     <DataGridTextColumn Header="Animation" Binding="{Binding Name}" IsReadOnly="True" Width="2*" />
+                    <DataGridTemplateColumn Header="YAML pose ID" Width="SizeToCells" MinWidth="170" MaxWidth="480" IsReadOnly="True">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                           ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}">
+                                    <TextBlock.Text>
+                                        <MultiBinding Converter="{StaticResource PoseId}" Mode="OneWay">
+                                            <Binding ElementName="Author" Path="Text" />
+                                            <Binding ElementName="PackName" Path="Text" />
+                                            <Binding ElementName="GroupName" Path="Text" />
+                                            <Binding Path="Name" />
+                                        </MultiBinding>
+                                    </TextBlock.Text>
+                                </TextBlock>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
                     <DataGridTextColumn Header="Length (s)" Binding="{Binding Duration, StringFormat=0.###}" IsReadOnly="True" Width="85" />
                     <DataGridTextColumn Header="Display name" Binding="{Binding Label}" Width="2*" />
                     <DataGridTextColumn Header="Time (s)" Binding="{Binding Time}" Width="75" />

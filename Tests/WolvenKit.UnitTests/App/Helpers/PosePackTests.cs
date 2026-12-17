@@ -326,4 +326,20 @@ public class PosePackTests
         Assert.Empty(PoseSource.ArchiveAnimationPath(root, Path.Combine(root, "pma.glb")));
         Assert.Empty(PoseSource.ArchiveAnimationPath(root, Path.Combine(root, "..", "archive2", "pma.anims")));
     }
+
+    [Fact]
+    public void PreviewMatchesGeneratedIdAfterGroupChange()
+    {
+        var source = Source();
+        var pack = Pack(source);
+        foreach (var group in new[] { "man_base", "Test group" })
+        {
+            source.Group = group;
+            var preview = PosePack.PoseId("Author", "My Pack", group, "lean");
+            var yaml = pack.PhotoMode();
+            Assert.Contains(preview + ":", yaml);
+            Assert.Contains("!append-once " + preview, yaml);
+            Assert.Contains("animationName: \"lean\"", yaml);
+        }
+    }
 }
