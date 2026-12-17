@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using SharpGLTF.Schema2;
 using WolvenKit.RED4.CR2W;
 using WolvenKit.RED4.Types;
@@ -14,7 +15,34 @@ public sealed partial class PoseClip(string name, float duration) : CommunityToo
     public string Name { get; } = name;
     public float Duration { get; } = duration;
     public bool Include { get; set; } = true;
-    public string Label { get; set; } = name;
+    public string Label { get; set; } = DisplayName(name);
+
+    private static string DisplayName(string value)
+    {
+        // Separate snake_case, camelCase, acronym boundaries and numbered variants.
+        var spaced = Regex.Replace(value, @"(?<=\p{Ll})(?=\p{Lu})|(?<=\p{Lu})(?=\p{Lu}\p{Ll})|(?<=\p{L})(?=\d)", " ");
+        var words = Regex.Split(spaced.Trim(), @"[_\s-]+").Where(w => w.Length > 0).ToArray();
+        for (var i = 0; i < words.Length; i++)
+        {
+            var word = words[i];
+            words[i] = word switch
+            {
+                "w" when i > 0 && i < words.Length - 1 => "with",
+                "with" or "in" or "on" or "of" or "to" or "and" or "the" when i > 0 => word,
+                "smg" or "hmg" or "lmg" or "npc" => word.ToUpperInvariant(),
+                _ => char.ToUpperInvariant(word[0]) + word[1..]
+            };
+        }
+        return words.Length == 0 ? value : string.Join(" ", words);
+    }
+
+    public void FormatOriginalLabel()
+    {
+        if (Label == Name)
+        {
+            Label = DisplayName(Name);
+        }
+    }
     public string Time { get; set; } = "0";
     [CommunityToolkit.Mvvm.ComponentModel.ObservableProperty]
     [CommunityToolkit.Mvvm.ComponentModel.NotifyPropertyChangedFor(nameof(IsCustomItem))]

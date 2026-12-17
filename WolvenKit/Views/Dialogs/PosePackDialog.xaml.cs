@@ -231,6 +231,18 @@ public partial class PosePackDialog : Window
     private void SelectAllClips(object sender, RoutedEventArgs e) => SetSelection(true);
     private void SelectNone(object sender, RoutedEventArgs e) => SetSelection(false);
 
+    private void FormatLabels(object sender, RoutedEventArgs e)
+    {
+        if (Files.SelectedItem is PoseSource source && CommitEdits())
+        {
+            foreach (var clip in source.Clips)
+            {
+                clip.FormatOriginalLabel();
+            }
+            Rows.Items.Refresh();
+        }
+    }
+
     private void SetSelection(bool include)
     {
         if (Files.SelectedItem is PoseSource source && CommitEdits())

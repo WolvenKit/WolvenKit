@@ -249,7 +249,7 @@ public class PosePackTests
 
         var categoryOnly = new PoseLocalization(false);
         var updated = new PosePack("Chase81", "KatanaTestPose", "Обновлено", [source]);
-        Assert.Contains("displayName: \"lean\"", updated.PhotoMode(categoryOnly));
+        Assert.Contains("displayName: \"Lean\"", updated.PhotoMode(categoryOnly));
         var bytes = categoryOnly.Merge(original, out var changed);
         Assert.Equal(key, Assert.Single(changed));
         using var reader = new CR2WReader(new MemoryStream(bytes));
@@ -258,7 +258,7 @@ public class PosePackTests
         var data = Assert.IsType<localizationPersistenceOnScreenEntries>(root.Root.Chunk);
         Assert.Equal(2, data.Entries.Count);
         Assert.Equal("Обновлено", data.Entries[0].FemaleVariant.ToString());
-        Assert.Equal("lean", data.Entries[1].FemaleVariant.ToString());
+        Assert.Equal("Lean", data.Entries[1].FemaleVariant.ToString());
     }
 
     [Fact]
@@ -280,5 +280,25 @@ public class PosePackTests
             Localization = true, LocalizationPath = "custom/en.json", PoseNames = true, LegacyNpc = true
         };
         Assert.Equal(draft.Serialize(), PosePackDraft.Parse(draft.Serialize()).Serialize());
+    }
+
+    [Theory]
+    [InlineData("idle_stand_w_katana", "Idle Stand with Katana")]
+    [InlineData("Kerry_Guitar1", "Kerry Guitar 1")]
+    [InlineData("Johnny_LeanCouchPullCig1", "Johnny Lean Couch Pull Cig 1")]
+    [InlineData("action__smg_01", "Action SMG 01")]
+    public void DisplayNamesPreserveClipIdsAndCustomLabels(string name, string expected)
+    {
+        var source = Source();
+        var clip = source.Clips[0] = new PoseClip(name, 1);
+        var yaml = Pack(source).PhotoMode();
+        Assert.Contains($"animationName: \"{name}\"", yaml);
+        Assert.Contains($"displayName: \"{expected}\"", yaml);
+        clip.Label = name;
+        clip.FormatOriginalLabel();
+        Assert.Equal(expected, clip.Label);
+        clip.Label = "My_Pose";
+        clip.FormatOriginalLabel();
+        Assert.Equal("My_Pose", clip.Label);
     }
 }
