@@ -532,9 +532,12 @@ namespace WolvenKit.Modkit.RED4
 
                 // Currently SIMD not supported
 
+                // Engine clips are a whole number of 30 fps frames: duration = (numFrames - 1) / 30 for every
+                // vanilla clip. A glTF clip's end is snapped to that grid (Blender writes e.g. 7.2999 for 7.3).
+                var frameIntervals = Math.Max(1u, (uint)Math.Round(incomingAnim.Duration * FramesPerDurationSecond));
                 var incomingAnimData = new AnimationBufferData {
-                    Duration = incomingAnim.Duration,
-                    FrameCount = FramesToAccommodateDuration(incomingAnim.Duration),
+                    Duration = (float)(frameIntervals / FramesPerDurationSecond),
+                    FrameCount = frameIntervals + 1,
                     Translations = keyframeTranslations[AnimationInterpolationMode.LINEAR],
                     ConstTranslations = keyframeTranslations[AnimationInterpolationMode.STEP],
                     Rotations = keyframeRotations[AnimationInterpolationMode.LINEAR],
