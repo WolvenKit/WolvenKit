@@ -25,10 +25,6 @@ public class LaunchProfile
     [Display(Name = "Clean before build to prevent errors?")]
     public bool CleanAll { get; set; } = true;
 
-    [Category("Build and Install")]
-    [Display(Name = "Close running game?")]
-    public bool CloseGame { get; set; } = false;
-
     /// <summary>
     /// Pack as REDMod
     /// </summary>
@@ -42,6 +38,10 @@ public class LaunchProfile
     [Category("Install: REDmod")]
     [Display(Name = "Install as REDmod")]
     public bool DeployWithRedmod { get; set; }
+
+    [Category("Game Launch")]
+    [Display(Name = "Close running game?")]
+    public bool CloseGame { get; set; } = false;
 
     [Category("Game Launch")]
     [Display(Name = "Launch Game")]
