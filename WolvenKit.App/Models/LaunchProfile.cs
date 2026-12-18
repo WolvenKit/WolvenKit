@@ -16,7 +16,7 @@ public class LaunchProfile
     [Category("Build and Install")]
     [Display(Name = "Install to Game directory")]
     public bool Install { get; set; }
-    
+
     // installsound files
     // install tweak files
     // install script files
@@ -42,6 +42,10 @@ public class LaunchProfile
     [Category("Install: REDmod")]
     [Display(Name = "Install as REDmod")]
     public bool DeployWithRedmod { get; set; }
+
+    [Category("Game Launch")]
+    [Display(Name = "Close running game?")]
+    public bool CloseGame { get; set; } = false;
 
     [Category("Game Launch")]
     [Display(Name = "Launch Game")]
