@@ -939,6 +939,185 @@ public partial class RedGraph : IDisposable
         GraphCommentStateSave();
     }
 
+    /// <summary>
+    /// Renumbers quest or scene nodes in canvas order (left-to-right, then top-to-bottom).
+    /// Returns zero when IDs already match that order.
+    /// </summary>
+    public int RenumberNodeIds()
+    {
+        if (GraphType is not (RedGraphType.Quest or RedGraphType.Scene) || Nodes.Count == 0)
+        {
+            return 0;
+        }
+
+        var orderedNodes = Nodes
+            .Select((node, index) => (Node: node, Index: index))
+            .OrderBy(item => item.Node.Location.X)
+            .ThenBy(item => item.Node.Location.Y)
+            .ThenBy(item => item.Index)
+            .ToList();
+
+        return GraphType switch
+        {
+            RedGraphType.Quest => RenumberQuestNodeIds(orderedNodes),
+            RedGraphType.Scene => RenumberSceneNodeIds(orderedNodes),
+            RedGraphType.Invalid or RedGraphType.Behavior => 0,
+            _ => 0
+        };
+    }
+
+    private int RenumberQuestNodeIds(IReadOnlyList<(NodeViewModel Node, int Index)> orderedNodes)
+    {
+        if (_data is not graphGraphDefinition graphData || orderedNodes.Count > ushort.MaxValue)
+        {
+            throw new InvalidOperationException(
+                "The quest graph cannot be renumbered because its node count exceeds the supported ID range.");
+        }
+
+        var nodeData = orderedNodes.Select(item => item.Node.Data as questNodeDefinition).ToList();
+        if (nodeData.Any(node => node is null) || graphData.Nodes.Count != nodeData.Count ||
+            graphData.Nodes.Any(handle =>
+                handle.GetValue() is not questNodeDefinition data || !nodeData.Contains(data)))
+        {
+            throw new InvalidOperationException("The quest graph contains nodes that cannot be safely renumbered.");
+        }
+
+        var idMap = new Dictionary<ushort, ushort>();
+        for (var index = 0; index < orderedNodes.Count; index++)
+        {
+            var oldId = nodeData[index]!.Id;
+            if (!idMap.TryAdd(oldId, (ushort)(index + 1)))
+            {
+                throw new InvalidOperationException(
+                    "The quest graph contains duplicate node IDs and cannot be safely renumbered.");
+            }
+        }
+
+        if (idMap.All(pair => pair.Key == pair.Value))
+        {
+            return 0;
+        }
+
+        for (var index = 0; index < orderedNodes.Count; index++)
+        {
+            ((questNodeDefinition)orderedNodes[index].Node.Data).Id = (ushort)(index + 1);
+        }
+
+        foreach (var marker in nodeData.OfType<questDeletionMarkerNodeDefinition>())
+        {
+            for (var index = 0; index < marker.DeletedNodeIds.Count; index++)
+            {
+                if (idMap.TryGetValue(marker.DeletedNodeIds[index], out var newId))
+                {
+                    marker.DeletedNodeIds[index] = newId;
+                }
+            }
+        }
+
+        CurrentQuestNodeId = (ushort)orderedNodes.Count;
+        NotifyRenumberedNodes(orderedNodes.Select(item => item.Node));
+        DocumentViewModel?.SetIsDirty(true);
+        GraphStateSave();
+        return orderedNodes.Count;
+    }
+
+    private int RenumberSceneNodeIds(IReadOnlyList<(NodeViewModel Node, int Index)> orderedNodes)
+    {
+        if (_data is not scnSceneResource sceneResource || sceneResource.SceneGraph?.Chunk is not { } sceneGraph)
+        {
+            throw new InvalidOperationException("The scene graph cannot be safely renumbered.");
+        }
+
+        var sceneNodes = orderedNodes.Select(item => item.Node.Data as scnSceneGraphNode).ToList();
+        if (sceneNodes.Any(node => node is null) || sceneGraph.Graph.Count != sceneNodes.Count ||
+            sceneGraph.Graph.Any(handle =>
+                handle.GetValue() is not scnSceneGraphNode data || !sceneNodes.Contains(data)))
+        {
+            throw new InvalidOperationException("The scene graph contains nodes that cannot be safely renumbered.");
+        }
+
+        var idMap = new Dictionary<uint, uint>();
+        for (var index = 0; index < orderedNodes.Count; index++)
+        {
+            var oldId = sceneNodes[index]!.NodeId.Id;
+            if (!idMap.TryAdd(oldId, (uint)index + 1))
+            {
+                throw new InvalidOperationException(
+                    "The scene graph contains duplicate node IDs and cannot be safely renumbered.");
+            }
+        }
+
+        if (idMap.All(pair => pair.Key == pair.Value))
+        {
+            return 0;
+        }
+
+        // Clear ID-keyed scene node property caches before changing their keys.
+        foreach (var node in orderedNodes.Select(item => item.Node))
+        {
+            InvalidateConverterCacheForNode(node.UniqueId);
+        }
+
+        var remappedIds = new HashSet<scnNodeId>(ReferenceEqualityComparer.Instance);
+        void Remap(scnNodeId? nodeId)
+        {
+            if (nodeId is not null && remappedIds.Add(nodeId) && idMap.TryGetValue(nodeId.Id, out var newId))
+            {
+                nodeId.Id = newId;
+            }
+        }
+
+        foreach (var node in sceneNodes)
+        {
+            Remap(node!.NodeId);
+        }
+
+        foreach (var outputSocket in sceneNodes.SelectMany(node => node!.OutputSockets))
+        {
+            foreach (var destination in outputSocket.Destinations)
+            {
+                Remap(destination.NodeId);
+            }
+        }
+
+        foreach (var nodeId in sceneGraph.StartNodes.Concat(sceneGraph.EndNodes))
+        {
+            Remap(nodeId);
+        }
+
+        foreach (var nodeId in sceneResource.EntryPoints.Select(point => point.NodeId)
+                     .Concat(sceneResource.ExitPoints.Select(point => point.NodeId))
+                     .Concat(sceneResource.NotablePoints.Select(point => point.NodeId)))
+        {
+            Remap(nodeId);
+        }
+
+        foreach (var symbol in sceneResource.DebugSymbols.SceneNodesDebugSymbols)
+        {
+            Remap(symbol.NodeId);
+            Remap(symbol.EditorNodeId);
+        }
+
+        foreach (var symbol in sceneResource.DebugSymbols.SceneEventsDebugSymbols)
+        {
+            Remap(symbol.OriginNodeId);
+        }
+
+        _currentSceneNodeId = (uint)orderedNodes.Count;
+        NotifyRenumberedNodes(orderedNodes.Select(item => item.Node));
+        DocumentViewModel?.SetIsDirty(true);
+        GraphStateSave();
+        return orderedNodes.Count;
+    }
+
+    private static void NotifyRenumberedNodes(IEnumerable<NodeViewModel> nodes)
+    {
+        foreach (var node in nodes)
+        {
+            node.NotifyNodeIdChanged();
+        }
+    }
+
     public void GraphStateSave()
     {
         if (DocumentViewModel != null && _allowGraphSave)

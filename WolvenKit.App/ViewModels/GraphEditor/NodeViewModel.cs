@@ -9,6 +9,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Splat;
 using WolvenKit.App.Services;
 using WolvenKit.App.ViewModels.Documents;
+using WolvenKit.App.ViewModels.GraphEditor.Nodes;
 using WolvenKit.App.ViewModels.GraphEditor.Nodes.Scene.Internal;
 using WolvenKit.Core.Interfaces;
 using WolvenKit.RED4.Types;
@@ -19,7 +20,7 @@ namespace WolvenKit.App.ViewModels.GraphEditor;
 public abstract partial class NodeViewModel : ObservableObject, IDisposable
 {
     private readonly ILoggerService? _logger = Locator.Current.GetService<ILoggerService>();
-    
+
     public abstract uint UniqueId { get; }
 
     [ObservableProperty]
@@ -28,15 +29,27 @@ public abstract partial class NodeViewModel : ObservableObject, IDisposable
     public Size Size { get; set; }
 
     public string Title { get; protected set; } = null!;
-    
+
     /// <summary>
     /// The node ID for display outside the node
     /// </summary>
     public string NodeIdText => $"[{UniqueId}]";
-    
+
+    internal void NotifyNodeIdChanged()
+    {
+        foreach (var connector in Input.Cast<BaseConnectorViewModel>().Concat(Output))
+        {
+            connector.UpdateOwnerId(UniqueId);
+        }
+
+        OnPropertyChanged(nameof(UniqueId));
+        OnPropertyChanged(nameof(NodeIdText));
+    }
+
     private Dictionary<string, string> _details = new();
-    public Dictionary<string, string> Details 
-    { 
+
+    public Dictionary<string, string> Details
+    {
         get => _details;
         protected set
         {
@@ -77,7 +90,7 @@ public abstract partial class NodeViewModel : ObservableObject, IDisposable
     }
 
     public RedBaseClass Data { get; }
-    
+
     /// <summary>
     /// Reference to the document view model for marking dirty and other operations
     /// </summary>
@@ -92,7 +105,7 @@ public abstract partial class NodeViewModel : ObservableObject, IDisposable
     protected NodeViewModel(RedBaseClass data)
     {
         Data = data;
-        
+
         // Wire up property change notifications for syncing
         if (Data is INotifyPropertyChanged notifyPropertyChanged)
         {
@@ -102,10 +115,10 @@ public abstract partial class NodeViewModel : ObservableObject, IDisposable
         {
             notifyPropertyChanging.PropertyChanging += DataOnPropertyChanging;
         }
-        
+
         // Listen for property updates from the property panel
         NodePropertyUpdateService.NodePropertyUpdated += OnNodePropertyUpdated;
-        
+
         // Centralized auto-subscribe: whenever outputs are added, subscribe to their destinations
         Output.CollectionChanged += OnOutputCollectionChanged;
     }
@@ -122,11 +135,11 @@ public abstract partial class NodeViewModel : ObservableObject, IDisposable
         {
             DocumentViewModel?.SetIsDirty(true);
         }
-        
+
         // Update visual aspects that might be affected by property changes
         UpdateFromPropertyChange(e.PropertyName);
     }
-    
+
     /// <summary>
     /// Called when a property on the underlying data changes to update visual elements
     /// </summary>
@@ -140,14 +153,14 @@ public abstract partial class NodeViewModel : ObservableObject, IDisposable
                 UpdateTitle();
                 TriggerPropertyChanged(nameof(Title));
                 break;
-                
+
             case "OutputSockets" or "InputSockets":
                 // SOCKET SYNC FIX: We no longer regenerate sockets here because:
                 // 1. Socket count changes are handled manually in Add*/Remove* methods
-                // 2. Destination changes are handled by direct socket subscription 
+                // 2. Destination changes are handled by direct socket subscription
                 // 3. Regenerating here breaks UI connections unnecessarily
                 break;
-                
+
             default:
                 // For other properties, just refresh the title in case it's derived
                 UpdateTitle();
@@ -155,7 +168,7 @@ public abstract partial class NodeViewModel : ObservableObject, IDisposable
                 break;
         }
     }
-    
+
     /// <summary>
     /// Update the node title - override in derived classes for custom title logic
     /// </summary>
@@ -167,7 +180,7 @@ public abstract partial class NodeViewModel : ObservableObject, IDisposable
             typeName = typeName[3..];
         if (typeName.EndsWith("Node"))
             typeName = typeName[..^4];
-            
+
         Title = typeName;
     }
 
@@ -179,15 +192,15 @@ public abstract partial class NodeViewModel : ObservableObject, IDisposable
         // Update title
         UpdateTitle();
         TriggerPropertyChanged(nameof(Title));
-        
+
         // Regenerate sockets
         GenerateSockets();
         TriggerPropertyChanged(nameof(Output));
         TriggerPropertyChanged(nameof(Input));
-        
+
         // Ensure all output connectors are subscribed for property panel sync
         EnsureSocketSubscriptions();
-        
+
         // Notify other properties that might be affected
         OnPropertyChanged(nameof(Details));
     }
@@ -225,7 +238,7 @@ public abstract partial class NodeViewModel : ObservableObject, IDisposable
     {
         // Refresh the property panel by notifying that the Data reference changed
         OnPropertyChanged(nameof(Data));
-        
+
         // Refresh the Graph Editor collections for socket-related changes
         if (propertyName is "OutputSockets" or "InputSockets")
         {
@@ -242,7 +255,7 @@ public abstract partial class NodeViewModel : ObservableObject, IDisposable
             RefreshFromData();
         }
     }
-    
+
     /// <summary>
     /// Refresh the node's visual state from the underlying data
     /// Override in derived classes to update specific visual elements
@@ -252,15 +265,15 @@ public abstract partial class NodeViewModel : ObservableObject, IDisposable
         // Update title
         UpdateTitle();
         OnPropertyChanged(nameof(Title));
-        
+
         // Regenerate sockets
         GenerateSockets();
         OnPropertyChanged(nameof(Output));
         OnPropertyChanged(nameof(Input));
-        
+
         // Ensure all output connectors are subscribed for property panel sync
         EnsureSocketSubscriptions();
-        
+
         // Refresh details if implemented by derived class
         if (this is IRefreshableDetails refreshable)
         {
@@ -295,7 +308,7 @@ public abstract partial class NodeViewModel : ObservableObject, IDisposable
                 {
                     notifyPropertyChanging.PropertyChanging -= DataOnPropertyChanging;
                 }
-                
+
                 // Unsubscribe from socket destination changes
                 foreach (var output in Output.OfType<SceneOutputConnectorViewModel>())
                 {
@@ -304,7 +317,7 @@ public abstract partial class NodeViewModel : ObservableObject, IDisposable
                         notifyCollection.CollectionChanged -= OnSocketDestinationsChanged;
                     }
                 }
-                
+
                 // Unsubscribe from property update service
                 NodePropertyUpdateService.NodePropertyUpdated -= OnNodePropertyUpdated;
                 Output.CollectionChanged -= OnOutputCollectionChanged;
@@ -325,7 +338,7 @@ public abstract partial class NodeViewModel : ObservableObject, IDisposable
         if (connector is SceneOutputConnectorViewModel sceneConnector && sceneConnector.Data != null)
         {
             var socket = sceneConnector.Data;
-            
+
             // Check if the destinations collection supports change notifications
             if (socket.Destinations is INotifyCollectionChanged notifyCollection)
             {
@@ -340,13 +353,13 @@ public abstract partial class NodeViewModel : ObservableObject, IDisposable
     /// Handles destination changes for individual sockets
     /// </summary>
     private void OnSocketDestinationsChanged(object? sender, NotifyCollectionChangedEventArgs e)
-    {        
+    {
         // Only refresh the property panel, don't regenerate connectors
         OnPropertyChanged(nameof(Data));
-        
+
         // Update UI collections so the Node Properties panel shows connection counts
         TriggerPropertyChanged(nameof(Output));
-        
+
         // Mark document dirty because a connection was added/removed (but not during initial loading)
         if (!IsInitialLoad)
         {
@@ -358,17 +371,17 @@ public abstract partial class NodeViewModel : ObservableObject, IDisposable
     /// Helper method for dynamic socket operations to notify UI and mark document dirty
     /// </summary>
     protected void NotifySocketsChanged()
-    {        
+    {
         if (DocumentViewModel != null)
         {
             var sceneGraphTab = DocumentViewModel.TabItemViewModels
                 .OfType<SceneGraphViewModel>()
                 .FirstOrDefault();
-                
+
             if (sceneGraphTab?.MainGraph is RedGraph graph)
             {
                 // Use reflection to call InvalidateConverterCacheForNode (same as destinations)
-                var invalidateMethod = graph.GetType().GetMethod("InvalidateConverterCacheForNode", 
+                var invalidateMethod = graph.GetType().GetMethod("InvalidateConverterCacheForNode",
                     System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
                 if (invalidateMethod != null)
                 {
@@ -376,13 +389,13 @@ public abstract partial class NodeViewModel : ObservableObject, IDisposable
                 }
             }
         }
-        
+
         if (Data is INotifyPropertyChanged notifyData)
         {
             // Try reflection approach for non-ObservableObject types
             var propertyChangedField = Data.GetType()
                 .GetField("PropertyChanged", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
-            
+
             if (propertyChangedField?.GetValue(Data) is PropertyChangedEventHandler handler)
             {
                 handler.Invoke(Data, new PropertyChangedEventArgs("OutputSockets"));
@@ -390,9 +403,9 @@ public abstract partial class NodeViewModel : ObservableObject, IDisposable
 
         }
 
-         
+
         TriggerPropertyChanged(nameof(Output));
-         
+
         // Only mark dirty if this is not during initial loading
         if (!IsInitialLoad)
         {

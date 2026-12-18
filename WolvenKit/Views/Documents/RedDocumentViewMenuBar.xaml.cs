@@ -278,6 +278,41 @@ namespace WolvenKit.Views.Documents
             }
         }
 
+        private void OnRenumberNodeIdsClick(object _, RoutedEventArgs e)
+        {
+            if (!Interactions.ShowQuestionYesNo(("Renumbering node IDs will not update references. Proceed anyway?",
+                    "Renumber node IDs?")))
+            {
+                return;
+            }
+
+            var graph = CurrentTab switch
+            {
+                QuestPhaseGraphViewModel questPhase => questPhase.MainGraph,
+                SceneGraphViewModel scene => scene.MainGraph,
+                _ => null
+            };
+
+            if (graph is null)
+            {
+                return;
+            }
+
+            try
+            {
+                var renumberedCount = graph.RenumberNodeIds();
+                _notificationService.Success(renumberedCount == 0
+                    ? "Node IDs are already in canvas order."
+                    : $"Renumbered IDs for {renumberedCount} graph nodes.");
+            }
+            catch (Exception ex)
+            {
+                _loggerService.Error("Could not renumber graph node IDs:");
+                _loggerService.Error(ex);
+                _notificationService.Error("Could not safely renumber graph node IDs. See the log for details.");
+            }
+        }
+
         private void OnGenerateMissingMaterialsClick(object _, RoutedEventArgs e)
         {
             var dialog = new CreateMaterialsDialog();

@@ -50,7 +50,7 @@
                             <TextBlock
                                 Margin="{DynamicResource WolvenKitMarginSmallRight}"
                                 VerticalAlignment="Center"
-                                FontSize="{DynamicResource WolvenKitFontSubTitle}"
+                                FontSize="{StaticResource WolvenKitFontSubTitle}"
                                 Text="{Binding}" />
                         </DataTemplate>
                     </Setter.Value>
@@ -69,6 +69,20 @@
                         Value="False">
                         <Setter Property="Background" Value="{DynamicResource WolvenKitGray12}" />
                         <Setter Property="Foreground" Value="{DynamicResource ForegroundColor_Grey_Inactive}" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+
+            <Style
+                x:Key="ShowGraphNodeIdMenuItemStyle"
+                BasedOn="{StaticResource MenuItemStyle}"
+                TargetType="{x:Type MenuItem}">
+                <Setter Property="Visibility" Value="Collapsed" />
+                <Style.Triggers>
+                    <DataTrigger
+                        Binding="{Binding Path=ContentType}"
+                        Value="{x:Static documents:RedDocumentItemType.Questphase}">
+                        <Setter Property="Visibility" Value="Visible" />
                     </DataTrigger>
                 </Style.Triggers>
             </Style>
@@ -372,6 +386,18 @@
                     </MenuItem.Icon>
                 </MenuItem>
                 <!-- Editor Mode end -->
+            </MenuItem>
+
+            <MenuItem
+                Style="{StaticResource ShowGraphNodeIdMenuItemStyle}"
+                Header="Renumber Node IDs"
+                Click="OnRenumberNodeIdsClick">
+                <MenuItem.Icon>
+                    <templates:IconBox
+                        IconPack="Material"
+                        Kind="SortNumericAscending"
+                        Foreground="{StaticResource WolvenKitYellow}" />
+                </MenuItem.Icon>
             </MenuItem>
 
             <!-- Materials: .mesh/.mi files -->
@@ -1088,6 +1114,19 @@
                             Foreground="White" />
                     </MenuItem.Icon>
                 </MenuItem>
+
+                <MenuItem
+                    Style="{StaticResource MenuItemStyle}"
+                    Header="Renumber Node IDs"
+                    Click="OnRenumberNodeIdsClick">
+                    <MenuItem.Icon>
+                        <templates:IconBox
+                            IconPack="Material"
+                            Kind="SortNumericAscending"
+                            Foreground="{StaticResource WolvenKitYellow}" />
+                    </MenuItem.Icon>
+                </MenuItem>
+
             </MenuItem>
 
             <!-- .app/.ent: CRUID -->
