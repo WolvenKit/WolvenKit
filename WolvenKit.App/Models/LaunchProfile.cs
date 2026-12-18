@@ -25,6 +25,10 @@ public class LaunchProfile
     [Display(Name = "Clean before build to prevent errors?")]
     public bool CleanAll { get; set; } = true;
 
+    [Category("Build and Install")]
+    [Display(Name = "Clean after build to save disk space?")]
+    public bool CleanAllPostBuild { get; set; } = false;
+
     /// <summary>
     /// Pack as REDMod
     /// </summary>
@@ -80,10 +84,6 @@ public class LaunchProfile
             _loadSaveName = value;
         }
     }
-
-    [Category("Game Launch")]
-    [Display(Name = "Clean after build to save disk space?")]
-    public bool CleanAllPostBuild { get; set; } = false;
 
     [Category("Game Launch")]
     [Display(Name = "Game Commandline Arguments")]
