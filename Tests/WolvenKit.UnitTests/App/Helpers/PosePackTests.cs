@@ -425,4 +425,55 @@ public class PosePackTests
             previous = index;
         }
     }
+
+    [Fact]
+    public void SplitRigsHaveDistinctRecordsAndFilterNpcLists()
+    {
+        var source = Source();
+        source.WomanAverage = true;
+        source.Clips[1].Include = true;
+        source.Clips[1].ForNpcs = false;
+        var stream = new YamlStream();
+        stream.Load(new StringReader(Pack(source).PhotoMode(splitCategories: true)));
+        var root = stream.Documents[0].RootNode;
+        Assert.Equal(2, ((YamlSequenceNode)root["photo_mode.character.poseCategories"]).Children.Count);
+        foreach (var (rig, npc) in new[] { ("male", "kerry"), ("female", "judy") })
+        {
+            var id = $"PhotoModePoses.author_my_pack_man_base_lean_{rig}";
+            Assert.Equal($"PhotoModePoseCategories.author_my_pack_{rig}", root[id]["category"].ToString());
+            Assert.Equal("lean", root[id]["animationName"].ToString());
+            Assert.Equal(2, ((YamlSequenceNode)root[$"photo_mode.character.{rig}Poses"]).Children.Count);
+            Assert.Equal(id, Assert.Single(((YamlSequenceNode)root[$"photo_mode.character.{npc}Poses"]).Children).ToString());
+        }
+    }
+
+    [Fact]
+    public void ExcludingNpcsRequiresAPlayerRig()
+    {
+        var source = Source();
+        source.Clips[0].ForNpcs = false;
+        Assert.DoesNotContain("kerryPoses", Pack(source).PhotoMode());
+        source.ManAverage = false;
+        source.ManBig = true;
+        Assert.Throws<InvalidDataException>(() => Pack(source).PhotoMode());
+    }
+
+    [Fact]
+    public void CategoryKeyAndNpcOptionsRoundTrip()
+    {
+        var source = Source();
+        source.Clips[0].ForNpcs = false;
+        var key = PosePack.DefaultCategoryKey("Hound", "hound_heres_johnny");
+        Assert.Equal("UI-Photomode-hound-heres-johnny", key);
+        var draft = new PosePackDraft("A", "B", "C", [source], true, false, true)
+            { CategoryKey = key, SplitCategories = true };
+        var saved = PosePackDraft.Parse(draft.Serialize());
+        Assert.True(saved.SplitCategories);
+        Assert.Equal(key, saved.CategoryKey);
+        Assert.False(saved.Sources[0].Clips[0].ForNpcs);
+        var loc = new PoseLocalization(false);
+        Assert.Contains(key, Pack(source).PhotoMode(loc, true, key));
+        Assert.Contains(key, System.Text.Encoding.ASCII.GetString(loc.Merge(null, out _)));
+        Assert.Throws<InvalidDataException>(() => Pack(source).PhotoMode(loc, true, "two words"));
+    }
 }

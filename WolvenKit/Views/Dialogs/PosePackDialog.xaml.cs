@@ -68,10 +68,12 @@ public partial class PosePackDialog : Window
 
     private void UpdateSuggestedPath()
     {
-        if (SuggestedPath is null)
+        if (SuggestedPath is null || CategoryKey is null || LocPath is null)
         {
             return;
         }
+        SuggestedKey.SetCurrentValue(TextBlock.TextProperty, string.IsNullOrWhiteSpace(CategoryKey.Text)
+            ? PosePack.DefaultCategoryKey(Author.Text, PackName.Text) : "");
         var suggestion = "";
         if (string.IsNullOrWhiteSpace(LocPath.Text))
         {
@@ -98,6 +100,8 @@ public partial class PosePackDialog : Window
         Localization = Localize.IsChecked == true,
         LocalizationPath = LocPath.Text,
         PoseNames = PoseNames.IsChecked == true,
+        CategoryKey = CategoryKey.Text,
+        SplitCategories = SplitCategories.IsChecked == true,
         LegacyNpc = LegacyNpc.IsChecked == true
     }.Serialize();
 
@@ -195,6 +199,8 @@ public partial class PosePackDialog : Window
             Localize.SetCurrentValue(CheckBox.IsCheckedProperty, draft.Localization);
             LocPath.SetCurrentValue(TextBox.TextProperty, draft.LocalizationPath);
             PoseNames.SetCurrentValue(CheckBox.IsCheckedProperty, draft.PoseNames);
+            CategoryKey.SetCurrentValue(TextBox.TextProperty, draft.CategoryKey ?? PosePack.LegacyCategoryKey(draft.Author, draft.Title));
+            SplitCategories.SetCurrentValue(CheckBox.IsCheckedProperty, draft.SplitCategories);
             LegacyNpc.SetCurrentValue(CheckBox.IsCheckedProperty, draft.LegacyNpc);
             foreach (var source in draft.Sources)
             {
@@ -396,7 +402,9 @@ public partial class PosePackDialog : Window
             var changed = new List<string>();
             if (Yaml.IsChecked == true)
             {
-                output.Add(Path.Combine(_project.GetResourceTweakDirectory(), pack.FileStem + ".yaml"), Encoding.UTF8.GetBytes(pack.PhotoMode(localization)));
+                output.Add(Path.Combine(_project.GetResourceTweakDirectory(), pack.FileStem + ".yaml"), Encoding.UTF8.GetBytes(pack.PhotoMode(
+                    localization, SplitCategories.IsChecked == true,
+                    string.IsNullOrWhiteSpace(CategoryKey.Text) ? SuggestedKey.Text : CategoryKey.Text)));
             }
             if (Xl.IsChecked == true)
             {
@@ -411,7 +419,7 @@ public partial class PosePackDialog : Window
             if (Lua.IsChecked == true)
             {
                 var lua = pack.WorldBuilder();
-                output.Add(Path.Combine(_project.GetResourceCETDirectory(), "entSpawner", "data", "poses", pack.FileStem + ".lua"), Encoding.UTF8.GetBytes(lua));
+                output.Add(Path.Combine(_project.ResourcesDirectory, "bin", "x64", "plugins", "cyber_engine_tweaks", "mods", "entSpawner", "data", "poses", pack.FileStem + ".lua"), Encoding.UTF8.GetBytes(lua));
             }
             if (output.Count == 0)
             {
@@ -422,6 +430,13 @@ public partial class PosePackDialog : Window
             var changes = changed.Count == 0 ? "" :
                 $"\n\nUpdate {changed.Count} existing localization key(s):\n" + string.Join("\n", changed.Take(6)) +
                 (changed.Count > 6 ? "\n…" : "");
+            if (sender == PreviewFiles)
+            {
+                var paths = output.Keys.Select(path =>
+                    $"{(existing.Contains(path) ? "Update" : "Create")}  {Path.GetRelativePath(_project.ProjectDirectory, path)}");
+                MessageBox.Show(this, string.Join("\n", paths) + changes, "Output preview");
+                return;
+            }
             if (existing.Count > 0 && MessageBox.Show(this,
                     "Replace these files?\n" + string.Join("\n", existing) + changes, Title, MessageBoxButton.YesNo,
                     MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
@@ -454,10 +469,22 @@ public partial class PosePackDialog : Window
 
 public sealed class PoseIdConverter : IMultiValueConverter
 {
-    public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture) =>
-        values is [string author, string pack, string group, string animation]
-            ? PosePack.PoseId(author.Trim(), pack.Trim(), group, animation)
-            : "";
+    public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
+    {
+        if (values is not [string author, string pack, string group, string animation, bool split, bool npcs,
+            bool woman, bool man, bool big, bool massive, bool cat])
+        {
+            return "";
+        }
+        var id = PosePack.PoseId(author.Trim(), pack.Trim(), group, animation);
+        if (!split)
+        {
+            return id;
+        }
+        var rigs = new[] { ("Female", woman), ("Male", man), ("Man Big", big && npcs),
+            ("Massive", massive && npcs), ("Cat", cat && npcs) };
+        return string.Join(", ", rigs.Where(r => r.Item2).Select(r => id + PosePack.RigSuffix(r.Item1)));
+    }
 
     public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture) =>
         throw new NotSupportedException();

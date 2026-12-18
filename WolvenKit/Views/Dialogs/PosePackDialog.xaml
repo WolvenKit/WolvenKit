@@ -22,11 +22,11 @@
             <UniformGrid Columns="3" Margin="0,0,0,14">
                 <StackPanel Margin="0,0,8,0">
                     <Label Content="Author" />
-                    <TextBox x:Name="Author" />
+                    <TextBox x:Name="Author" TextChanged="PathChanged" />
                 </StackPanel>
                 <StackPanel Margin="0,0,8,0">
                     <Label Content="Pack name" />
-                    <TextBox x:Name="PackName" />
+                    <TextBox x:Name="PackName" TextChanged="PathChanged" />
                 </StackPanel>
                 <StackPanel>
                     <Label Content="Photo Mode category name or localization key" />
@@ -58,10 +58,18 @@
                           ToolTip="Generate YAML and ArchiveXL with a localized category. Enter the category text above." />
                 <CheckBox x:Name="PoseNames" Content="Localize pose names" Margin="0,0,16,0"
                           IsEnabled="{Binding IsChecked, ElementName=Localize}" />
+                <CheckBox x:Name="SplitCategories" Content="Separate categories by rig" Margin="0,0,16,0"
+                          ToolTip="Create separate category and pose records for each rig with the same visible category name." />
                 <CheckBox x:Name="LegacyNpc" Content="Legacy NPC / NPV replacers"
                           ToolTip="Add legacy replacer paths for the selected Man Average and Woman Average sets. Requires matching replacer entities." />
             </WrapPanel>
             <DockPanel IsEnabled="{Binding IsChecked, ElementName=Localize}">
+                <Label Content="Category key" />
+                <Grid Width="320" ToolTip="Clear to use the generated key. Match secondaryKey when updating an existing category.">
+                    <TextBox x:Name="CategoryKey" TextChanged="PathChanged" />
+                    <TextBlock x:Name="SuggestedKey" Margin="6,0" VerticalAlignment="Center"
+                               Opacity="0.75" IsHitTestVisible="False" TextTrimming="CharacterEllipsis" />
+                </Grid>
                 <Label Content="Localization path" />
                 <Grid ToolTip="Enter a path relative to the archive folder. Clear it to use the suggested path.">
                     <TextBox x:Name="LocPath" TextChanged="PathChanged" />
@@ -74,6 +82,7 @@
             <DockPanel>
                 <Button DockPanel.Dock="Right" Content="Close" IsCancel="True" />
                 <Button DockPanel.Dock="Right" x:Name="Generate" Content="Generate files" Click="Save" />
+                <Button DockPanel.Dock="Right" x:Name="PreviewFiles" Content="Preview files" Click="Save" />
                 <CheckBox x:Name="Yaml" Content="Photo Mode YAML" IsChecked="True" VerticalAlignment="Center" Margin="0,0,20,0" />
                 <CheckBox x:Name="Xl" Content="ArchiveXL" IsChecked="True" VerticalAlignment="Center" Margin="0,0,20,0" />
                 <CheckBox x:Name="Lua" Content="World Builder Lua" IsChecked="False" VerticalAlignment="Center" />
@@ -94,11 +103,11 @@
                 <StackPanel Orientation="Horizontal" Margin="0,12,0,4"
                             ToolTip="Assign this set to the Photo Mode characters for each selected rig.">
                     <TextBlock Text="Photo Mode rigs" VerticalAlignment="Center" FontWeight="SemiBold" />
-                    <CheckBox Margin="20,0,0,0" Content="Woman Average" IsChecked="{Binding WomanAverage}" />
-                    <CheckBox Margin="20,0,0,0" Content="Man Average" IsChecked="{Binding ManAverage}" />
-                    <CheckBox Margin="20,0,0,0" Content="Man Big" IsChecked="{Binding ManBig}" />
-                    <CheckBox Margin="20,0,0,0" Content="Massive" ToolTip="Adam Smasher" IsChecked="{Binding Massive}" />
-                    <CheckBox Margin="20,0,0,0" Content="Cat" ToolTip="Nibbles" IsChecked="{Binding Cat}" />
+                    <CheckBox Margin="20,0,0,0" Content="Woman Average" x:Name="RigWomanAverage" IsChecked="{Binding WomanAverage}" />
+                    <CheckBox Margin="20,0,0,0" Content="Man Average" x:Name="RigManAverage" IsChecked="{Binding ManAverage}" />
+                    <CheckBox Margin="20,0,0,0" Content="Man Big" x:Name="RigManBig" IsChecked="{Binding ManBig}" />
+                    <CheckBox Margin="20,0,0,0" Content="Massive" ToolTip="Adam Smasher" x:Name="RigMassive" IsChecked="{Binding Massive}" />
+                    <CheckBox Margin="20,0,0,0" Content="Cat" ToolTip="Nibbles" x:Name="RigCat" IsChecked="{Binding Cat}" />
                 </StackPanel>
                 <TextBlock Text="This animation set is excluded from generation." Foreground="{DynamicResource WolvenKitYellow}" FontWeight="SemiBold" Margin="0,6,0,0">
                     <TextBlock.Style>
@@ -131,6 +140,15 @@
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="NPCs" Width="52">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <CheckBox IsChecked="{Binding ForNpcs, UpdateSourceTrigger=PropertyChanged}"
+                                          ToolTip="Clear to list this pose only for V in Photo Mode YAML."
+                                          HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
                     <DataGridTextColumn Header="Animation" Binding="{Binding Name}" IsReadOnly="True" Width="2*" />
                     <DataGridTemplateColumn Header="YAML pose ID" Width="SizeToCells" MinWidth="170" MaxWidth="480" IsReadOnly="True">
                         <DataGridTemplateColumn.CellTemplate>
@@ -143,6 +161,13 @@
                                             <Binding ElementName="PackName" Path="Text" />
                                             <Binding ElementName="GroupName" Path="Text" />
                                             <Binding Path="Name" />
+                                            <Binding ElementName="SplitCategories" Path="IsChecked" />
+                                            <Binding Path="ForNpcs" />
+                                            <Binding ElementName="RigWomanAverage" Path="IsChecked" />
+                                            <Binding ElementName="RigManAverage" Path="IsChecked" />
+                                            <Binding ElementName="RigManBig" Path="IsChecked" />
+                                            <Binding ElementName="RigMassive" Path="IsChecked" />
+                                            <Binding ElementName="RigCat" Path="IsChecked" />
                                         </MultiBinding>
                                     </TextBlock.Text>
                                 </TextBlock>

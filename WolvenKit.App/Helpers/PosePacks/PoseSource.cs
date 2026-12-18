@@ -12,6 +12,7 @@ public sealed partial class PoseClip(string name, float duration) : CommunityToo
 {
     public string Name { get; } = name;
     public float Duration { get; } = duration;
+    public bool ForNpcs { get; set; } = true;
     public bool Include { get; set; } = true;
     public string Label { get; set; } = DisplayName(name);
 

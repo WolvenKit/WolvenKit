@@ -12,6 +12,8 @@ public sealed record PosePackDraft(string Author, string Title, string Category,
     public int Version { get; init; } = 1;
     public bool Localization { get; init; }
     public bool PoseNames { get; init; }
+    public bool SplitCategories { get; init; }
+    public string? CategoryKey { get; init; }
     public bool LegacyNpc { get; init; }
     public string LocalizationPath { get; init; } = "";
 

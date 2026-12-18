@@ -199,21 +199,25 @@ public sealed class PosePack(string author, string title, string category, IEnum
         return text.AppendLine("}").ToString();
     }
 
-    public string PhotoMode(PoseLocalization? localization = null)
-    {
-        var prefix = "UI-Photomode-" + PackId(author, title, "");
-        var categoryLabel = localization?.Register(prefix, category.Trim()) ?? category.Trim();
-        var key = "PhotoModePoseCategories." + Id;
-        var yaml = new StringBuilder();
-        yaml.AppendLine("# Pose categories");
-        yaml.AppendLine($"{key}:");
-        yaml.AppendLine("  $base: PhotoModePoseCategories.idleCategory");
-        yaml.AppendLine($"  categoryName: {key}");
-        yaml.AppendLine($"  displayName: {Quote(categoryLabel)}");
-        yaml.AppendLine();
-        yaml.AppendLine("photo_mode.character.poseCategories:");
-        yaml.AppendLine($"  - !append-once {key}");
+    public static string DefaultCategoryKey(string author, string title) =>
+        "UI-Photomode-" + Regex.Replace(PackId(author, title), "_+", "-");
 
+    public static string LegacyCategoryKey(string author, string title) =>
+        "UI-Photomode-" + PackId(author, title, "");
+
+    public static string RigSuffix(string rig) => "_" + Identifier(rig).ToLowerInvariant();
+
+    public string PhotoMode(PoseLocalization? localization = null, bool splitCategories = false, string? categoryKey = null)
+    {
+        var prefix = string.IsNullOrWhiteSpace(categoryKey) ? LegacyCategoryKey(author, title) : categoryKey.Trim();
+        if (localization != null && !Regex.IsMatch(prefix, @"\AUI-Photomode-[a-zA-Z0-9][a-zA-Z0-9_-]*\z"))
+        {
+            throw new InvalidDataException("Use UI-Photomode- followed by letters, digits, hyphens or underscores.");
+        }
+        var categoryLabel = localization?.Register(prefix, category.Trim()) ?? category.Trim();
+        var baseKey = "PhotoModePoseCategories." + Id;
+        var categories = new List<string>();
+        var yaml = new StringBuilder();
         yaml.AppendLine();
         yaml.AppendLine("# Pose definitions");
         var lists = new Dictionary<string, List<string>>();
@@ -233,43 +237,73 @@ public sealed class PosePack(string author, string title, string category, IEnum
                 {
                     throw new InvalidDataException($"{clip.Name} needs a time from 0 to {clip.Duration} seconds. Use a decimal point.");
                 }
-                var record = PoseId(author, title, source.Group, clip.Name);
-                if (!records.Add(record))
+                var eligible = targets.Where(t => clip.ForNpcs || t is "male" or "female").ToArray();
+                if (eligible.Length == 0)
                 {
-                    throw new InvalidDataException($"Duplicate record {record}. Use distinct group names for different sets.");
+                    throw new InvalidDataException($"{clip.Name} needs NPCs enabled or an Average rig for V.");
                 }
-                var config = clip.Prop.Trim();
-                if (Regex.IsMatch(config, @"\AItems\.[A-Za-z0-9_]+\z") && clip.Hand is "Left" or "Right")
+                foreach (var variant in eligible.GroupBy(t => splitCategories ? RigSuffix(PoseSource.TargetGroup(t)) : ""))
                 {
-                    var item = config;
-                    config = $"POSE_PROP_{Id}_{item[6..]}_{clip.Hand}";
-                    props[config] = $"{config}:AddItemId={item},AttachmentSlots.Weapon{clip.Hand}";
-                }
-                else if (!Regex.IsMatch(config, @"\APOSE_[A-Za-z0-9_]+\z"))
-                {
-                    throw new InvalidDataException($"{clip.Name} needs a POSE_* config or Items.* record.");
-                }
-
-                yaml.AppendLine();
-                yaml.AppendLine($"{record}:");
-                yaml.AppendLine("  $base: PhotoModePoses.idle_stand_01");
-                yaml.AppendLine($"  acceptedWeaponConfig: {config}");
-                yaml.AppendLine($"  animationName: {Quote(clip.Name)}");
-                yaml.AppendLine($"  animationTime: {time.ToString("R", CultureInfo.InvariantCulture)}");
-                yaml.AppendLine($"  category: {key}");
-                var label = localization?.Register($"{prefix}-{Identifier(source.Group)}-{Identifier(clip.Name)}",
-                    clip.Label.Trim(), pose: true) ?? clip.Label.Trim();
-                yaml.AppendLine($"  displayName: {Quote(label)}");
-                foreach (var target in targets)
-                {
-                    if (!lists.TryGetValue(target, out var list))
+                    var key = baseKey + variant.Key;
+                    if (!categories.Contains(key))
                     {
-                        lists.Add(target, list = []);
+                        categories.Add(key);
                     }
-                    list.Add(record);
+                    var record = PoseId(author, title, source.Group, clip.Name) + variant.Key;
+                    if (!records.Add(record))
+                    {
+                        throw new InvalidDataException($"Duplicate record {record}. Use distinct group names for different sets.");
+                    }
+                    var config = clip.Prop.Trim();
+                    if (Regex.IsMatch(config, @"\AItems\.[A-Za-z0-9_]+\z") && clip.Hand is "Left" or "Right")
+                    {
+                        var item = config;
+                        config = $"POSE_PROP_{Id}_{item[6..]}_{clip.Hand}";
+                        props[config] = $"{config}:AddItemId={item},AttachmentSlots.Weapon{clip.Hand}";
+                    }
+                    else if (!Regex.IsMatch(config, @"\APOSE_[A-Za-z0-9_]+\z"))
+                    {
+                        throw new InvalidDataException($"{clip.Name} needs a POSE_* config or Items.* record.");
+                    }
+
+                    yaml.AppendLine();
+                    yaml.AppendLine($"{record}:");
+                    yaml.AppendLine("  $base: PhotoModePoses.idle_stand_01");
+                    yaml.AppendLine($"  acceptedWeaponConfig: {config}");
+                    yaml.AppendLine($"  animationName: {Quote(clip.Name)}");
+                    yaml.AppendLine($"  animationTime: {time.ToString("R", CultureInfo.InvariantCulture)}");
+                    yaml.AppendLine($"  category: {key}");
+                    var label = localization?.Register($"{prefix}-{Identifier(source.Group)}-{Identifier(clip.Name)}",
+                        clip.Label.Trim(), pose: true) ?? clip.Label.Trim();
+                    yaml.AppendLine($"  displayName: {Quote(label)}");
+                    foreach (var target in variant)
+                    {
+                        if (!lists.TryGetValue(target, out var list))
+                        {
+                            lists.Add(target, list = []);
+                        }
+                        list.Add(record);
+                    }
                 }
             }
         }
+
+        var header = new StringBuilder();
+        header.AppendLine("# Pose categories");
+        foreach (var key in categories)
+        {
+            header.AppendLine($"{key}:");
+            header.AppendLine("  $base: PhotoModePoseCategories.idleCategory");
+            header.AppendLine($"  categoryName: {key}");
+            header.AppendLine($"  displayName: {Quote(categoryLabel)}");
+            header.AppendLine();
+        }
+        header.AppendLine("photo_mode.character.poseCategories:");
+        foreach (var key in categories)
+        {
+            header.AppendLine($"  - !append-once {key}");
+        }
+        yaml.Insert(0, header.ToString());
 
         if (props.Count > 0)
         {
@@ -282,12 +316,12 @@ public sealed class PosePack(string author, string title, string category, IEnum
             }
         }
         // Each rig has an independent list even when it shares every pose with another rig.
-        var groups = lists.GroupBy(pair => PoseSource.TargetGroup(pair.Key))
-            .OrderBy(group => group.Key switch { "Male" => 0, "Female" => 1, _ => 2 }).ToList();
+        var groups = lists.GroupBy(pair => (Rig: PoseSource.TargetGroup(pair.Key), Records: string.Join("\n", pair.Value)))
+            .OrderBy(group => group.Key.Rig switch { "Male" => 0, "Female" => 1, _ => 2 }).ToList();
         foreach (var group in groups)
         {
             yaml.AppendLine();
-            yaml.AppendLine($"# {group.Key} poses");
+            yaml.AppendLine($"# {group.Key.Rig} poses");
             var first = group.First();
             var anchor = $"{Id}_{first.Key}NPCs";
             yaml.AppendLine($"photo_mode.character.{first.Key}Poses: &{anchor}");
@@ -300,7 +334,7 @@ public sealed class PosePack(string author, string title, string category, IEnum
         foreach (var group in groups.Where(group => group.Skip(1).Any()))
         {
             yaml.AppendLine();
-            yaml.AppendLine($"# {group.Key} NPCs");
+            yaml.AppendLine($"# {group.Key.Rig} NPCs");
             var anchor = $"{Id}_{group.First().Key}NPCs";
             foreach (var target in group.Skip(1))
             {
