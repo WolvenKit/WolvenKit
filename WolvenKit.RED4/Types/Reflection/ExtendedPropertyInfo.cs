@@ -158,6 +158,16 @@ public class ExtendedPropertyInfo
     {
         SetDefaultValue();
 
+        if (DefaultValue is CVariant { Value: null, TypeName: null } && value is null)
+        {
+            return true;
+        }
+
+        if (DefaultValue is null && value is CVariant { Value: null, TypeName: null })
+        {
+            return true;
+        }
+
         return Equals(DefaultValue, value);
     }
 }

@@ -251,16 +251,22 @@ public class Red4Writer : IDisposable
 
     public virtual void Write(CVariant val)
     {
-        ArgumentNullException.ThrowIfNull(val.Value);
-
-        var typeName = RedReflection.GetRedTypeFromCSType(val.Value.GetType(), Flags.Empty);
+        var typeName = val.TypeName;
+        if (string.IsNullOrEmpty(typeName))
+        {
+            ArgumentNullException.ThrowIfNull(val.Value);
+            throw new ArgumentException("Variant type name cannot be empty.", nameof(val));
+        }
 
         CNameRef.Add(_writer.BaseStream.Position, typeName);
         _writer.Write(GetStringIndex(typeName));
 
         var pos = _writer.BaseStream.Position;
         _writer.Write(0);
-        Write(val.Value);
+        if (val.Value != null)
+        {
+            Write(val.Value);
+        }
         var bytesWritten = (uint)(_writer.BaseStream.Position - pos);
 
         _writer.BaseStream.Position -= bytesWritten;

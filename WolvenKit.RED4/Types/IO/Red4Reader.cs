@@ -281,6 +281,10 @@ public partial class Red4Reader : IErrorHandler, IDataCollector, IDisposable
         {
             result.Value = Read(redTypeInfos, size);
         }
+        else
+        {
+            result.TypeName = redType;
+        }
 
         return result;
     }

@@ -3,7 +3,27 @@ namespace WolvenKit.RED4.Types;
 [RED("Variant")]
 public class CVariant : IRedPrimitive, IEquatable<CVariant>
 {
-    public IRedType? Value { get; set; }
+    private IRedType? _value;
+    private string? _typeName;
+
+    public IRedType? Value
+    {
+        get => _value;
+        set
+        {
+            _value = value;
+            if (value != null)
+            {
+                _typeName = null;
+            }
+        }
+    }
+
+    public string? TypeName
+    {
+        get => _value != null ? RedReflection.GetRedTypeFromCSType(_value.GetType(), Flags.Empty) : _typeName;
+        set => _typeName = _value == null ? value : null;
+    }
 
     public bool Equals(CVariant? other)
     {
@@ -17,7 +37,12 @@ public class CVariant : IRedPrimitive, IEquatable<CVariant>
             return true;
         }
 
-        return Equals(Value, other.Value);
+        if (_value != null || other._value != null)
+        {
+            return Equals(_value, other._value);
+        }
+
+        return string.Equals(_typeName, other._typeName, StringComparison.Ordinal);
     }
 
     public override bool Equals(object? obj)
@@ -40,5 +65,8 @@ public class CVariant : IRedPrimitive, IEquatable<CVariant>
         return Equals((CVariant)obj);
     }
 
-    public override int GetHashCode() => (Value != null ? Value.GetHashCode() : 0);
+    public override int GetHashCode() =>
+        _value != null
+            ? _value.GetHashCode()
+            : (_typeName != null ? _typeName.GetHashCode(StringComparison.Ordinal) : 0);
 }
