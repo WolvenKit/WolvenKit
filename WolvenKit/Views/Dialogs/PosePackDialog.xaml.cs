@@ -388,9 +388,9 @@ public partial class PosePackDialog : Window
                 throw new InvalidDataException("Select Photo Mode YAML and ArchiveXL to generate localization.");
             }
             if (LegacyNpc.IsChecked == true && (Xl.IsChecked != true ||
-                !_sources.Any(s => s.Included && s.ManAverage && s.Clips.Any(c => c.Include))))
+                !_sources.Any(s => s.Included && (s.ManAverage || s.WomanAverage) && s.Clips.Any(c => c.Include))))
             {
-                throw new InvalidDataException("Legacy NPC compatibility requires ArchiveXL and a selected Man Average set.");
+                throw new InvalidDataException("Legacy NPC compatibility requires ArchiveXL and a selected Man Average or Woman Average set.");
             }
             var locPath = localization == null ? null : pack.LocalizationPath(LocPath.Text);
             var changed = new List<string>();

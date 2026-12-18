@@ -24,7 +24,7 @@ public sealed class PosePack(string author, string title, string category, IEnum
     }
 
     public static string PoseId(string author, string title, string group, string animation) =>
-        $"PhotoModePoses.{PackId(author, title)}_{Identifier(group)}_{Identifier(animation)}";
+        $"PhotoModePoses.{PackId(author, title)}_{Identifier(group).ToLowerInvariant()}_{Identifier(animation).ToLowerInvariant()}";
 
     public static IEnumerable<string> ConfigurationNames(IEnumerable<string> definitions) =>
         definitions.Select(line => line.Split(':', 2)[0].Trim())
@@ -128,14 +128,23 @@ public sealed class PosePack(string author, string title, string category, IEnum
                 }
             }
 
+            text.AppendLine("  # Photo Mode scopes");
             Register(source.WomanAverage, "photomode_wa.ent");
             Register(source.ManAverage, "photomode_ma.ent");
             Register(source.ManBig, "photomode_mb.ent");
             Register(source.Massive, "photomode_mm.ent");
             Register(source.Cat, "photomode_cat.ent");
+            const string folder = @"base\characters\entities\photomode_replacer\";
+            if (legacyNpc && source.WomanAverage)
+            {
+                text.AppendLine("  # Female NPC replacers");
+                Register(true, folder + "photomode_npc_woman_average.ent");
+                Register(true, folder + "photomode_npc_npv_fem1.ent");
+                Register(true, folder + "photomode_npc_npv_fem2.ent");
+            }
             if (legacyNpc && source.ManAverage)
             {
-                const string folder = @"base\characters\entities\photomode_replacer\";
+                text.AppendLine("  # Male NPC replacers");
                 Register(true, folder + "photomode_npc_man_average.ent");
                 Register(true, folder + "photomode_npc_npv_masc1.ent");
                 Register(true, folder + "photomode_npc_npv_masc2.ent");
@@ -196,6 +205,7 @@ public sealed class PosePack(string author, string title, string category, IEnum
         var categoryLabel = localization?.Register(prefix, category.Trim()) ?? category.Trim();
         var key = "PhotoModePoseCategories." + Id;
         var yaml = new StringBuilder();
+        yaml.AppendLine("# Pose categories");
         yaml.AppendLine($"{key}:");
         yaml.AppendLine("  $base: PhotoModePoseCategories.idleCategory");
         yaml.AppendLine($"  categoryName: {key}");
@@ -204,6 +214,8 @@ public sealed class PosePack(string author, string title, string category, IEnum
         yaml.AppendLine("photo_mode.character.poseCategories:");
         yaml.AppendLine($"  - !append-once {key}");
 
+        yaml.AppendLine();
+        yaml.AppendLine("# Pose definitions");
         var lists = new Dictionary<string, List<string>>();
         var props = new Dictionary<string, string>();
         var records = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -270,7 +282,9 @@ public sealed class PosePack(string author, string title, string category, IEnum
             }
         }
         // Each rig has an independent list even when it shares every pose with another rig.
-        foreach (var group in lists.GroupBy(pair => PoseSource.TargetGroup(pair.Key)))
+        var groups = lists.GroupBy(pair => PoseSource.TargetGroup(pair.Key))
+            .OrderBy(group => group.Key switch { "Male" => 0, "Female" => 1, _ => 2 }).ToList();
+        foreach (var group in groups)
         {
             yaml.AppendLine();
             yaml.AppendLine($"# {group.Key} poses");
@@ -281,6 +295,13 @@ public sealed class PosePack(string author, string title, string category, IEnum
             {
                 yaml.AppendLine($"  - !append-once {record}");
             }
+        }
+
+        foreach (var group in groups.Where(group => group.Skip(1).Any()))
+        {
+            yaml.AppendLine();
+            yaml.AppendLine($"# {group.Key} NPCs");
+            var anchor = $"{Id}_{group.First().Key}NPCs";
             foreach (var target in group.Skip(1))
             {
                 yaml.AppendLine($"photo_mode.character.{target.Key}Poses: *{anchor}");

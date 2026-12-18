@@ -58,8 +58,8 @@
                           ToolTip="Generate YAML and ArchiveXL with a localized category. Enter the category text above." />
                 <CheckBox x:Name="PoseNames" Content="Localize pose names" Margin="0,0,16,0"
                           IsEnabled="{Binding IsChecked, ElementName=Localize}" />
-                <CheckBox x:Name="LegacyNpc" Content="Legacy NPC compatibility (Man Average)"
-                          ToolTip="Also register the three male Photo Mode replacer entities in ArchiveXL." />
+                <CheckBox x:Name="LegacyNpc" Content="Legacy NPC / NPV replacers"
+                          ToolTip="Add legacy replacer paths for the selected Man Average and Woman Average sets. Requires matching replacer entities." />
             </WrapPanel>
             <DockPanel IsEnabled="{Binding IsChecked, ElementName=Localize}">
                 <Label Content="Localization path" />

@@ -81,7 +81,7 @@ public class PosePackTests
         var yaml = pack.PhotoMode();
         Assert.DoesNotContain("Author_My_Pack", yaml);
         Assert.Contains("PhotoModePoseCategories.author_my_pack", yaml);
-        Assert.Contains("PhotoModePoses.author_my_pack_man_base_Kerry_Guitar1", yaml);
+        Assert.Contains("PhotoModePoses.author_my_pack_man_base_kerry_guitar1", yaml);
         Assert.Contains("POSE_PROP_author_my_pack_MyGuitar_Right:AddItemId=Items.MyGuitar", yaml);
         Assert.Contains("&author_my_pack_maleNPCs", yaml);
         Assert.Contains("*author_my_pack_maleNPCs", yaml);
@@ -386,5 +386,43 @@ public class PosePackTests
         Assert.Contains("displayName: \"Custom  Baked\"", pack.PhotoMode());
         Assert.Contains("= \"Custom  Baked\"", pack.WorldBuilder());
         Assert.DoesNotContain("houndhound", pack.PhotoMode(new PoseLocalization(true)));
+    }
+
+    [Fact]
+    public void ReplacerPathsFollowTheirOwnAnimationSet()
+    {
+        var male = Source();
+        male.DepotPath = "poses/pma.anims";
+        var female = new PoseSource("pwa.anims", "woman_base.rig", [new PoseClip("Table_B_Baked", 1)])
+        {
+            DepotPath = "poses/pwa.anims", Group = "Woman_Base"
+        };
+        var pack = Pack(female, male);
+        var xl = new YamlStream();
+        xl.Load(new StringReader(pack.ArchiveXL(null, true)));
+        var rows = (YamlSequenceNode)xl.Documents[0].RootNode["animations"];
+        Assert.Equal(8, rows.Children.Count);
+        foreach (var row in rows.Children)
+        {
+            var entity = row["entity"].ToString();
+            var isFemale = entity == "photomode_wa.ent" || entity.Contains("_woman_") || entity.Contains("_fem");
+            Assert.Equal(isFemale ? @"poses\pwa.anims" : @"poses\pma.anims", row["set"].ToString());
+        }
+        Assert.Contains("photomode_npc_npv_fem2.ent", Pack(female).ArchiveXL(null, true));
+        Assert.DoesNotContain("npv_masc", Pack(female).ArchiveXL(null, true));
+        Assert.DoesNotContain("npv_fem", Pack(male).ArchiveXL(null, true));
+        Assert.DoesNotContain("photomode_replacer", pack.ArchiveXL());
+        var yaml = pack.PhotoMode();
+        Assert.Contains("PhotoModePoses.author_my_pack_woman_base_table_b_baked:", yaml);
+        Assert.Contains("animationName: \"Table_B_Baked\"", yaml);
+        Assert.Contains("displayName: \"Table B\"", yaml);
+        var sections = new[] { "# Pose categories", "# Pose definitions", "# Male poses", "# Female poses", "# Male NPCs", "# Female NPCs" };
+        var previous = -1;
+        foreach (var heading in sections)
+        {
+            var index = yaml.IndexOf(heading, System.StringComparison.Ordinal);
+            Assert.True(index > previous);
+            previous = index;
+        }
     }
 }
