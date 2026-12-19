@@ -7,6 +7,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Data;
@@ -56,7 +57,19 @@ public partial class TweakBrowserViewModel : ToolViewModel
     [ObservableProperty] private string _searchText = string.Empty;
     [ObservableProperty] private bool _showNonResolvableEntries;
     [ObservableProperty] private bool _showInlineEntries;
-    [ObservableProperty] private string _selectedRecordType = "";
+    [ObservableProperty] private string _recordFilter = "";
+    private List<TweakEntry> _allRecords = [];
+    private List<TweakEntry> _allFlats = [];
+    private List<TweakEntry> _allQueries = [];
+    private List<TweakEntry> _allGroupTags = [];
+    private CancellationTokenSource? _recordScan;
+    private CancellationTokenSource? _otherScan;
+
+    /// <summary>Records in a folder per record type (Item, Character, Vehicle...), as CET's TweakDB browser shows them.</summary>
+    [ObservableProperty] private bool _groupRecordsByType;
+
+    /// <summary>The records selected in the list (Ctrl / Shift + click), for the actions on several at once.</summary>
+    public IReadOnlyList<TweakEntry> SelectedRecordEntries { get; set; } = [];
 
     [ObservableProperty] private TweakEntry? _selectedRecordEntry;
     [ObservableProperty] private TweakEntry? _selectedFlatEntry;
@@ -97,9 +110,13 @@ public partial class TweakBrowserViewModel : ToolViewModel
         {
             case nameof(SearchText):
             case nameof(ShowNonResolvableEntries):
+                StartSearch();
+                break;
+
             case nameof(ShowInlineEntries):
-            case nameof(SelectedRecordType):
-                Refresh();
+            case nameof(RecordFilter):
+            case nameof(GroupRecordsByType):
+                StartSearch(recordsOnly: true);
                 break;
 
             case nameof(SelectedRecordEntry):
@@ -187,10 +204,13 @@ public partial class TweakBrowserViewModel : ToolViewModel
 
     [ObservableProperty] private List<string> _recordTypes = new();
 
-    public string RecordsHeader => $"Records ({Records.Cast<object>().Count()})";
-    public string FlatsHeader => $"Flats ({Flats.Cast<object>().Count()})";
-    public string QueriesHeader => $"Queries ({Queries.Cast<object>().Count()})";
-    public string GroupTagsHeader => $"GroupTags ({GroupTags.Cast<object>().Count()})";
+    private static int ViewCount(ICollectionView view) =>
+        view is CollectionView collection ? collection.Count : view.Cast<object>().Count();
+
+    public string RecordsHeader => $"Records ({ViewCount(Records)})";
+    public string FlatsHeader => $"Flats ({ViewCount(Flats)})";
+    public string QueriesHeader => $"Queries ({ViewCount(Queries)})";
+    public string GroupTagsHeader => $"GroupTags ({ViewCount(GroupTags)})";
 
     public ObservableCollection<ChunkViewModel> SelectedRecord { get; set; } = new();
     public ObservableCollection<ChunkViewModel> SelectedFlat { get; set; } = new();
@@ -224,35 +244,17 @@ public partial class TweakBrowserViewModel : ToolViewModel
         var queries = PrepareList(TweakDBService.GetQueries());
         var groupTags = PrepareList(TweakDBService.GetGroupTags());
 
-        var classes = new List<string> { "" };
-        foreach (var record in records)
-        {
-            if (!classes.Contains(record.RecordTypeName.NotNull()))
-            {
-                classes.Add(record.RecordTypeName);
-            }
-        }
-        classes.Sort();
+        var classes = records.Select(r => r.RecordTypeName ?? "").Append("").Distinct().Order().ToList();
 
         DispatcherHelper.RunOnMainThread(() =>
         {
             RecordTypes = classes;
-
-            Records = CollectionViewSource.GetDefaultView(records);
-            Records.Filter = Filter;
-
-            Flats = CollectionViewSource.GetDefaultView(flats);
-            Flats.Filter = Filter;
-
-            Queries = CollectionViewSource.GetDefaultView(queries);
-            Queries.Filter = Filter;
-
-            GroupTags = CollectionViewSource.GetDefaultView(groupTags);
-            GroupTags.Filter = Filter;
-
-            Refresh();
-
+            _allRecords = records;
+            _allFlats = flats;
+            _allQueries = queries;
+            _allGroupTags = groupTags;
             IsLoading = false;
+            StartSearch(immediate: true);
             _notificationService.Success($"Tweak Browser is initialized");
         });
 
@@ -264,104 +266,226 @@ public partial class TweakBrowserViewModel : ToolViewModel
         }
     }
 
-    private void Refresh()
+    private sealed class RecordTypeGroup : GroupDescription
     {
-        SelectedRecordEntry = null;
-
-        Records.Refresh();
-        OnPropertyChanged(nameof(Records));
-        OnPropertyChanged(nameof(RecordsHeader));
-
-        Flats.Refresh();
-        OnPropertyChanged(nameof(FlatsHeader));
-
-        Queries.Refresh();
-        OnPropertyChanged(nameof(QueriesHeader));
-
-        GroupTags.Refresh();
-        OnPropertyChanged(nameof(GroupTagsHeader));
-
-        if (Records.OfType<TweakEntry>().Count() == 1)
-        {
-            SelectedRecordEntry = Records.OfType<TweakEntry>().First();
-        }
+        public override object GroupNameFromItem(object item, int level, CultureInfo culture) =>
+            ((TweakEntry)item).RecordTypeName ?? "";
     }
 
-    private bool Filter(object obj)
+    private void StartSearch(bool recordsOnly = false, bool immediate = false)
     {
-        var entry = (TweakEntry)obj;
-
-        if (!ShowNonResolvableEntries && !entry.IsResolved)
-        {
-            return false;
-        }
-
-        if (!ShowInlineEntries && entry.IsInlineRecord)
-        {
-            return false;
-        }
-
-        if (SelectedRecordType != "" && entry.RecordTypeName != SelectedRecordType)
-        {
-            return false;
-        }
-
-        if (string.IsNullOrEmpty(SearchText))
-        {
-            return true;
-        }
-
-        if (ulong.TryParse(SearchText, out var u1) && entry.Item == u1)
-        {
-            return true;
-        }
-
-        if (ulong.TryParse(SearchText, NumberStyles.HexNumber, CultureInfo.CurrentCulture, out var u2) && entry.Item == u2)
-        {
-            return true;
-        }
-
-        if (entry.IsResolved && entry.DisplayName.Contains(SearchText, StringComparison.InvariantCultureIgnoreCase))
-        {
-            return true;
-        }
-
-        return false;
-    }
-
-    private RelayCommand? convertToYAML;
-    public ICommand ConvertToYAML => convertToYAML ??= new RelayCommand(ExecuteConvertToYAML, () => true);
-
-    private void ExecuteConvertToYAML()
-    {
-        if (SelectedRecordEntry is null)
+        if (IsLoading)
         {
             return;
         }
+
+        _recordScan?.Cancel();
+        _recordScan = new CancellationTokenSource();
+        _ = SearchAsync(_recordScan, true, immediate);
+        if (!recordsOnly)
+        {
+            _otherScan?.Cancel();
+            _otherScan = new CancellationTokenSource();
+            _ = SearchAsync(_otherScan, false, immediate);
+        }
+    }
+
+    // Keep the last results on screen while typing. Only the latest request may replace them.
+    private async Task SearchAsync(CancellationTokenSource request, bool recordsOnly, bool immediate)
+    {
+        var token = request.Token;
+        try
+        {
+            if (!immediate)
+            {
+                await Task.Delay(180, token);
+            }
+
+            token.ThrowIfCancellationRequested();
+            var text = SearchText;
+            var unresolved = ShowNonResolvableEntries;
+            if (recordsOnly)
+            {
+                var source = _allRecords;
+                var filter = RecordFilter;
+                var inline = ShowInlineEntries;
+                var grouped = GroupRecordsByType;
+                var matches = await Task.Run(() =>
+                {
+                    var search = new TweakSearch(text);
+                    var rows = TweakSearch.Filter(source, entry =>
+                        (inline || !entry.IsInlineRecord) &&
+                        TweakRecordFilter.Matches(filter, entry.RecordTypeName, entry.DisplayName) &&
+                        search.Matches(entry.Item, entry.DisplayName, entry.IsResolved, unresolved), token);
+                    if (!grouped)
+                    {
+                        return rows;
+                    }
+
+                    // Sort just the matches. Never change the shared source list.
+                    var sorted = ReferenceEquals(rows, source) ? new List<TweakEntry>(source) : rows;
+                    sorted.Sort(static (a, b) =>
+                    {
+                        var type = string.CompareOrdinal(a.RecordTypeName, b.RecordTypeName);
+                        return type != 0 ? type : string.CompareOrdinal(a.DisplayName, b.DisplayName);
+                    });
+                    return sorted;
+                }, token);
+
+                token.ThrowIfCancellationRequested();
+                var view = new ListCollectionView(matches);
+                if (grouped)
+                {
+                    view.IsDataInGroupOrder = true;
+                    view.GroupDescriptions.Add(new RecordTypeGroup());
+                }
+
+                SelectedRecordEntry = null;
+                Records = view;
+                OnPropertyChanged(nameof(RecordsHeader));
+                if (matches.Count == 1)
+                {
+                    SelectedRecordEntry = matches[0];
+                }
+            }
+            else
+            {
+                var flats = _allFlats;
+                var queries = _allQueries;
+                var tags = _allGroupTags;
+                var result = await Task.Run(() =>
+                {
+                    var search = new TweakSearch(text);
+                    bool Match(TweakEntry entry) =>
+                        search.Matches(entry.Item, entry.DisplayName, entry.IsResolved, unresolved);
+                    return (Flats: TweakSearch.Filter(flats, Match, token),
+                        Queries: TweakSearch.Filter(queries, Match, token),
+                        Tags: TweakSearch.Filter(tags, Match, token));
+                }, token);
+
+                token.ThrowIfCancellationRequested();
+                SelectedFlatEntry = SelectedQueryEntry = SelectedGroupTagEntry = null;
+                Flats = new ListCollectionView(result.Flats);
+                Queries = new ListCollectionView(result.Queries);
+                GroupTags = new ListCollectionView(result.Tags);
+                OnPropertyChanged(nameof(FlatsHeader));
+                OnPropertyChanged(nameof(QueriesHeader));
+                OnPropertyChanged(nameof(GroupTagsHeader));
+            }
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            // Superseded by a newer query.
+        }
+        catch (Exception ex)
+        {
+            _loggerService.Error($"Tweak Browser search failed: {ex}");
+        }
+        finally
+        {
+            if (_recordScan == request)
+            {
+                _recordScan = null;
+            }
+            if (_otherScan == request)
+            {
+                _otherScan = null;
+            }
+            request.Dispose();
+        }
+    }
+
+    private RelayCommand? convertToYAML;
+    public ICommand ConvertToYAML =>
+        convertToYAML ??= new RelayCommand(() => ExecuteConvertToYAML(TweakDumpDepth.Record, false), () => true);
+
+    // Add Full Override submenu: the record with what it points to, in one .yaml
+    private RelayCommand? _fullOverrideInlines;
+    public ICommand FullOverrideInlines =>
+        _fullOverrideInlines ??= new RelayCommand(() => ExecuteConvertToYAML(TweakDumpDepth.Inlines, false), () => true);
+
+    private RelayCommand? _fullOverrideInlinesFlats;
+    public ICommand FullOverrideInlinesFlats =>
+        _fullOverrideInlinesFlats ??= new RelayCommand(() => ExecuteConvertToYAML(TweakDumpDepth.Inlines, true), () => true);
+
+    private RelayCommand? _fullOverrideRecursive;
+    public ICommand FullOverrideRecursive =>
+        _fullOverrideRecursive ??= new RelayCommand(() => ExecuteConvertToYAML(TweakDumpDepth.Recursive, false), () => true);
+
+    private RelayCommand? _fullOverrideRecursiveFlats;
+    public ICommand FullOverrideRecursiveFlats =>
+        _fullOverrideRecursiveFlats ??= new RelayCommand(() => ExecuteConvertToYAML(TweakDumpDepth.Recursive, true), () => true);
+
+    /// <summary>Which records an override takes along besides the record.</summary>
+    private enum TweakDumpDepth
+    {
+        /// <summary>The record alone.</summary>
+        Record,
+
+        /// <summary>The record and its inline records (Item_inline0...), and theirs.</summary>
+        Inlines,
+
+        /// <summary>The record and every record it points to, and theirs, all the way down.</summary>
+        Recursive,
+    }
+
+    /// <summary>A recursive dump stops here: a few references (stat types, qualities) lead to large parts of the TweakDB.</summary>
+    private const int MaxDumpedTweaks = 5000;
+
+    /// <summary>The records the context menu acts on: those selected, else the one shown.</summary>
+    private IReadOnlyList<TweakEntry> RecordsToActOn() =>
+        SelectedRecordEntries.Count > 0 ? SelectedRecordEntries
+        : SelectedRecordEntry is { } single ? [single]
+        : [];
+
+    /// <summary>A TweakXL override (.yaml in the project's tweaks) for each record selected.</summary>
+    private void ExecuteConvertToYAML(TweakDumpDepth depth, bool withFlats)
+    {
         if (_projectManager.ActiveProject is null)
         {
             return;
         }
 
-        var txl = new TweakXL
+        var entries = RecordsToActOn();
+        foreach (var entry in entries)
         {
-            ID = SelectedRecordEntry.DisplayName
-        };
+            WriteTweakXLOverride(entry, depth, withFlats);
+        }
 
-        var baseRecord = TweakDBService.GetRecord(SelectedRecordEntry.Item).NotNull();
-        txl.Type = "gamedata" + SelectedRecordEntry.RecordTypeName + "_Record";
+        if (entries.Count > 1)
+        {
+            _loggerService.Success($"{entries.Count} TweakXL overrides written");
+        }
+    }
 
-        txl.ID = SelectedRecordEntry.Item;
+    private void WriteTweakXLOverride(TweakEntry entry, TweakDumpDepth depth, bool withFlats)
+    {
+        if (_projectManager.ActiveProject is null)
+        {
+            return;
+        }
 
-        baseRecord.GetPropertyNames().ForEach(name => txl.Properties.Add(name, baseRecord.GetProperty(name).NotNull()));
+        var txlFile = new TweakXLFile();
+        var unnamed = CollectTweaks(entry.Item, depth, withFlats, txlFile);
+        if (txlFile.Count == 0)
+        {
+            return;
+        }
 
-        var txlFile = new TweakXLFile { txl };
         var tweakDirectory =
             _projectManager.ActiveProject.GetResourceTweakDirectory(_settingsManager.UseAuthorNameAsSubfolder, true);
 
+        var suffix = depth switch
+        {
+            TweakDumpDepth.Inlines => "_with_inlines",
+            TweakDumpDepth.Recursive => "_recursive",
+            TweakDumpDepth.Record => "",
+            _ => "",
+        } + (withFlats ? "_flats" : "");
+
         var path = Path.Combine(
             tweakDirectory,
-            $"{SelectedRecordEntry.DisplayName}.yaml");
+            $"{entry.DisplayName}{suffix}.yaml");
 
         var serializer = new SerializerBuilder()
                  .WithTypeConverter(new TweakXLYamlTypeConverter(_locKeyService, _tweakDB))
@@ -373,7 +497,13 @@ public partial class TweakBrowserViewModel : ToolViewModel
             var yaml = serializer.Serialize(txlFile);
             File.WriteAllText(path, yaml);
 
-            _loggerService.Success($"{SelectedRecordEntry.DisplayName} TweakXL written to: {path}");
+            _loggerService.Success(txlFile.Count > 1
+                ? $"{entry.DisplayName} TweakXL written to: {path} ({txlFile.Count} records and flats; all of them override the game's when packed)"
+                : $"{entry.DisplayName} TweakXL written to: {path}");
+            if (unnamed > 0)
+            {
+                _loggerService.Info($"{entry.DisplayName}: {unnamed} referenced records / flats have no known name and were left out");
+            }
         }
         catch (Exception ex)
         {
@@ -383,14 +513,115 @@ public partial class TweakBrowserViewModel : ToolViewModel
 
     }
 
+    /// <summary>
+    /// Adds the record (and, by depth, what it points to) to the file: records with their properties, and with
+    /// <paramref name="withFlats"/> the flats they point to, with their value. Breadth first, each once. Returns how
+    /// many were left out for lack of a name (TweakXL needs the name).
+    /// </summary>
+    private int CollectTweaks(TweakDBID root, TweakDumpDepth depth, bool withFlats, TweakXLFile file)
+    {
+        var unnamed = 0;
+        var seen = new HashSet<ulong> { (ulong)root };
+        var queue = new Queue<TweakDBID>();
+        queue.Enqueue(root);
+
+        while (queue.Count > 0)
+        {
+            var id = queue.Dequeue();
+            if (TweakDBService.GetRecord(id) is not { } record || !TweakDBService.TryGetType(id, out var type))
+            {
+                // a flat the records point to
+                if (TweakDBService.GetFlat(id) is { } flat)
+                {
+                    file.Add(new TweakXL { ID = id, Value = flat });
+                }
+
+                continue;
+            }
+
+            var txl = new TweakXL { ID = id, Type = type.Name };
+            record.GetPropertyNames().ForEach(name => txl.Properties.Add(name, record.GetProperty(name).NotNull()));
+            file.Add(txl);
+
+            if (depth == TweakDumpDepth.Record)
+            {
+                continue;
+            }
+
+            if (file.Count + queue.Count >= MaxDumpedTweaks)
+            {
+                _loggerService.Warning($"{root.GetResolvedText()}: stopped after {MaxDumpedTweaks} records and flats");
+                break;
+            }
+
+            foreach (var reference in txl.Properties.Values.SelectMany(TweakReferences))
+            {
+                if (!seen.Add((ulong)reference))
+                {
+                    continue;
+                }
+
+                var isRecord = TweakDBService.TryGetType(reference, out _);
+                if (isRecord && depth == TweakDumpDepth.Inlines && !IsInlineRecord(reference))
+                {
+                    continue;
+                }
+
+                if (!isRecord && (!withFlats || TweakDBService.GetFlat(reference) is null))
+                {
+                    // a flat without the flats option, or nothing in the TweakDB (an empty or removed record)
+                    continue;
+                }
+
+                if (reference.GetResolvedText() is not { Length: > 0 })
+                {
+                    unnamed++;
+                    continue;
+                }
+
+                queue.Enqueue(reference);
+            }
+        }
+
+        return unnamed;
+    }
+
+    /// <summary>The TweakDBIDs a property value holds: itself, or the items of an array.</summary>
+    private static IEnumerable<TweakDBID> TweakReferences(IRedType value)
+    {
+        switch (value)
+        {
+            case TweakDBID id when id != TweakDBID.Empty:
+                yield return id;
+                break;
+            case IRedArray array:
+                foreach (var item in array)
+                {
+                    if (item is TweakDBID itemId && itemId != TweakDBID.Empty)
+                    {
+                        yield return itemId;
+                    }
+                }
+
+                break;
+        }
+    }
+
+    private static readonly Regex s_inlineRecordRegex = new("_inline[0-9]+", RegexOptions.Compiled);
+
+    private static bool IsInlineRecord(TweakDBID id) =>
+        id.GetResolvedText() is { } name && s_inlineRecordRegex.IsMatch(name);
+
     private RelayCommand? _copyName;
     public ICommand CopyName => _copyName ??= new RelayCommand(ExecuteCopyName, () => true);
 
     private void ExecuteCopyName()
     {
-        if (SelectedRecordEntry?.DisplayName is string s && s != "")
+        // one name per line for several records
+        var names = string.Join(Environment.NewLine, RecordsToActOn().Select(e => e.DisplayName).Where(n => n != ""));
+        if (names != "")
         {
-            Clipboard.SetDataObject(s);
+            Clipboard.SetDataObject(names);
         }
     }
 
