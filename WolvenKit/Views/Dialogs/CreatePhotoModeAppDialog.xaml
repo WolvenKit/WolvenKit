@@ -92,6 +92,7 @@
 
                     <ComboBox x:Name="AppFileDropdown"
                               Grid.Row="0"
+                              ItemContainerStyle="{DynamicResource PhotoModeChoice}"
                               Grid.Column="1"
                               Grid.ColumnSpan="3"
                               ItemsSource="{Binding PhotomodeAppOptions, UpdateSourceTrigger=PropertyChanged}"
@@ -132,6 +133,7 @@
 
                     <ComboBox x:Name="EntFileDropdown"
                               Grid.Row="4"
+                              ItemContainerStyle="{DynamicResource PhotoModeChoice}"
                               Grid.Column="1"
                               Grid.ColumnSpan="3"
                               ItemsSource="{Binding PhotomodeEntOptions, UpdateSourceTrigger=PropertyChanged}"
@@ -222,6 +224,7 @@
 
                     <ComboBox x:Name="BodyGenderDropdown"
                               Grid.Row="10"
+                              ItemContainerStyle="{DynamicResource PhotoModeChoice}"
                               Grid.Column="3"
                               Margin="{StaticResource WolvenKitMarginMicroLeft}"
                               ItemsSource="{Binding BodyGenderOptions}"
