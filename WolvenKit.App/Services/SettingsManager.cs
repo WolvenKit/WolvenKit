@@ -47,6 +47,7 @@ public partial class SettingsManager : ObservableObject, ISettingsManager
 
             nameof(PinnedOrder),
             nameof(RecentOrder),
+            nameof(PreviewGenerateOnAppearanceSwitch),
 
             // Cyberpunk
             nameof(CP77ExecutablePath),
@@ -204,6 +205,11 @@ public partial class SettingsManager : ObservableObject, ISettingsManager
     [ObservableProperty]
     [property: System.ComponentModel.Browsable(false)]
     private int _recentOrder;
+
+    /// <summary>Mesh and entity previews: "Generate on Appearance Switch" in the Materials section.</summary>
+    [ObservableProperty]
+    [property: System.ComponentModel.Browsable(false)]
+    private bool _previewGenerateOnAppearanceSwitch = true;
 
     #region Cyberpunk
 
