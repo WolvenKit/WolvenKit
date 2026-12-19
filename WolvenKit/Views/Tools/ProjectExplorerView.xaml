@@ -969,7 +969,7 @@
                     Background="Transparent"
                     BorderBrush="{StaticResource MahApps.Brushes.Gray.SemiTransparent}"
                     BorderThickness="0"
-                    Style="{StaticResource SearchBarExtendBaseStyle}"
+                    Style="{StaticResource SearchBarPlus}"
                     hc:InfoElement.Necessary="True"
                     hc:InfoElement.Placeholder="Search"
                     hc:InfoElement.ShowClearButton="True"
@@ -1214,11 +1214,11 @@
 
                 <Style TargetType="syncfusion:GridHeaderCellControl">
                     <Setter Property="Background" Value="{StaticResource ContentBackgroundAlt}" />
-                    <Setter Property="Foreground" Value="#CCCCCC" />
-                    <Setter Property="FontSize" Value="{DynamicResource WolvenKitFontSubTitle}" />
-                    <Setter Property="FontWeight" Value="SemiBold" />
                     <Setter Property="BorderBrush" Value="Transparent" />
                     <Setter Property="BorderThickness" Value="0" />
+                    <Setter Property="FontSize" Value="{DynamicResource WolvenKitFontSubTitle}" />
+                    <Setter Property="FontWeight" Value="SemiBold" />
+                    <Setter Property="Foreground" Value="#CCCCCC" />
                     <Setter Property="Padding" Value="6,3" />
                 </Style>
 
@@ -1286,7 +1286,6 @@
         <TextBlock
             x:Name="LoadingText"
             Grid.Row="2"
-            Grid.RowSpan="2"
             HorizontalAlignment="Center"
             VerticalAlignment="Center"
             Background="Transparent"
