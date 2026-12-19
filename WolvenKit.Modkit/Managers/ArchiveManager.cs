@@ -315,7 +315,8 @@ namespace WolvenKit.RED4.CR2W.Archive
                 return;
             }
 
-            ignoredArchives ??= [];
+            ignoredArchives = (ignoredArchives ?? []).Where(s => !string.IsNullOrEmpty(s))
+                .Select(s => s.Replace(".archive", "").Trim()).ToArray();
 
             IsManagerLoading = true;
             _progressService.IsIndeterminate = true;
@@ -436,16 +437,32 @@ namespace WolvenKit.RED4.CR2W.Archive
             var progress = 0;
 
             _progressService.IsIndeterminate = false;
-            foreach (var file in redModFiles.Where(f => !ignoredArchives.Contains(Path.GetFileName(f).Replace(".archive", ""))))
+            foreach (var file in redModFiles)
             {
-                LoadModArchive(file, analyzeFiles);
+                var fileName = Path.GetFileName(file).Replace(".archive", "");
+                if (!ignoredArchives.Any(ignored => fileName.Contains(ignored, StringComparison.OrdinalIgnoreCase)))
+                {
+                    LoadModArchive(file, analyzeFiles);
+                }
+                else
+                {
+                    _logger.Debug("Skipping mod archive (it's ignored in the settings): " + fileName);
+                }
                 progress += 1;
                 _progressService.Report(progress / (float)numTotalEntries);
             }
 
-            foreach (var file in legacyFiles.Where(f => !ignoredArchives.Contains(Path.GetFileName(f).Replace(".archive", ""))))
+            foreach (var file in legacyFiles)
             {
-                LoadModArchive(file, analyzeFiles);
+                var fileName = Path.GetFileName(file).Replace(".archive", "");
+                if (!ignoredArchives.Any(ignored => fileName.Contains(ignored, StringComparison.OrdinalIgnoreCase)))
+                {
+                    LoadModArchive(file, analyzeFiles);
+                }
+                else
+                {
+                    _logger.Debug("Skipping mod archive (it's ignored in the settings): " + fileName);
+                }
                 progress += 1;
                 _progressService.Report(progress / (float)numTotalEntries);
             }
@@ -464,7 +481,8 @@ namespace WolvenKit.RED4.CR2W.Archive
             }
 
             IsManagerLoading = true;
-            ignoredArchives ??= [];
+            ignoredArchives = (ignoredArchives ?? []).Where(s => !string.IsNullOrEmpty(s))
+                .Select(s => s.Replace(".archive", "").Trim()).ToArray();
 
             var files = Directory.GetFiles(archiveBasePath, "*.archive", SearchOption.AllDirectories)
                 .ToList();
@@ -482,17 +500,17 @@ namespace WolvenKit.RED4.CR2W.Archive
             foreach (var file in files)
             {
                 var fileName = Path.GetFileName(file).Replace(".archive", "");
-                if (ignoredArchives.Contains(fileName))
+                if (!ignoredArchives.Any(ignored => fileName.Contains(ignored, StringComparison.OrdinalIgnoreCase)))
                 {
-                    _logger.Info($"{fileName} ignored via settings, skipping...");
-                    continue;
+                    LoadModArchive(file, analyzeFiles);
                 }
-                LoadModArchive(file, analyzeFiles);
+                else
+                {
+                    _logger.Debug("Skipping mod archive (it's ignored in the settings): " + fileName);
+                }
                 progress += 1;
                 _progressService.Report(progress / totalFiles);
             }
-
-            files = files.Where(f => !ignoredArchives.Contains(Path.GetFileName(f).Replace(".archive", ""))).ToList();
 
             // set relative paths
             foreach (var archive in Archives.Items)
