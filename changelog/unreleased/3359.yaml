@@ -1,0 +1,6 @@
+changes:
+    - type: "changed"
+      packages: ["App", "CLI"]
+      pr-number: 3359
+      author: "manavortex"
+      description: "Mesh exporter log message will now print file name"
