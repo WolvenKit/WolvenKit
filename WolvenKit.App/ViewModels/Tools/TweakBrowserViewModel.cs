@@ -321,13 +321,18 @@ public partial class TweakBrowserViewModel : ToolViewModel
             return true;
         }
 
-        if (entry.IsResolved && entry.DisplayName.Contains(SearchText, StringComparison.InvariantCultureIgnoreCase))
+        // the search as the Asset Browser's (CyberSearch): words in order, !exclude, a|b, > refines
+        if (_searchMatcherQuery != SearchText)
         {
-            return true;
+            _searchMatcher = CyberSearch.CompileText(SearchText);
+            _searchMatcherQuery = SearchText;
         }
 
-        return false;
+        return entry.IsResolved && _searchMatcher(entry.DisplayName);
     }
+
+    private string? _searchMatcherQuery;
+    private Func<string, bool> _searchMatcher = static _ => true;
 
     private RelayCommand? convertToYAML;
     public ICommand ConvertToYAML => convertToYAML ??= new RelayCommand(ExecuteConvertToYAML, () => true);

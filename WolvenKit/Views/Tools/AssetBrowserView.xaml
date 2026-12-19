@@ -132,6 +132,7 @@
                         Grid.Column="3"
                         VerticalAlignment="Center"
                         hc:InfoElement.Placeholder="Search all game or mod files, e.g. game !quest judy .ent|.app|.mesh"
+                        ToolTip="Words in order (pwa tshirt mesh), !word leaves out, a|b either, .mesh the extension, &gt; refines (tshirt &gt; !dec), r: regular expression, @: exact text, h: hash, a: archive, uses:path files using it, used_by:path files it uses (u:, ub:; Wolvenkit Resources plugin)."
                         hc:InfoElement.ShowClearButton="False"
                         FlowDirection="LeftToRight"
                         SearchStarted="FileSearchBar_SearchStarted">

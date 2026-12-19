@@ -1,0 +1,6 @@
+changes:
+    - type: "added"
+      packages: ["App"]
+      pr-number: 3340
+      author: "Ametis81"
+      description: "Project Explorer, Tweak Browser and LocKey Browser use the Asset Browser's search syntax (words in order, !exclude, a|b, .ext, > refines, r:, @:, h:); the Asset Browser's uses: (u:) and used_by: (ub:) work; the search boxes explain the syntax in their tooltip."
