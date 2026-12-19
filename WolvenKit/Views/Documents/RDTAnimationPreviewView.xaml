@@ -220,6 +220,21 @@
                                         IsChecked="{Binding UseFoundProps}"
                                         Visibility="{Binding HasFoundProps, Converter={StaticResource BooleanToVisibilityConverter}}"
                                         ToolTip="Show the props found for the selected animation (its equip actions, the workspots and scenes that play it, or a guess), besides the ones entered below" />
+                                    <StackPanel Margin="12,0,0,3">
+                                        <StackPanel.Style>
+                                            <Style TargetType="StackPanel">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding UsePhotoMode}" Value="True">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </StackPanel.Style>
+                                        <CheckBox Content="Show props before pickup" IsChecked="{Binding ShowPropsBeforePickup}"
+                                                  ToolTip="Show timed props at their first pickup position until the hand reaches them." />
+                                        <CheckBox Content="Keep released props visible" IsChecked="{Binding KeepReleasedPropsVisible}"
+                                                  ToolTip="Keep each timed prop at its last held position and rotation until picked up again." />
+                                    </StackPanel>
                                     <TextBox
                                         Margin="0,0,0,2" MaxHeight="115"
                                         Text="{Binding PropsSource, Mode=OneWay}" IsReadOnly="True"
@@ -238,7 +253,7 @@
                                         Margin="0,2,0,0"
                                         Text="{Binding PropMeshes, UpdateSourceTrigger=LostFocus}"
                                         TextWrapping="Wrap"
-                                        ToolTip="Props held or carried in the animation (a weapon, a bottle, a phone...), separated by ';', each as 'path @ bone rot X Y Z pos X Y Z' (all but the path optional). The path is a mesh or a prop's .ent (its meshes where its components put them). The prop's root goes on the bone, as a scene attaches a prop to a performer's slot (WeaponRight / WeaponLeft); rot (degrees) and pos (meters) are an offset in the game's axes, like the scene's custom offset. Without a bone: where the animation's own equip actions put the item (their slot's bone and custom offset), else WeaponRight. Shown only while held when the animation equips / unequips a workspot item. Kept for the other animations of the tab. Press Enter or leave the box to apply." />
+                                        ToolTip="Props held or carried in the animation (a weapon, a bottle, a phone...), separated by ';', each as 'path @ bone rot X Y Z pos X Y Z' (all but the path optional). The path is a mesh or a prop's .ent (its meshes where its components put them). The prop's root goes on the bone, as a scene attaches a prop to a performer's slot (WeaponRight / WeaponLeft); rot (degrees) and pos (meters) are an offset in the game's axes, like the scene's custom offset. Without a bone: where the animation's own equip actions put the item (their slot's bone and custom offset), else WeaponRight. Kept for the other animations of the tab. Press Enter or leave the box to apply." />
                                 </StackPanel>
                             </Expander>
                             <Expander Margin="0,5,0,0" IsExpanded="False">

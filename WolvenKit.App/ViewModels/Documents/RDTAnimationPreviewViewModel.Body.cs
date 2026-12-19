@@ -857,7 +857,7 @@ public partial class RDTAnimationPreviewViewModel
             }
         }
 
-        _body.Skin(world, deformed, PropShownAt(Time), UsePhotoMode ? PhotoOffset.Matrix : NMatrix.Identity, out var positions, out var normals);
+        _body.Skin(world, deformed, PropWorldAt(Time, world), UsePhotoMode ? PhotoOffset.Matrix : NMatrix.Identity, out var positions, out var normals);
         geometry.Positions = positions;
         geometry.Normals = normals;
     }
@@ -1470,23 +1470,22 @@ public partial class RDTAnimationPreviewViewModel
         }
 
         /// <summary>Linear blend skinning with the joints' world matrices of the current pose.</summary>
-        public void Skin(NMatrix[] world, NMatrix[]? deformed, Func<int, bool> propShown, NMatrix photoOffset, out Vector3Collection positions,
+        public void Skin(NMatrix[] world, NMatrix[]? deformed, Func<int, int, NMatrix?> propWorld, NMatrix photoOffset, out Vector3Collection positions,
             out Vector3Collection normals)
         {
             var skin = new NMatrix[_bones.Count];
             for (var b = 0; b < _bones.Count; b++)
             {
-                // a prop not held (or held on another slot): folded to a point
-                if (b >= PropBoneStart && !propShown(b - PropBoneStart))
+                var (joint, inverseBind, deformBone, deformInverseBind) = _bones[b];
+                if (b >= PropBoneStart)
                 {
-                    skin[b] = NMatrix.CreateScale(0f);
+                    var index = b - PropBoneStart;
+                    if (PropGroups[index] == PhotoGroup) inverseBind *= photoOffset;
+                    skin[b] = propWorld(index, joint) is { } placement
+                        ? inverseBind * placement : NMatrix.CreateScale(0f);
                     continue;
                 }
 
-                var (joint, inverseBind, deformBone, deformInverseBind) = _bones[b];
-                // Apply only to the active prop, without loading meshes again during a drag.
-                if (b >= PropBoneStart && PropGroups[b - PropBoneStart] == PhotoGroup)
-                    inverseBind *= photoOffset;
                 skin[b] = deformed is not null && deformBone >= 0 && deformBone < deformed.Length
                     ? deformInverseBind * deformed[deformBone]
                     : joint < world.Length ? inverseBind * world[joint] : NMatrix.Identity;

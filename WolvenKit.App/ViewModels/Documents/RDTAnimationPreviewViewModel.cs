@@ -712,10 +712,10 @@ public partial class RDTAnimationPreviewViewModel : RedDocumentTabViewModel, IDi
         UpdateFacial(time);
         for (var i = 0; i < _joints.Length; i++)
         {
-            World(i, time);
+            World(i, time, _world, _worldDone);
         }
 
-        ApplyRigGraph();
+        ApplyRigGraph(_world);
 
         var lines = new Vector3Collection();
         var lineIndices = new IntCollection();
@@ -805,11 +805,11 @@ public partial class RDTAnimationPreviewViewModel : RedDocumentTabViewModel, IDi
     private static readonly string[] s_helperPrefixes = ["Torso_", "arms_", "arm_", "leg_", "legs_", "weapon_target"];
 
     // parents first; the rig usually lists them first, but nothing relies on it
-    private NMatrix World(int index, float time)
+    private NMatrix World(int index, float time, NMatrix[] world, bool[] done)
     {
-        if (_worldDone[index])
+        if (done[index])
         {
-            return _world[index];
+            return world[index];
         }
 
         var local = _samplers.Length != _joints.Length
@@ -826,9 +826,9 @@ public partial class RDTAnimationPreviewViewModel : RedDocumentTabViewModel, IDi
 
         var parent = _parents[index];
         local = ApplyHandPose(index, local);
-        _world[index] = parent >= 0 ? local * World(parent, time) : local * _outerParents[index];
-        _worldDone[index] = true;
-        return _world[index];
+        world[index] = parent >= 0 ? local * World(parent, time, world, done) : local * _outerParents[index];
+        done[index] = true;
+        return world[index];
     }
 
     // the exported glTF is already in the preview's axes (Y up)

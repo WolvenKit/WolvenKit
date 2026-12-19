@@ -1,0 +1,90 @@
+using System.Linq;
+using System.Numerics;
+using WolvenKit.App.Helpers;
+using Xunit;
+
+namespace WolvenKit.UnitTests.App.Helpers;
+
+public class AnimationPropTimelineTests
+{
+    [Fact]
+    public void SceneInstancesKeepIndependentBoundaryFramesWhenSeekingBackwards()
+    {
+        AnimationPropTrack[] tracks =
+        [
+            new([(0, 1.806)]),
+            new([(0, 18.667)]),
+            new([(8.867, 13.719)])
+        ];
+        double Frame(int prop, int frame) => AnimationPropTimeline.At(
+            tracks[prop].Windows.Select(w => (w.From, w.To, 0)), frame / 30d, 30, true, true)!.Value.Time * 30;
+
+        Assert.Equal(411, Frame(2, 458), 6);
+        Assert.Equal(458, Frame(1, 458), 6);
+        Assert.Equal(54, Frame(0, 458), 6);
+        Assert.Equal(266.01, Frame(2, 0), 6);
+        Assert.Equal(54, Frame(0, 131), 6);
+        Assert.Equal(131, Frame(1, 131), 6);
+        Assert.Equal(300, Frame(2, 300), 6);
+        Assert.Equal(0, Frame(0, 0), 6);
+    }
+
+    [Fact]
+    public void SynchronizedTrackUsesBothClipOffsetsAndStretches()
+    {
+        Assert.Equal(3, AnimationPropTrack.SynchronizedTime(5, 1, 1, 1, 2, 10));
+        Assert.Equal(0, AnimationPropTrack.SynchronizedTime(0, 1, 1, 0, 2, 10));
+        Assert.Equal(10, AnimationPropTrack.SynchronizedTime(12, 0, 1, 0, 1, 10));
+        Assert.Equal(5, AnimationPropTrack.SynchronizedTime(5, 0, 0, 0, 0, 10));
+    }
+
+    [Fact]
+    public void IdenticalTemplatesWithDistinctIdsCanUseOneHandInSequence()
+    {
+        var a = new AnimationPropCandidate("glass.ent", "glass A", "scene", [(0, 2)], 8);
+        var b = a with { Instance = 2, Windows = [(3, 4)] };
+        Assert.False(AnimationPropCandidate.Ambiguous([a, b]));
+        Assert.True(AnimationPropCandidate.Ambiguous([a, b with { Windows = [(1, 3)] }]));
+    }
+
+    [Fact]
+    public void SynchronizedMotionReplacesRestOnceAndPreservesTheSlot()
+    {
+        var rest = Matrix4x4.CreateFromQuaternion(Quaternion.Normalize(new Quaternion(0, 1, -1, 0)));
+        var slot = Matrix4x4.CreateTranslation(0.1f, 0, 0) * rest;
+        var placed = slot * rest;
+        var upright = rest * Matrix4x4.CreateTranslation(1, 2, 3);
+        var motion = AnimationPropTrack.FromRest(rest, t => t == 0 ? Matrix4x4.Identity : upright)!;
+        var onTable = placed * motion(1);
+        Assert.True(Vector3.Distance(Vector3.UnitY, Vector3.TransformNormal(Vector3.UnitY, onTable)) < 1e-5f);
+        Assert.True(Vector3.Distance(new Vector3(1.1f, 2, 3), onTable.Translation) < 1e-5f);
+        Assert.True(Vector3.Distance(-Vector3.UnitZ, Vector3.TransformNormal(Vector3.UnitY, placed * motion(0))) < 1e-5f);
+        Assert.Null(AnimationPropTrack.FromRest(default, _ => upright));
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public void IndependentOptionsAndSlotChanges(bool before, bool after)
+    {
+        AnimationPropSample? At(double time) => AnimationPropTimeline.At(
+            [(4, 5, 1), (1, 2, 0)], time, 30, before, after);
+        Assert.Equal(before ? new AnimationPropSample(0, 1) : (AnimationPropSample?)null, At(0));
+        Assert.Equal(new AnimationPropSample(0, 1.5), At(1.5));
+        Assert.Equal(after ? new AnimationPropSample(0, 59d / 30) : (AnimationPropSample?)null, At(3));
+        Assert.Equal(new AnimationPropSample(1, 4), At(4));
+        Assert.Equal(after ? new AnimationPropSample(1, 149d / 30) : (AnimationPropSample?)null, At(5));
+    }
+
+    [Fact]
+    public void ShortAndOverlappingWindowsUseTheLastActualContact()
+    {
+        Assert.Null(AnimationPropTimeline.At([], 3, 30, true, true));
+        Assert.Equal(new AnimationPropSample(0, 1.001),
+            AnimationPropTimeline.At([(1.001, 1.002, 0)], 3, 30, true, true));
+        Assert.Equal(new AnimationPropSample(0, 3.5),
+            AnimationPropTimeline.At([(1, 4, 0), (2, 3, 0)], 3.5, 30, true, true));
+    }
+}
