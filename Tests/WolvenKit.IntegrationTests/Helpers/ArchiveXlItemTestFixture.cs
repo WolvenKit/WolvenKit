@@ -78,7 +78,8 @@ public sealed class ArchiveXlItemTestFixture : IDisposable
 
     private static string ResolveGameDirectory()
     {
-        var dir = Environment.GetEnvironmentVariable("CP77_DIR", EnvironmentVariableTarget.User);
+        var dir = Environment.GetEnvironmentVariable("CP77_DIR") ??
+                  Environment.GetEnvironmentVariable("CP77_DIR", EnvironmentVariableTarget.User);
         if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir))
         {
             return dir;
