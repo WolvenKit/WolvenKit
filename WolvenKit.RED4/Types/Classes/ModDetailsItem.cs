@@ -517,6 +517,30 @@ namespace WolvenKit.RED4.Types
 		}
 
 		[Ordinal(65)] 
+		[RED("lastLoadedCentralImagePath")] 
+		public CString LastLoadedCentralImagePath
+		{
+			get => GetPropertyValue<CString>();
+			set => SetPropertyValue<CString>(value);
+		}
+
+		[Ordinal(66)] 
+		[RED("lastLoadedLeftImagePath")] 
+		public CString LastLoadedLeftImagePath
+		{
+			get => GetPropertyValue<CString>();
+			set => SetPropertyValue<CString>(value);
+		}
+
+		[Ordinal(67)] 
+		[RED("lastLoadedRightImagePath")] 
+		public CString LastLoadedRightImagePath
+		{
+			get => GetPropertyValue<CString>();
+			set => SetPropertyValue<CString>(value);
+		}
+
+		[Ordinal(68)] 
 		[RED("carouselSize")] 
 		public CInt64 CarouselSize
 		{
@@ -524,7 +548,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CInt64>(value);
 		}
 
-		[Ordinal(66)] 
+		[Ordinal(69)] 
 		[RED("colorNames")] 
 		public ModsMenuColorsNames ColorNames
 		{
@@ -532,7 +556,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<ModsMenuColorsNames>(value);
 		}
 
-		[Ordinal(67)] 
+		[Ordinal(70)] 
 		[RED("ownerMenu")] 
 		public CWeakHandle<BrowserModsMenuGameController> OwnerMenu
 		{
@@ -540,7 +564,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CWeakHandle<BrowserModsMenuGameController>>(value);
 		}
 
-		[Ordinal(68)] 
+		[Ordinal(71)] 
 		[RED("systemHandler")] 
 		public CWeakHandle<inkISystemRequestsHandler> SystemHandler
 		{
@@ -548,7 +572,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CWeakHandle<inkISystemRequestsHandler>>(value);
 		}
 
-		[Ordinal(69)] 
+		[Ordinal(72)] 
 		[RED("isModTooBigToInstall")] 
 		public CBool IsModTooBigToInstall
 		{
@@ -556,7 +580,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CBool>(value);
 		}
 
-		[Ordinal(70)] 
+		[Ordinal(73)] 
 		[RED("tagsItemArray")] 
 		public CArray<CWeakHandle<TagWidgetItem>> TagsItemArray
 		{
@@ -564,7 +588,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CArray<CWeakHandle<TagWidgetItem>>>(value);
 		}
 
-		[Ordinal(71)] 
+		[Ordinal(74)] 
 		[RED("scrollController")] 
 		public CWeakHandle<inkScrollController> ScrollController
 		{
@@ -572,7 +596,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CWeakHandle<inkScrollController>>(value);
 		}
 
-		[Ordinal(72)] 
+		[Ordinal(75)] 
 		[RED("isModSubscribedByUser")] 
 		public CBool IsModSubscribedByUser
 		{
@@ -580,7 +604,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CBool>(value);
 		}
 
-		[Ordinal(73)] 
+		[Ordinal(76)] 
 		[RED("enableDisableToggleAnimProxy")] 
 		public CHandle<inkanimProxy> EnableDisableToggleAnimProxy
 		{
@@ -588,7 +612,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CHandle<inkanimProxy>>(value);
 		}
 
-		[Ordinal(74)] 
+		[Ordinal(77)] 
 		[RED("bIsModEnabled")] 
 		public CBool BIsModEnabled
 		{
@@ -596,7 +620,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CBool>(value);
 		}
 
-		[Ordinal(75)] 
+		[Ordinal(78)] 
 		[RED("isToggleHovered")] 
 		public CBool IsToggleHovered
 		{
@@ -604,7 +628,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CBool>(value);
 		}
 
-		[Ordinal(76)] 
+		[Ordinal(79)] 
 		[RED("numberOfScreenshotRequestsForMainImage")] 
 		public CInt32 NumberOfScreenshotRequestsForMainImage
 		{
@@ -612,7 +636,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CInt32>(value);
 		}
 
-		[Ordinal(77)] 
+		[Ordinal(80)] 
 		[RED("numberOfScreenshotRequestsForLeftImage")] 
 		public CInt32 NumberOfScreenshotRequestsForLeftImage
 		{
@@ -620,7 +644,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CInt32>(value);
 		}
 
-		[Ordinal(78)] 
+		[Ordinal(81)] 
 		[RED("numberOfScreenshotRequestsForRightImage")] 
 		public CInt32 NumberOfScreenshotRequestsForRightImage
 		{

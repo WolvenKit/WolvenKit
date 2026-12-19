@@ -20,6 +20,14 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CBool>(value);
 		}
 
+		[Ordinal(6)] 
+		[RED("disableAutodrive")] 
+		public CBool DisableAutodrive
+		{
+			get => GetPropertyValue<CBool>();
+			set => SetPropertyValue<CBool>(value);
+		}
+
 		public worldCrowdNullAreaNode()
 		{
 			Color = new CColor { Red = 32, Green = 32, Blue = 32, Alpha = 128 };
