@@ -95,8 +95,12 @@ public partial class RDTAnimationPreviewViewModel
     {
         var result = new Dictionary<(int, uint, string, double), AnimationPropMotion>();
         var models = new Dictionary<string, ModelRoot?>();
+        var sections = (scene.SceneGraph.Chunk?.Graph.Select(h => h.Chunk) ?? []).OfType<scnSectionNode>().ToArray();
+        var holders = sections.SelectMany(s => s.Events.Select(e => e.Chunk))
+            .OfType<scneventsAttachPropToPerformer>()
+            .Select(e => ((uint)e.PropId.Id, (uint)e.PerformerId.Id)).ToHashSet();
         var sectionNumber = 0;
-        foreach (var section in (scene.SceneGraph.Chunk?.Graph.Select(h => h.Chunk) ?? []).OfType<scnSectionNode>())
+        foreach (var section in sections)
         {
             sectionNumber++;
             var plays = section.Events.Select(h => h.Chunk).OfType<scnPlaySkAnimEvent>().ToArray();
@@ -131,17 +135,27 @@ public partial class RDTAnimationPreviewViewModel
                     float TimeOf(double time) => (float)AnimationPropTrack.SynchronizedTime(time,
                         actorFront, actorStretch, propFront, propStretch, animation.Duration);
 
-                    // A stationary origin with moving children is a local animation (e.g. a hinge).
-                    // Keep its scene attachment instead of drawing the whole item at the origin.
-                    var attached = !animation.Channels.Any(c => (c.TargetNode == node || c.TargetNode == node.VisualParent) &&
+                    // Extracted root motion is relative to the scene start. For hand-held props
+                    // with a stationary base, the holder already supplies that movement.
+                    bool Translates(Node target) => animation.Channels.Any(c => c.TargetNode == target &&
                         c.TargetNodePath == PropertyPath.translation &&
                         c.GetTranslationSampler().GetLinearKeys().Any(k => k.Value.LengthSquared() > 1e-8f));
+                    var root = node.VisualParent;
+                    var attached = AnimationPropMotion.UseHolder(Translates(node), root != null && Translates(root),
+                        holders.Contains((id, (uint)actor.Performer.Id)));
+                    Matrix Sample(Node part, float time)
+                    {
+                        var world = part.GetWorldMatrix(animation, time);
+                        return attached && root != null
+                            ? AnimationPropMotion.RelativeToHolder(world, root.GetWorldMatrix(animation, time), root.WorldMatrix)
+                            : world;
+                    }
                     var bones = new Dictionary<string, Func<double, Matrix>>(StringComparer.OrdinalIgnoreCase);
                     foreach (var part in model.LogicalNodes)
                     {
                         if (part.Name is not { Length: > 0 } name) continue;
                         var delta = AnimationPropTrack.FromRest(part.WorldMatrix,
-                            time => part.GetWorldMatrix(animation, TimeOf(time)));
+                            time => Sample(part, TimeOf(time)));
                         if (delta != null) bones.TryAdd(name, delta);
                     }
                     if (bones.ContainsKey("base"))

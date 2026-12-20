@@ -13,6 +13,12 @@ internal sealed record AnimationPropMotion(IReadOnlyDictionary<string, Func<doub
         new Dictionary<string, Func<double, Matrix4x4>> { ["base"] = _ => Matrix4x4.Identity },
         true, Matrix4x4.Identity);
 
+    internal static bool UseHolder(bool baseMoves, bool rootMoves, bool hasAttachment) =>
+        !baseMoves && (hasAttachment || !rootMoves);
+
+    internal static Matrix4x4 RelativeToHolder(Matrix4x4 part, Matrix4x4 animatedRoot, Matrix4x4 restRoot) =>
+        Matrix4x4.Invert(animatedRoot, out var inverse) ? part * inverse * restRoot : part;
+
     internal Matrix4x4 Sample(string? bone, double time, Matrix4x4 holder)
     {
         var delta = Bones.TryGetValue(bone ?? "base", out var sample) ? sample(time) : Bones["base"](time);

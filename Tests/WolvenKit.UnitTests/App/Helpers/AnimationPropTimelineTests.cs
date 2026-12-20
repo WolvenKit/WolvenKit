@@ -83,6 +83,29 @@ public class AnimationPropTimelineTests
     }
 
     [Theory]
+    [InlineData(false, true, true, true)]
+    [InlineData(false, true, false, false)]
+    [InlineData(true, false, true, false)]
+    [InlineData(true, false, false, false)]
+    public void BaseTrajectoryAndSceneAttachmentDeterminePlacement(bool baseMoves, bool rootMoves,
+        bool hasAttachment, bool expected) =>
+        Assert.Equal(expected, AnimationPropMotion.UseHolder(baseMoves, rootMoves, hasAttachment));
+
+    [Fact]
+    public void AttachedPartKeepsItsHingeButDoesNotApplyExtractedMotionTwice()
+    {
+        var hand = Matrix4x4.CreateTranslation(0.2f, 1.3f, 0.4f);
+        var root = Matrix4x4.CreateRotationY(0.6f) * Matrix4x4.CreateTranslation(0.32f, 0.3f, 0.98f);
+        var rest = Matrix4x4.CreateRotationX(0.5f);
+        var hinge = Matrix4x4.CreateRotationZ(1.56f) * Matrix4x4.CreateTranslation(-0.048f, 0, 0);
+        var actual = AnimationPropMotion.RelativeToHolder(hinge * root, root, rest) * hand;
+        var expected = hinge * rest * hand;
+        Assert.True(Vector3.Distance(expected.Translation, actual.Translation) < 1e-5f);
+        Assert.True(Vector3.Distance(Vector3.TransformNormal(Vector3.UnitX, expected),
+            Vector3.TransformNormal(Vector3.UnitX, actual)) < 1e-5f);
+    }
+
+    [Theory]
     [InlineData(true, true)]
     [InlineData(true, false)]
     [InlineData(false, true)]
