@@ -50,7 +50,7 @@ internal sealed class AnimationPropSlots(string defaultSlot)
 
 /// <summary>External attachments are alternatives unless a single timeline separates them.</summary>
 internal sealed record AnimationPropCandidate(string Entry, string Source, string Context,
-    List<(double From, double To)>? Windows, uint? Instance = null)
+    List<(double From, double To)>? Windows, uint? Instance = null, AnimationPropMotion? Motion = null)
 {
     public static bool Ambiguous(IReadOnlyList<AnimationPropCandidate> choices)
     {

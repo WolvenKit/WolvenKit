@@ -565,12 +565,13 @@ public partial class RDTAnimationPreviewViewModel
                 return new MeshPlacement(bone, local * offset);
             }
 
+            var onSlots = PlacementOf(slots, byName, bones, depth + 1, rest);
             if (bone is not null && rest is not null && rest.TryGetValue(bone, out var boneRest))
             {
-                offset *= boneRest;
+                // A prop keeps its rest placement and the joint whose animation replaces it.
+                return new MeshPlacement(bone, local * offset * boneRest * onSlots.Local);
             }
 
-            var onSlots = PlacementOf(slots, byName, bones, depth + 1, rest);
             return onSlots with { Local = local * offset * onSlots.Local };
         }
 
@@ -580,12 +581,12 @@ public partial class RDTAnimationPreviewViewModel
             return new MeshPlacement(slot, local);
         }
 
+        var onParent = PlacementOf(parent, byName, bones, depth + 1, rest);
         if (parent is Types.entAnimatedComponent && slot is not null && rest is not null && rest.TryGetValue(slot, out var slotBone))
         {
-            local *= slotBone;
+            return new MeshPlacement(slot, local * slotBone * onParent.Local);
         }
 
-        var onParent = PlacementOf(parent, byName, bones, depth + 1, rest);
         return onParent with { Local = local * onParent.Local };
     }
 

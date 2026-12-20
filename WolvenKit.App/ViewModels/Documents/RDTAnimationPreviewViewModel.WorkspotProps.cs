@@ -9,7 +9,7 @@ using WolvenKit.App.Helpers;
 using WolvenKit.Common.Model.Database;
 using WolvenKit.Common.Services;
 using WolvenKit.RED4.Types;
-using Motion = System.Func<double, System.Numerics.Matrix4x4>;
+using Motion = WolvenKit.App.Helpers.AnimationPropMotion;
 using ArchiveManagerScope = WolvenKit.Common.ArchiveManagerScope;
 
 namespace WolvenKit.App.ViewModels.Documents;
@@ -436,13 +436,14 @@ public partial class RDTAnimationPreviewViewModel
                     var when = times is null ? "carried from another section" :
                         string.Join(", ", times.Select(t => $"{t.From:0.##}–{t.To:0.##} s"));
                     var source = $"{record} ({Path.GetFileName(path)}, {playback}, prop {id}, {when})";
-                    if (motion != null)
+                    if (motion is { Attached: true } && motion.Bones != Motion.Rigid.Bones) source = $"Synchronized · {source}";
+                    if (motion is { Attached: false })
                     {
-                        found.Add(new FoundProp(entity, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { clip },
+                        found.Add(new FoundProp(entry, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { clip },
                             $"Synchronized · {source}", windows, motion));
                         continue;
                     }
-                    external.Add((clip, bone ?? s_propBones[0], new AnimationPropCandidate(entry, source, path + "|" + playback, times, id)));
+                    external.Add((clip, bone ?? s_propBones[0], new AnimationPropCandidate(entry, source, path + "|" + playback, times, id, motion)));
                 }
             }
         }
@@ -470,7 +471,7 @@ public partial class RDTAnimationPreviewViewModel
                 var timing = choice.Windows is { } times
                     ? new Dictionary<string, List<(double From, double To)>>(StringComparer.OrdinalIgnoreCase) { [clip] = times }
                     : null;
-                found.Add(new FoundProp(choice.Entry, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { clip }, choice.Source, timing));
+                found.Add(new FoundProp(choice.Entry, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { clip }, choice.Source, timing, choice.Motion));
             }
         }
 
@@ -802,13 +803,26 @@ public partial class RDTAnimationPreviewViewModel
                 : null;
 
         var sectionNumber = 0;
+        List<scneventsAttachPropToPerformer> attachments = [];
         void AddWindow(uint id, string record, string bone, (uint Performer, string Clip, double Start, double Duration, double Front, double Stretch) play,
             double from, double to, Motion? motion = null)
         {
+            if (motion == null && bone.Length > 0)
+            {
+                if (motions.TryGetValue((sectionNumber, id, play.Clip, play.Start), out var local) && local.Attached)
+                    motion = local;
+                var attach = attachments.FirstOrDefault(a => (uint)a.PropId.Id == id &&
+                    (uint)a.PerformerId.Id == play.Performer && (uint)a.StartTime == from);
+                if (attach != null && (Enums.scnOffsetMode)attach.OffsetMode == Enums.scnOffsetMode.useCustomOffset)
+                {
+                    var offset = OffsetOf(attach.CustomOffsetPos, attach.CustomOffsetRot);
+                    if (!offset.IsIdentity) motion = (motion ?? Motion.Rigid) with { Offset = offset };
+                }
+            }
             var playback = $"section #{sectionNumber}, performer {play.Performer}, start {play.Start} ms";
             var start = Math.Max(from, play.Start);
             var end = Math.Min(to, play.Start + play.Duration);
-            if (double.IsInfinity(from) && double.IsInfinity(to))
+            if (motion == null && double.IsInfinity(from) && double.IsInfinity(to))
             {
                 // held all through the section: all along, no window
                 Entry(id, motion, record, bone, playback).Clips.Add(play.Clip);
@@ -850,13 +864,14 @@ public partial class RDTAnimationPreviewViewModel
                 continue;
             }
 
+            attachments = events.OfType<scneventsAttachPropToPerformer>().ToList();
             var movedHere = new HashSet<uint>();
             var animated = new HashSet<(uint Id, string Clip, double Start)>();
             foreach (var play in plays)
             {
                 foreach (var (key, motion) in motions)
                 {
-                    if (key.Section != sectionNumber || key.Start != play.Start || key.Clip != play.Clip ||
+                    if (motion.Attached || key.Section != sectionNumber || key.Start != play.Start || key.Clip != play.Clip ||
                         !records.TryGetValue(key.Id, out var model)) continue;
                     animated.Add((key.Id, key.Clip, key.Start));
                     movedHere.Add(key.Id);
@@ -884,7 +899,8 @@ public partial class RDTAnimationPreviewViewModel
                     {
                         if (!animated.Contains((group.Key, play.Clip, play.Start)) &&
                             CarriedBone(group.Key, play.Performer) is { } carried &&
-                            (holders <= 1 || AnimationPropSlots.HandFits(play.Clip, carried) == true))
+                            (holders <= 1 || AnimationPropSlots.HandFits(play.Clip, carried) == true ||
+                             motions.ContainsKey((sectionNumber, group.Key, play.Clip, play.Start))))
                         {
                             AddWindow(group.Key, record, carried, play, double.NegativeInfinity, list[0].Time);
                         }

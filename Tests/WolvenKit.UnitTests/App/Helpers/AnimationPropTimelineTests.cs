@@ -62,6 +62,26 @@ public class AnimationPropTimelineTests
         Assert.Null(AnimationPropTrack.FromRest(default, _ => upright));
     }
 
+    [Fact]
+    public void MovingLidSharesTheHandAndOffsetButDoesNotRotateTheCase()
+    {
+        var hinge = Matrix4x4.CreateTranslation(-0.048f, 0, 0);
+        var offset = Matrix4x4.CreateTranslation(0.02f, 0, 0);
+        var hand = Matrix4x4.CreateTranslation(1, 2, 3);
+        var bones = new System.Collections.Generic.Dictionary<string, System.Func<double, Matrix4x4>>
+        {
+            ["base"] = _ => Matrix4x4.Identity,
+            ["lid"] = AnimationPropTrack.FromRest(hinge, t => Matrix4x4.CreateRotationZ((float)t) * hinge)!
+        };
+        var track = new AnimationPropMotion(bones, true, offset);
+        var opened = hinge * track.Sample("lid", 1, hand);
+        Assert.Equal(offset * hand, track.Sample("base", 1, hand));
+        Assert.True(Vector3.Distance((hinge * offset * hand).Translation, opened.Translation) < 1e-5f);
+        Assert.True(opened.M12 > 0.8f);
+        Assert.Equal(hinge * offset * hand, hinge * track.Sample("lid", 0, hand));
+        Assert.Equal(Matrix4x4.Identity, (track with { Attached = false }).Sample("base", 1, hand));
+    }
+
     [Theory]
     [InlineData(true, true)]
     [InlineData(true, false)]

@@ -130,7 +130,7 @@ public partial class RDTAnimationPreviewViewModel
             // where it goes: the bone entered; else each of the clip's equip slots; else the default bone
             var name = System.IO.Path.GetFileName(path);
             var targets = new List<(int Joint, NMatrix Offset, int Group)>();
-            if (tracksOf.TryGetValue(entry, out var synced) && synced.All(t => t.Motion != null))
+            if (tracksOf.TryGetValue(entry, out var synced) && synced.All(t => t.Motion is { Attached: false }))
             {
                 targets.Add((0, offset, -1));
             }
@@ -163,7 +163,7 @@ public partial class RDTAnimationPreviewViewModel
                 continue;
             }
 
-            List<(CMesh Mesh, NMatrix[] Locals)> placed;
+            List<(CMesh Mesh, MeshPlacement[] Locals)> placed;
             var (file, look) = SplitLook(path);
             if (file.EndsWith(".ent", StringComparison.OrdinalIgnoreCase) || file.EndsWith(".app", StringComparison.OrdinalIgnoreCase))
             {
@@ -177,7 +177,7 @@ public partial class RDTAnimationPreviewViewModel
             }
             else if (FindMesh(path).Mesh is { } single)
             {
-                placed = [(single, [NMatrix.Identity])];
+                placed = [(single, [new MeshPlacement(null, NMatrix.Identity)])];
             }
             else
             {
@@ -197,8 +197,18 @@ public partial class RDTAnimationPreviewViewModel
             {
                 foreach (var (mesh, locals) in placed)
                 {
-                    props.Add((mesh, false, locals.Select(l => (joint, l * at)).ToArray()));
-                    groups.Add(UsePhotoMode && entry == _photoProp?.Entry ? PhotoGroup : group);
+                    var timed = group >= TimedGroup ? _propWindows[group - TimedGroup] : null;
+                    foreach (var parts in locals.GroupBy(l => timed?.Motion == null ? null : l.Bone))
+                    {
+                        var partGroup = group;
+                        if (timed != null && parts.Key != null)
+                        {
+                            partGroup = TimedGroup + _propWindows.Count;
+                            _propWindows.Add(timed with { Bone = parts.Key });
+                        }
+                        props.Add((mesh, false, parts.Select(l => (joint, l.Local * at)).ToArray()));
+                        groups.Add(UsePhotoMode && entry == _photoProp?.Entry ? PhotoGroup : partGroup);
+                    }
                 }
             }
         }
@@ -282,7 +292,7 @@ public partial class RDTAnimationPreviewViewModel
     }
 
     /// <summary>A prop .ent's meshes, each where its components put it relative to the entity's root.</summary>
-    private List<(CMesh Mesh, NMatrix[] Locals)> PropEntityMeshes(string entityPath, string? look = null)
+    private List<(CMesh Mesh, MeshPlacement[] Locals)> PropEntityMeshes(string entityPath, string? look = null)
     {
         if (ReadEntity(entityPath) is not { } entity)
         {
@@ -299,7 +309,7 @@ public partial class RDTAnimationPreviewViewModel
     /// A look of an .app (a weapon's: every part of it already in each appearance, the receiver, barrel, magazine and
     /// scope on their own rigs), else its default one.
     /// </summary>
-    private List<(CMesh Mesh, NMatrix[] Locals)> PropAppearanceMeshes(string appPath, string? look)
+    private List<(CMesh Mesh, MeshPlacement[] Locals)> PropAppearanceMeshes(string appPath, string? look)
     {
         if (Parent.GetFileFromDepotPathOrCache(appPath)?.RootChunk is not appearanceAppearanceResource app ||
             AppearanceNamed(app, look) is not { } definition)
@@ -337,9 +347,9 @@ public partial class RDTAnimationPreviewViewModel
     /// (..._shadow.mesh) and the meshes hidden by default (a weapon's spare magazine: its visibility parameter
     /// showMagazineReload is 0 until a reload).
     /// </summary>
-    private List<(CMesh Mesh, NMatrix[] Locals)> PropMeshesOf(List<entIComponent> components, List<entIComponent> slots)
+    private List<(CMesh Mesh, MeshPlacement[] Locals)> PropMeshesOf(List<entIComponent> components, List<entIComponent> slots)
     {
-        var result = new List<(CMesh, NMatrix[])>();
+        var result = new List<(CMesh, MeshPlacement[])>();
         var hiddenParameters = components.OfType<entAnimatedComponent>()
             .SelectMany(a => a.AnimParameters)
             .Where(p => (float)p.DefaultValue == 0f)
@@ -383,8 +393,8 @@ public partial class RDTAnimationPreviewViewModel
             if (FindMesh(path).Mesh is { } mesh)
             {
                 result.Add((mesh, placements.TryGetValue(path, out var at)
-                    ? at.Select(p => p.Local).ToArray()
-                    : [skinnedAt.GetValueOrDefault(path, NMatrix.Identity)]));
+                    ? at
+                    : [new MeshPlacement(null, skinnedAt.GetValueOrDefault(path, NMatrix.Identity))]));
             }
         }
 
@@ -631,7 +641,12 @@ public partial class RDTAnimationPreviewViewModel
                 var track = _propWindows[group - TimedGroup];
                 sample = AnimationPropTimeline.At(track.Windows.Select(w => (w.From, w.To, 0)),
                     time, FramesPerSecond, ShowPropsBeforePickup, KeepReleasedPropsVisible);
-                if (track.Motion != null && sample is { } point) return track.Motion(point.Time);
+                if (track.Motion is { } motion && sample is { } point)
+                {
+                    var holder = !motion.Attached ? NMatrix.Identity :
+                        point.Time == time ? current[joint] : Sample(joint, point.Time);
+                    return motion.Sample(track.Bone, point.Time, holder);
+                }
             }
             else if (group >= 0 && group != equip?.Slot) return null;
 

@@ -6,7 +6,22 @@ namespace WolvenKit.App.Helpers;
 
 internal readonly record struct AnimationPropSample(int Slot, double Time);
 
-internal sealed record AnimationPropTrack(List<(double From, double To)> Windows, Func<double, Matrix4x4>? Motion = null)
+internal sealed record AnimationPropMotion(IReadOnlyDictionary<string, Func<double, Matrix4x4>> Bones,
+    bool Attached, Matrix4x4 Offset)
+{
+    internal static AnimationPropMotion Rigid { get; } = new(
+        new Dictionary<string, Func<double, Matrix4x4>> { ["base"] = _ => Matrix4x4.Identity },
+        true, Matrix4x4.Identity);
+
+    internal Matrix4x4 Sample(string? bone, double time, Matrix4x4 holder)
+    {
+        var delta = Bones.TryGetValue(bone ?? "base", out var sample) ? sample(time) : Bones["base"](time);
+        return Attached ? delta * Offset * holder : delta;
+    }
+}
+
+internal sealed record AnimationPropTrack(List<(double From, double To)> Windows, AnimationPropMotion? Motion = null,
+    string? Bone = null)
 {
     // Prop mesh placements already include the slot and its bone at rest.
     // Replace only the rest transform, preserving the slot offset and authored rotation.

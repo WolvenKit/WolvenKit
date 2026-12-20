@@ -90,10 +90,10 @@ public partial class RDTAnimationPreviewViewModel
 
     // Only co-timed prop performers share the preview clock. Sample absolute base transforms,
     // including while the actor has let go. The prop is not parented to a hand.
-    private Dictionary<(int Section, uint Id, string Clip, double Start), Func<double, Matrix>> SceneMotions(
+    private Dictionary<(int Section, uint Id, string Clip, double Start), AnimationPropMotion> SceneMotions(
         scnSceneResource scene, HashSet<string> clips)
     {
-        var result = new Dictionary<(int, uint, string, double), Func<double, Matrix>>();
+        var result = new Dictionary<(int, uint, string, double), AnimationPropMotion>();
         var models = new Dictionary<string, ModelRoot?>();
         var sectionNumber = 0;
         foreach (var section in (scene.SceneGraph.Chunk?.Graph.Select(h => h.Chunk) ?? []).OfType<scnSectionNode>())
@@ -128,10 +128,24 @@ public partial class RDTAnimationPreviewViewModel
                     var propFront = (float)b.ClipFront;
                     var propStretch = (float)b.Stretch;
                     var start = (double)(uint)actor.StartTime;
-                    var motion = AnimationPropTrack.FromRest(node.WorldMatrix, time => node.GetWorldMatrix(animation,
-                        (float)AnimationPropTrack.SynchronizedTime(time, actorFront, actorStretch,
-                            propFront, propStretch, animation.Duration)));
-                    if (motion != null) result[(sectionNumber, id, clip, start)] = motion;
+                    float TimeOf(double time) => (float)AnimationPropTrack.SynchronizedTime(time,
+                        actorFront, actorStretch, propFront, propStretch, animation.Duration);
+
+                    // A stationary origin with moving children is a local animation (e.g. a hinge).
+                    // Keep its scene attachment instead of drawing the whole item at the origin.
+                    var attached = !animation.Channels.Any(c => (c.TargetNode == node || c.TargetNode == node.VisualParent) &&
+                        c.TargetNodePath == PropertyPath.translation &&
+                        c.GetTranslationSampler().GetLinearKeys().Any(k => k.Value.LengthSquared() > 1e-8f));
+                    var bones = new Dictionary<string, Func<double, Matrix>>(StringComparer.OrdinalIgnoreCase);
+                    foreach (var part in model.LogicalNodes)
+                    {
+                        if (part.Name is not { Length: > 0 } name) continue;
+                        var delta = AnimationPropTrack.FromRest(part.WorldMatrix,
+                            time => part.GetWorldMatrix(animation, TimeOf(time)));
+                        if (delta != null) bones.TryAdd(name, delta);
+                    }
+                    if (bones.ContainsKey("base"))
+                        result[(sectionNumber, id, clip, start)] = new(bones, attached, Matrix.Identity);
                 }
             }
         }
