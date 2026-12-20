@@ -130,7 +130,7 @@ public partial class RDTAnimationPreviewViewModel
     }
 
     /// <summary>The graph's constraints on the animated skeleton (the bones they set move; their children do not).</summary>
-    private void ApplyRigGraph()
+    private void ApplyRigGraph(NMatrix[] world)
     {
         if (_rigGraph is null || !ShowRigGraph)
         {
@@ -139,12 +139,12 @@ public partial class RDTAnimationPreviewViewModel
 
         try
         {
-            var model = _rigGraph.Evaluate(_world);
+            var model = _rigGraph.Evaluate(world);
             for (var i = 0; i < _joints.Length; i++)
             {
                 if (_joints[i].Name is { } name && _rigGraph.Index.TryGetValue(name, out var k) && k < model.Length)
                 {
-                    _world[i] = model[k];
+                    world[i] = model[k];
                 }
             }
         }
