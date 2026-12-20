@@ -1,0 +1,6 @@
+changes:
+    - type: "added"
+      packages: ["App"]
+      pr-number: 3364
+      author: "Ametis81"
+      description: "File > Generate files > Photo Mode Pose Pack creates TweakXL and ArchiveXL files from project .anims files. Choose rigs, poses, props and NPCs, save drafts and optionally generate localization and World Builder Lua files."
