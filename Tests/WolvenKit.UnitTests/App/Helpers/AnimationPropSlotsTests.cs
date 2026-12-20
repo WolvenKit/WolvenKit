@@ -6,6 +6,16 @@ namespace WolvenKit.UnitTests.App.Helpers;
 
 public class AnimationPropSlotsTests
 {
+    [Theory]
+    [InlineData("stand__rh_cigarette_lh_crossed__01", "WeaponLeft", false)]
+    [InlineData("stand__rh_cigarette_lh_crossed__01", "WeaponRight", true)]
+    [InlineData("stand__lh_phone_rh_crossed", "WeaponRight", false)]
+    [InlineData("stand__rh_on_wheel_lh_phone", "WeaponRight", false)]
+    [InlineData("stand__lh_phone_rh_glass", "WeaponRight", true)]
+    [InlineData("stand__lh_crossed__01", "WeaponLeft", null)]
+    public void HandPostureDoesNotSuggestAnInheritedItem(string clip, string slot, bool? expected) =>
+        Assert.Equal(expected, AnimationPropSlots.HandFits(clip, slot));
+
     [Fact]
     public void AnInheritedItemExcludesEveryExternalCandidateOnItsSlotOnly()
     {

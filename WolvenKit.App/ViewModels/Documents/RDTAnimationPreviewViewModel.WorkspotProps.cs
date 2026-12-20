@@ -884,7 +884,7 @@ public partial class RDTAnimationPreviewViewModel
                     {
                         if (!animated.Contains((group.Key, play.Clip, play.Start)) &&
                             CarriedBone(group.Key, play.Performer) is { } carried &&
-                            (holders <= 1 || HandFits(play.Clip, carried) == true))
+                            (holders <= 1 || AnimationPropSlots.HandFits(play.Clip, carried) == true))
                         {
                             AddWindow(group.Key, record, carried, play, double.NegativeInfinity, list[0].Time);
                         }
@@ -920,7 +920,7 @@ public partial class RDTAnimationPreviewViewModel
                 foreach (var play in plays.Where(p => p.Performer == holder))
                 {
                     if (CarriedBone(prop, holder) is { } carried &&
-                        (holdOn || WeaponFits(record, play.Clip) || HandFits(play.Clip, carried) == true))
+                        (holdOn || WeaponFits(record, play.Clip) || AnimationPropSlots.HandFits(play.Clip, carried) == true))
                     {
                         AddWindow(prop, record, carried, play, double.NegativeInfinity, double.PositiveInfinity);
                     }
@@ -953,29 +953,6 @@ public partial class RDTAnimationPreviewViewModel
     }
 
     /// <summary>Whether an item is a weapon of the kind an animation's name says is held (pistol: a Wea_Handgun).</summary>
-    /// <summary>
-    /// Whether an animation's name says it holds something in that hand (..._lh_telescopic_sight_...: WeaponLeft,
-    /// ..._rh_phone_...: WeaponRight; not a hand put somewhere, ..._lh_on_wheel_...); null when it names neither hand.
-    /// </summary>
-    private static bool? HandFits(string clip, string bone)
-    {
-        var left = s_leftHand.IsMatch(clip);
-        var right = s_rightHand.IsMatch(clip);
-        if (!left && !right)
-        {
-            return null;
-        }
-
-        return bone.Contains("Left", StringComparison.OrdinalIgnoreCase) ? left :
-            bone.Contains("Right", StringComparison.OrdinalIgnoreCase) ? right : null;
-    }
-
-    private static readonly System.Text.RegularExpressions.Regex s_leftHand =
-        new(@"(^|_)lh_(?!on_)", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
-
-    private static readonly System.Text.RegularExpressions.Regex s_rightHand =
-        new(@"(^|_)rh_(?!on_)", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
-
     private static bool WeaponFits(string record, string clip) =>
         WeaponKindOf(clip) is { } kind &&
         ItemTypeOf(record) is { } type &&

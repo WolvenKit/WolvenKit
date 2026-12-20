@@ -9,6 +9,29 @@ internal sealed class AnimationPropSlots(string defaultSlot)
 {
     private readonly Dictionary<string, HashSet<string>> _slots = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>
+    /// Whether an animation's name says it holds something in that hand (..._lh_telescopic_sight_...: WeaponLeft,
+    /// ..._rh_phone_...: WeaponRight; not a posture such as ..._lh_crossed_... or ..._lh_on_wheel_...); null when it names neither hand.
+    /// </summary>
+    internal static bool? HandFits(string clip, string bone)
+    {
+        var left = s_leftHand.IsMatch(clip);
+        var right = s_rightHand.IsMatch(clip);
+        if (!left && !right)
+        {
+            return null;
+        }
+
+        return bone.Contains("Left", StringComparison.OrdinalIgnoreCase) ? left :
+            bone.Contains("Right", StringComparison.OrdinalIgnoreCase) ? right : null;
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex s_leftHand =
+        new(@"(^|_)lh_(?!on_|crossed(?:_|$))", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    private static readonly System.Text.RegularExpressions.Regex s_rightHand =
+        new(@"(^|_)rh_(?!on_|crossed(?:_|$))", System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.Compiled);
+
     private string Slot(string? bone) => string.IsNullOrEmpty(bone) ? defaultSlot : bone;
 
     public void Claim(string clip, string? bone)
