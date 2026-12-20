@@ -561,8 +561,8 @@ public partial class RDTAnimationPreviewViewModel
         return NMatrix.CreateFromQuaternion(q) * NMatrix.CreateTranslation(position.X, position.Z, -position.Y);
     }
 
-    [ObservableProperty] private bool _showPropsBeforePickup = true;
-    [ObservableProperty] private bool _keepReleasedPropsVisible = true;
+    [ObservableProperty] private bool _showPropsBeforePickup;
+    [ObservableProperty] private bool _keepReleasedPropsVisible;
 
     partial void OnShowPropsBeforePickupChanged(bool value) => SkinBody();
     partial void OnKeepReleasedPropsVisibleChanged(bool value) => SkinBody();
