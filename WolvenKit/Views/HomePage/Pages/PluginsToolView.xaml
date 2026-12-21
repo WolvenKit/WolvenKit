@@ -79,6 +79,9 @@
         <ListBox
             d:ItemsSource="{d:SampleData ItemCount=5}"
             x:Name="PluginList"
+            Background="{DynamicResource ContentBackground}"
+            BorderBrush="{DynamicResource BorderAlt}"
+            Foreground="{DynamicResource ContentForeground}"
             Grid.Row="1"
             Margin="25,0,25,25"
             HorizontalContentAlignment="Stretch"

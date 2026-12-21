@@ -191,13 +191,13 @@
                     </Setter>
 
                     <Style.Triggers>
-                        <Trigger Property="IsSelected" Value="True">
-                            <Setter Property="Background" Value="{DynamicResource ContentBackgroundAlt2}" />
-                            <Setter Property="BorderBrush" Value="{DynamicResource WolvenKitRed}" />
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource WolvenKitPanelCardHover}" />
                         </Trigger>
 
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter Property="Background" Value="{DynamicResource ContentBackgroundAlt3}" />
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource WolvenKitListSelection}" />
+                            <Setter Property="BorderBrush" Value="{DynamicResource WolvenKitAccent}" />
                         </Trigger>
                     </Style.Triggers>
                 </Style>
@@ -323,7 +323,9 @@
                 </TabItem.Header>
 
                 <TabItem.Content>
-                    <pages:WelcomePageView x:Name="WlcmPage" />
+                    <Border x:Name="WelcomeHost">
+                        <pages:WelcomePageView />
+                    </Border>
                 </TabItem.Content>
             </TabItem>
 
@@ -346,7 +348,9 @@
                 </TabItem.Header>
 
                 <TabItem.Content>
-                    <pages:PluginsToolView />
+                    <Border x:Name="PluginsHost">
+                        <pages:PluginsToolView />
+                    </Border>
                 </TabItem.Content>
             </TabItem>
 

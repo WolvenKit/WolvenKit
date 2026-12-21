@@ -6,51 +6,50 @@ using System.Windows.Input;
 using System.Windows.Media;
 using ReactiveUI;
 using Splat;
-using WolvenKit.App.Services.Themes;
 using WolvenKit.App.ViewModels.HomePage.Pages;
 using WolvenKit.Core.Interfaces;
 
 namespace WolvenKit.Views.HomePage.Pages
 {
-    public partial class WelcomePageView : ReactiveUserControl<WelcomePageViewModel>, IThemeAware
+    public partial class WelcomePageView : ReactiveUserControl<WelcomePageViewModel>
     {
         private bool _isStackedLayout;
         private bool _layoutModeInitialized;
-        private bool _reskinned;
         private bool _refreshQueued;
         private Window _hostWindow;
 
-        public WelcomePageView()
+        public WelcomePageView() : this(Locator.Current.GetService<WelcomePageViewModel>()) { }
+
+        internal WelcomePageView(WelcomePageViewModel viewModel)
         {
             InitializeComponent();
 
-            ViewModel = Locator.Current.GetService<WelcomePageViewModel>();
+            ViewModel = viewModel;
             DataContext = ViewModel;
 
             Loaded += OnLoaded;
             Unloaded += OnUnloaded;
             IsVisibleChanged += OnIsVisibleChanged;
 
-            Locator.Current.GetService<IThemeService>()?.Register(this);
             SizeChanged += (_, _) => UpdateLayoutMode();
 
             this.WhenActivated(disposables =>
             {
-                this.Bind(ViewModel, vm => vm.SelectedPinnedOrder, v => v.PinnedOrder.SelectedValue);
-                this.Bind(ViewModel, vm => vm.SelectedRecentOrder, v => v.RecentOrder.SelectedValue);
-                this.Bind(ViewModel, vm => vm.PinnedFilter, v => v.PinnedFilter.Text);
-                this.Bind(ViewModel, vm => vm.RecentFilter, v => v.RecentFilter.Text);
+                this.Bind(ViewModel, vm => vm.SelectedPinnedOrder, v => v.PinnedOrder.SelectedValue).DisposeWith(disposables);
+                this.Bind(ViewModel, vm => vm.SelectedRecentOrder, v => v.RecentOrder.SelectedValue).DisposeWith(disposables);
+                this.Bind(ViewModel, vm => vm.PinnedFilter, v => v.PinnedFilter.Text).DisposeWith(disposables);
+                this.Bind(ViewModel, vm => vm.RecentFilter, v => v.RecentFilter.Text).DisposeWith(disposables);
 
                 this.BindCommand(
                     ViewModel,
                     vm => vm.OpenLinkCommand,
                     v => v.DiscordLinkButton,
-                    vm => vm.DiscordLink);
+                    vm => vm.DiscordLink).DisposeWith(disposables);
                 this.BindCommand(
                     ViewModel,
                     vm => vm.OpenLinkCommand,
                     v => v.YoutubeLinkButton,
-                    vm => vm.YoutubeLink);
+                    vm => vm.YoutubeLink).DisposeWith(disposables);
                 //Twitter Link Not Used
                 //this.BindCommand(
                 //this.ViewModel,
@@ -61,12 +60,12 @@ namespace WolvenKit.Views.HomePage.Pages
                     ViewModel,
                     vm => vm.OpenLinkCommand,
                     v => v.OpenCollectiveLinkButton,
-                    vm => vm.OpenCollectiveLink);
+                    vm => vm.OpenCollectiveLink).DisposeWith(disposables);
                 this.BindCommand(
                     ViewModel,
                     vm => vm.OpenLinkCommand,
                     v => v.PatreonLinkButton,
-                    vm => vm.PatreonLink);
+                    vm => vm.PatreonLink).DisposeWith(disposables);
 
 
                 this.BindCommand(ViewModel,
@@ -114,21 +113,6 @@ namespace WolvenKit.Views.HomePage.Pages
         private void OnHostWindowSizeChanged(object sender, SizeChangedEventArgs e) => UpdateLayoutMode();
 
         /// <summary>
-        /// Re-applying the skin re-templates the Syncfusion CardViews of this page, and afterwards they show no
-        /// cards, whatever ItemsSource they get. A new page built after the switch is fine (as when the theme was
-        /// changed with a project open), so once Home is on screen again the page puts a new instance of itself
-        /// in its place. The lists live in the (shared) view model, nothing is lost.
-        /// </summary>
-        void IThemeAware.OnThemeChanged()
-        {
-            _reskinned = true;
-            if (IsVisible)
-            {
-                RefreshProjectListsWhenIdle();
-            }
-        }
-
-        /// <summary>
         /// The lists are filled again whenever the page comes on screen (e.g. Home opened from a project).
         /// Only a few cards: cheap.
         /// </summary>
@@ -154,10 +138,6 @@ namespace WolvenKit.Views.HomePage.Pages
             Dispatcher.BeginInvoke(RefreshProjectLists, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         }
 
-        /// <summary>
-        /// Fills the project lists again; the view model hands both CardViews new collections. After a theme
-        /// switch, replaces the page instead (see <see cref="IThemeAware.OnThemeChanged"/>).
-        /// </summary>
         private void RefreshProjectLists()
         {
             _refreshQueued = false;
@@ -165,14 +145,6 @@ namespace WolvenKit.Views.HomePage.Pages
             // While the window is hidden for the theme switch it is too early; the window coming back asks again.
             if (ViewModel is null || !IsVisible)
             {
-                return;
-            }
-
-            if (_reskinned && Parent is ContentControl host)
-            {
-                _reskinned = false;
-                host.SetCurrentValue(ContentControl.ContentProperty, new WelcomePageView());
-                Locator.Current.GetService<ILoggerService>()?.Debug("Welcome page: rebuilt after a theme switch.");
                 return;
             }
 
