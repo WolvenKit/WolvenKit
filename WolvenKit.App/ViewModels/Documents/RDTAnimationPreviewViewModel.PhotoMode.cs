@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -18,14 +19,14 @@ public partial class RDTAnimationPreviewViewModel
     private readonly Dictionary<string, HashSet<string>> _photoTypes = new(StringComparer.Ordinal);
     private const string Automatic = "Automatic";
     private readonly HashSet<string> _dualConfigs = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, string?> _automaticItems = new(StringComparer.Ordinal);
+    private readonly PhotoItemGeometry _geometry = new();
     private ILookup<string, string>? _itemsByType;
     private Dictionary<string, string> _models = new(StringComparer.Ordinal);
     private string? _variant;
     private int _indexVersion;
     private bool _indexing;
     private FoundProp? _secondPhotoProp;
-    [ObservableProperty] private string[] _photoItems = [];
+    [ObservableProperty] private ObservableCollection<string> _photoItems = [];
     private string? _typeFilter;
 
     private async Task IndexItemsAsync()
@@ -57,7 +58,7 @@ public partial class RDTAnimationPreviewViewModel
         }
     }
 
-    private int _selectionVersion;
+    private bool _checkingModels;
 
     private bool HasPreviewGeometry(string path)
     {
@@ -70,36 +71,38 @@ public partial class RDTAnimationPreviewViewModel
     }
 
     // Model readers use the document cache. Keep them on the UI thread but yield between probes.
-    private async Task FindModelAsync(string config, int version)
+    private async Task PopulateModelsAsync(ObservableCollection<string> target, string[] candidates)
     {
-        var tried = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var timer = System.Diagnostics.Stopwatch.StartNew();
-        string? match = null;
         await Task.Yield();
-        foreach (var item in PhotoItems.Skip(1))
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+        foreach (var item in candidates)
         {
-            if (timer.ElapsedMilliseconds >= 12)
+            if (timer.ElapsedMilliseconds >= 8)
             {
                 await Task.Delay(1);
                 timer.Restart();
             }
-            if (_disposed || version != _selectionVersion) return;
+            // A new configuration or Reload replaces the collection. Manual input does not.
+            if (_disposed || target != PhotoItems) return;
             try
             {
-                if ((ItemLooks(item) ?? ItemEntity(item)) is not { } path || !tried.Add(path)) continue;
-                if (!HasPreviewGeometry(path)) continue;
-                match = item;
-                break;
+                if (!_geometry.IsVisible(item, ResolvePreviewPath, HasPreviewGeometry)) continue;
             }
             catch (Exception ex)
             {
                 _loggerService.Warning($"Cannot preview {item} ({ex.Message})");
+                continue;
             }
+            target.Add(item);
+            if (target.Count == 2 && target == PhotoItems && PhotoItem.Trim() == Automatic)
+                ApplyPhotoMode();
         }
-        if (_disposed || version != _selectionVersion) return;
-        _automaticItems[config] = match;
-        ApplyPhotoMode();
+        if (_disposed || target != PhotoItems) return;
+        _checkingModels = false;
+        if (target.Count == 1 && PhotoItem.Trim() == Automatic) ApplyPhotoMode();
     }
+
+    private string? ResolvePreviewPath(string item) => ItemLooks(item) ?? ItemEntity(item);
 
     private FoundProp? _photoProp;
     [RelayCommand]
@@ -229,7 +232,7 @@ public partial class RDTAnimationPreviewViewModel
         _photoMatches.Clear();
         _photoTypes.Clear();
         _dualConfigs.Clear();
-        _automaticItems.Clear();
+        _geometry.Clear();
         _indexVersion++;
         _indexing = false;
         _itemsByType = null;
@@ -296,9 +299,8 @@ public partial class RDTAnimationPreviewViewModel
 
     private void ResolvePhotoProp()
     {
-        _selectionVersion++;
         ResolvePhotoSelection();
-        if (_typeFilter == null && PhotoItems.Length > 0)
+        if (_typeFilter == null && PhotoItems.Count > 0)
         {
             PhotoItems = [];
             PhotoItem = "";
@@ -391,28 +393,26 @@ public partial class RDTAnimationPreviewViewModel
             }
             if (previousType != choice || previousVariant != _variant)
             {
-                PhotoItems = [Automatic, .. allowed.SelectMany(t => _itemsByType[t])
+                var candidates = allowed.SelectMany(t => _itemsByType[t])
                     .Distinct(StringComparer.Ordinal).OrderByDescending(preferred.Contains)
-                    .ThenByDescending(i => i.EndsWith("_Default", StringComparison.Ordinal)).ThenBy(i => i.Length).ThenBy(i => i, StringComparer.Ordinal)];
+                    .ThenByDescending(i => i.EndsWith("_Default", StringComparison.Ordinal)).ThenBy(i => i.Length).ThenBy(i => i, StringComparer.Ordinal).ToArray();
+                PhotoItems = [Automatic];
                 PhotoItem = Automatic;
+                _checkingModels = true;
+                _ = PopulateModelsAsync(PhotoItems, candidates);
             }
             _typeFilter = choice;
-            var cacheKey = _variant ?? choice;
             var item = PhotoItem.Trim();
             if (item is "" or Automatic)
             {
-                if (!_automaticItems.TryGetValue(cacheKey, out var resolved))
+                if (PhotoItems.Count < 2)
                 {
-                    PhotoStatus = $"Looking for a visible model among {PhotoItems.Length - 1} compatible records…";
-                    _ = FindModelAsync(cacheKey, _selectionVersion);
+                    PhotoStatus = _checkingModels
+                        ? "Looking for a visible model…"
+                        : $"No visible model for {choice}. Enter an Items.* record or reload.";
                     return;
                 }
-                if (resolved == null)
-                {
-                    PhotoStatus = $"No visible model for {choice}. Enter an Items.* record or reload.";
-                    return;
-                }
-                item = resolved;
+                item = PhotoItems[1];
             }
             if (!item.StartsWith("Items.", StringComparison.Ordinal) || ItemTypeOf(item) is not { } type || !allowed.Contains(type))
             {
@@ -447,17 +447,18 @@ public partial class RDTAnimationPreviewViewModel
             prop = options[0];
         }
 
-        var resolvedPath = _typeFilter != null ? ItemLooks(prop.Item) ?? ItemEntity(prop.Item) : ItemEntity(prop.Item);
+        var resolvedPath = _typeFilter != null ? ResolvePreviewPath(prop.Item) : ItemEntity(prop.Item);
         // A base record can carry the weapon type without a renderable appearance.
         // Keep explicit capture IDs intact. Suggest a concrete record instead of silently substituting it.
         const string basePrefix = "Items.Base_";
-        if (_typeFilter != null && prop.Item.StartsWith(basePrefix, StringComparison.Ordinal))
+        if (_typeFilter != null && !PhotoItems.Contains(prop.Item))
         {
             try
             {
                 if (resolvedPath == null || !HasPreviewGeometry(resolvedPath))
                 {
-                    var preset = $"Items.Preset_{prop.Item[basePrefix.Length..]}_Default";
+                    var preset = prop.Item.StartsWith(basePrefix, StringComparison.Ordinal)
+                        ? $"Items.Preset_{prop.Item[basePrefix.Length..]}_Default" : Automatic;
                     var suggestion = PhotoItems.Contains(preset) ? preset : Automatic;
                     PhotoStatus = $"{prop.Item} has no visible model. Try {suggestion}.";
                     return;
