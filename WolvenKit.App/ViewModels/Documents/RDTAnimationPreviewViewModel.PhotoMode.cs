@@ -59,6 +59,16 @@ public partial class RDTAnimationPreviewViewModel
 
     private int _selectionVersion;
 
+    private bool HasPreviewGeometry(string path)
+    {
+        var (file, look) = SplitLook(path);
+        return file.EndsWith(".ent", StringComparison.OrdinalIgnoreCase)
+            ? PropEntityMeshes(file, look).Count > 0
+            : file.EndsWith(".app", StringComparison.OrdinalIgnoreCase)
+                ? PropAppearanceMeshes(file, look).Count > 0
+                : FindMesh(file).Mesh != null;
+    }
+
     // Model readers use the document cache. Keep them on the UI thread but yield between probes.
     private async Task FindModelAsync(string config, int version)
     {
@@ -77,13 +87,7 @@ public partial class RDTAnimationPreviewViewModel
             try
             {
                 if ((ItemLooks(item) ?? ItemEntity(item)) is not { } path || !tried.Add(path)) continue;
-                var (file, look) = SplitLook(path);
-                var visible = file.EndsWith(".ent", StringComparison.OrdinalIgnoreCase)
-                    ? PropEntityMeshes(file, look).Count > 0
-                    : file.EndsWith(".app", StringComparison.OrdinalIgnoreCase)
-                        ? PropAppearanceMeshes(file, look).Count > 0
-                        : FindMesh(file).Mesh != null;
-                if (!visible) continue;
+                if (!HasPreviewGeometry(path)) continue;
                 match = item;
                 break;
             }
@@ -444,6 +448,28 @@ public partial class RDTAnimationPreviewViewModel
         }
 
         var resolvedPath = _typeFilter != null ? ItemLooks(prop.Item) ?? ItemEntity(prop.Item) : ItemEntity(prop.Item);
+        // A base record can carry the weapon type without a renderable appearance.
+        // Keep explicit capture IDs intact. Suggest a concrete record instead of silently substituting it.
+        const string basePrefix = "Items.Base_";
+        if (_typeFilter != null && prop.Item.StartsWith(basePrefix, StringComparison.Ordinal))
+        {
+            try
+            {
+                if (resolvedPath == null || !HasPreviewGeometry(resolvedPath))
+                {
+                    var preset = $"Items.Preset_{prop.Item[basePrefix.Length..]}_Default";
+                    var suggestion = PhotoItems.Contains(preset) ? preset : Automatic;
+                    PhotoStatus = $"{prop.Item} has no visible model. Try {suggestion}.";
+                    return;
+                }
+            }
+            catch (Exception ex)
+            {
+                PhotoStatus = $"Cannot preview {prop.Item}. Try {Automatic}.";
+                _loggerService.Warning($"{PhotoStatus} ({ex.Message})");
+                return;
+            }
+        }
         if (resolvedPath is not { } entity)
         {
             PhotoStatus = $"Cannot resolve {prop.Item}. {WhyNoLooks(prop.Item)}";
