@@ -572,13 +572,13 @@ public partial class RDTAnimationPreviewViewModel
                         ? at.Select(a => (a.Bone is not null && jointIndices.TryGetValue(a.Bone, out var joint) ? joint : rootJoint, a.Local)).ToArray()
                         : []))
                 .ToList();
-            var (props, propGroups, missingProps) = PropMeshesFor(jointIndices);
+            var (props, propGroups, missingProps, propCorrections) = PropMeshesFor(jointIndices);
             var firstProp = meshes.Count;
             meshes.AddRange(props);
             missing.AddRange(missingProps);
             var body = await Task.Run(() =>
                 SkinnedBody.Build(meshes, jointIndices, restWorld, bodyJoint, parents, deformRig, deformBones, firstProp,
-                    propGroups));
+                    propGroups, propCorrections));
             if (_disposed || build != _bodyBuild)
             {
                 return;
@@ -942,7 +942,7 @@ public partial class RDTAnimationPreviewViewModel
             IReadOnlyDictionary<string, int> joints,
             NMatrix[] restWorld, bool[] bodyJoint, int[] parents, DeformationRig deformRig,
             IReadOnlyDictionary<string, int>? deformBones, int firstProp = int.MaxValue,
-            IReadOnlyList<int>? propGroups = null)
+            IReadOnlyList<int>? propGroups = null, IReadOnlyList<NMatrix[]?>? propCorrections = null)
         {
             var body = new SkinnedBody();
             var meshIndex = -1;
@@ -975,6 +975,14 @@ public partial class RDTAnimationPreviewViewModel
                 {
                     using var rigidStream = new MemoryStream(blob.RenderBuffer.Buffer.GetBytes());
                     var rigidParts = MeshTools.ContainRawMesh(rigidStream, MeshTools.GetMeshesinfo(blob, mesh), true).ToList();
+                    // These decoded vertices belong to this build. Correct once, before instancing either hand.
+                    if (meshIndex >= firstProp && propCorrections?[meshIndex - firstProp] is { } corrections)
+                    {
+                        foreach (var part in rigidParts)
+                        {
+                            RDTMeshViewModel.ApplySkinBindCorrections(part, corrections);
+                        }
+                    }
                     foreach (var (joint, local) in placements)
                     {
                         var offset = body._bones.Count;

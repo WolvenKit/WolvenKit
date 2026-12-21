@@ -169,8 +169,19 @@ public partial class RDTMeshViewModel
     /// </summary>
     private (NMatrix[] Corrections, string Rig)? SkinBindCorrections(CMesh mesh, string? skinName)
     {
-        if (skinName is null || !_rigRestPoses.TryGetValue(skinName, out var rest) ||
-            mesh.BoneNames.Count == 0 || mesh.BoneRigMatrices.Count < mesh.BoneNames.Count)
+        if (skinName is null || !_rigRestPoses.TryGetValue(skinName, out var rest))
+        {
+            return null;
+        }
+
+        var corrections = RestCorrections(mesh, name => rest.TryGet(name, _rigRestPoses, out var world) ? world : null);
+        return corrections is null ? null : (corrections, rest.Key(_rigRestPoses));
+    }
+
+    // The lookup supplies bone transforms in game space, relative to the mesh placement.
+    internal static NMatrix[]? RestCorrections(CMesh mesh, Func<string, NMatrix?> lookup)
+    {
+        if (mesh.BoneNames.Count == 0 || mesh.BoneRigMatrices.Count < mesh.BoneNames.Count)
         {
             return null;
         }
@@ -180,7 +191,7 @@ public partial class RDTMeshViewModel
         for (var b = 0; b < corrections.Length; b++)
         {
             corrections[b] = NMatrix.Identity;
-            if (mesh.BoneNames[b].GetResolvedText() is not { Length: > 0 } name || !rest.TryGet(name, _rigRestPoses, out var world))
+            if (mesh.BoneNames[b].GetResolvedText() is not { Length: > 0 } name || lookup(name) is not { } world)
             {
                 continue;
             }
@@ -196,8 +207,12 @@ public partial class RDTMeshViewModel
             moved = true;
         }
 
-        return moved ? (corrections, rest.Key(_rigRestPoses)) : null;
+        return moved ? corrections : null;
     }
+
+    internal static NMatrix[]? PropRestCorrections(CMesh mesh, IReadOnlyDictionary<string, NMatrix> bones) =>
+        RestCorrections(mesh, name => bones.TryGetValue(name, out var local)
+            ? s_gameToPreview * local * s_previewToGame : null);
 
     private static NMatrix ToNMatrix(CMatrix m) => new(
         m.X.X, m.X.Y, m.X.Z, m.X.W,
@@ -216,7 +231,7 @@ public partial class RDTMeshViewModel
     }
 
     /// <summary>Moves a submesh's vertices by their bones' corrections, weighted (positions, normals, tangents).</summary>
-    private static void ApplySkinBindCorrections(RawMeshContainer mesh, NMatrix[] corrections)
+    internal static void ApplySkinBindCorrections(RawMeshContainer mesh, NMatrix[] corrections)
     {
         if (mesh.positions is not { } positions || mesh.boneindices is not { } bones || mesh.weights is not { } weights ||
             mesh.weightCount == 0)

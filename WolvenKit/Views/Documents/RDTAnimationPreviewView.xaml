@@ -179,6 +179,7 @@
                                             <Button Content="Reload" Command="{Binding ReloadPhotoModeCommand}"
                                                     Margin="0,2,0,2" Padding="8,4" ToolTip="Reload Photo Mode configurations from TweakDB" />
                                         </WrapPanel>
+                                        <TextBox Text="{Binding PhotoStatus, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" />
                                         <WrapPanel Margin="0,6,0,4">
                                             <CheckBox x:Name="gizmoToggle" Content="Show gizmo" VerticalAlignment="Center"
                                                       IsChecked="{Binding ShowGizmo}" Margin="0,0,12,0" />
@@ -213,7 +214,6 @@
                                             <Button Content="Apply to animation" Click="ApplyPhotoPose" Margin="0,2,0,2" Padding="8,4"
                                                     ToolTip="Apply pasted bones and the static offset to this clip. Use Save or Save As to write the document." />
                                         </WrapPanel>
-                                        <TextBox Text="{Binding PhotoStatus, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" />
                                     </StackPanel>
                                     <CheckBox
                                         Margin="0,2,0,2"
