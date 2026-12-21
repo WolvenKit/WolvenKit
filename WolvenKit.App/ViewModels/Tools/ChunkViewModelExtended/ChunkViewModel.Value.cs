@@ -1136,7 +1136,8 @@ public partial class ChunkViewModel
                 if (SceneEditingHelper.GetLocstringValueByVariantId(locstoreVariant.LocstringId.Ruid,
                         scene) is string s)
                 {
-                    Value = $": {locstoreVariant.LocstringId.Ruid} => {SceneEditingHelper.GetLocstringValueByVariantId(locstoreVariant.LocstringId.Ruid, scene)}";
+                    Value =
+                        $"{SceneEditingHelper.GetLocstringValueByVariantId(locstoreVariant.LocstringId.Ruid, scene)}";
                 }
                 else
                 {
