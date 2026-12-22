@@ -401,6 +401,21 @@ public partial class RDTAnimationPreviewViewModel
             return;
         }
 
+        // All four iguana entities use the same skinned parts, including the photo mode variant.
+        const string iguana = @"base\characters\common\base_bodies\animals\iguana\";
+        if (string.Equals(rigPath?.Replace('/', '\\'), iguana + "skeleton.rig", StringComparison.OrdinalIgnoreCase))
+        {
+            BodyLabel = "Model";
+            ApplyPresets([new BodyPreset("Iguana",
+            [
+                iguana + "iguana.mesh",
+                iguana + "teeth.mesh",
+                iguana + "eye_right.mesh",
+                iguana + "eye_left.mesh"
+            ])]);
+            return;
+        }
+
         IsVehicle = IsVehicleRig(rigPath) || IsPropRig(rigPath);
         BodyLabel = IsVehicle ? "Model" : IsHeadRig(rigPath) ? "Head" : "Body";
         if (IsVehicle || IsHeadRig(rigPath))
