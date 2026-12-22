@@ -101,9 +101,79 @@ public partial class ProjectResourceTools
     ];
 
     /// <summary>
-    /// Extensions of files that we don't need to update
+    /// Extensions of files that we don't need to update.
+    /// For the CR2W types, the root class (and everything reachable from it, including all subclasses behind handles)
+    /// has no CResourceReference, CResourceAsyncReference, ResourcePath or CString field, so the file cannot hold a depot path.
     /// </summary>
-    private static readonly List<string> s_fileExtensionsWithoutPaths = [".xbm", ".mlmask", ".txt"];
+    private static readonly HashSet<string> s_fileExtensionsWithoutPaths = new(StringComparer.OrdinalIgnoreCase)
+    {
+        // non-CR2W
+        ".txt",
+        ".wem",
+
+        // textures
+        ".cubemap",
+        ".dtex",
+        ".envprobe",
+        ".ies",
+        ".mlmask",
+        ".regionset",
+        ".texarray",
+        ".xbm",
+        ".xcube",
+
+        // rendering / appearance data
+        ".fnt",
+        ".garmentlayerparams",
+        ".gradient",
+        ".hp",
+        ".inkshapecollection",
+        ".sp",
+
+        // curves
+        ".audiovehcurveset",
+        ".bikecurveset",
+        ".camcurveset",
+        ".curveset",
+        ".vehcommoncurveset",
+        ".vehcurveset",
+
+        // physics
+        ".geometry_cache",
+        ".geometry_cache_artifact",
+        ".hitrepresentation",
+        ".phys",
+        ".physmatlib",
+        ".sector_artifact",
+
+        // world / baked data
+        ".acousticdata",
+        ".areas",
+        ".cfoliage",
+        ".cminimap",
+        ".gidata",
+        ".lane_connections",
+        ".lane_polygons",
+        ".lane_spots",
+        ".lights",
+        ".location",
+        ".locopaths",
+        ".loot",
+        ".mappins",
+        ".null_areas",
+        ".poimappins",
+        ".psrep",
+        ".spatial_representation",
+        ".streamingquerydata",
+        ".terrainsetup",
+        ".todvis",
+        ".traffic_collisions",
+        ".traffic_persistent",
+        ".wdyn",
+
+        // ui
+        ".charcustpreset"
+    };
 
     private readonly SemaphoreSlim _semaphore = new(1, 1);
 

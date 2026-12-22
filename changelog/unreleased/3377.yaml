@@ -1,0 +1,6 @@
+changes:
+    - type: "fixed"
+      packages: ["App"]
+      pr-number: 3317
+      author: "manavortex"
+      description: "Excluded file extensions without links to other files from auto-updating on rename."
