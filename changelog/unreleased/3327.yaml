@@ -1,0 +1,6 @@
+changes:
+    - type: "fixed"
+      packages: ["App"]
+      pr-number: 3327
+      author: "Ametis81"
+      description: "Panels docked as tabs of each other no longer move, and documents no longer jump to another area, when a file is opened or closed"
