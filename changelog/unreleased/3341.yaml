@@ -1,0 +1,6 @@
+changes:
+    - type: "fixed"
+      packages: ["App"]
+      pr-number: 3341
+      author: "Ametis81"
+      description: "Sector nodeData rows show the node index and the instance, so a 2.5 node's entries (one per instance) no longer look like the same entry repeated."
