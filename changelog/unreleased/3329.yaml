@@ -1,0 +1,6 @@
+changes:
+    - type: "fixed"
+      packages: ["App", "CLI", "Nuget Packages"]
+      pr-number: 3329
+      author: "Ametis81"
+      description: "Animation glTF export / import keeps a clip's additionalTracks and additionalTransforms; static poses are imported without float tracks"

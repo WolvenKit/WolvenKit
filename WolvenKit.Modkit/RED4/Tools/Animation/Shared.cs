@@ -114,7 +114,7 @@ namespace WolvenKit.Modkit.RED4.Animation
     {
         // JSON stuffs..
         public const string SchemaType = "wkit.cp2077.gltf.anims";
-        public const uint SchemaVersion = 5;
+        public const uint SchemaVersion = 6;
 
         public static Func<Schema> CurrentSchema = () => new(SchemaType, SchemaVersion);
         public static Func<AnimationExtrasForGltf, bool> IsCurrentSchema = (extras) =>
@@ -190,6 +190,11 @@ namespace WolvenKit.Modkit.RED4.Animation
             );
         };
 
+        // V6 added additionalTracks / additionalTransforms. Older schemas have none: they stay null, so the import keeps
+        // the clip's current ones (copied from the animation being replaced).
+        private static Func<AnimationExtrasForGltf, AnimationExtrasForGltf> MigrateFromV5toV6 = (v5Extras) =>
+            v5Extras with { Schema = new(SchemaType, 6), AdditionalTracks = null, AdditionalTransforms = null };
+
         public static Func<System.Text.Json.Nodes.JsonNode, ValidationResult> TryMigrateAndValidate = (maybeExtras) =>
         {
             var extras = maybeExtras.Deserialize<AnimationExtrasForGltf>(SerializationOptions());
@@ -206,9 +211,10 @@ namespace WolvenKit.Modkit.RED4.Animation
 
             return extras.Schema.Version switch
             {
-                4 => new Valid(MigrateJsonFromV4toV5(maybeExtras)),
-                3 => new Valid(MigrateFromV4toV5(MigrateJsonFromV3toV4(maybeExtras))),
-                2 => new Valid(MigrateFromV4toV5(MigrateFromV3toV4(MigrateJsonFromV2toV3(maybeExtras)))),
+                5 => new Valid(MigrateFromV5toV6(extras)),
+                4 => new Valid(MigrateFromV5toV6(MigrateJsonFromV4toV5(maybeExtras))),
+                3 => new Valid(MigrateFromV5toV6(MigrateFromV4toV5(MigrateJsonFromV3toV4(maybeExtras)))),
+                2 => new Valid(MigrateFromV5toV6(MigrateFromV4toV5(MigrateFromV3toV4(MigrateJsonFromV2toV3(maybeExtras))))),
                 _ => new Invalid($"No migration path for schema version {extras.Schema.Version} found.")
             };
         };
@@ -347,7 +353,10 @@ namespace WolvenKit.Modkit.RED4.Animation
         List<AnimTrackKeySerializable> TrackKeys,
         List<ushort> FallbackFrameIndices,
         AnimationOptimizationHints OptimizationHints,
-        List<AnimEventSerializable>? AnimEvents  // NEW — nullable for backwards compat
+        List<AnimEventSerializable>? AnimEvents,  // nullable for backwards compat
+        // V6; null when migrated from an older schema
+        AnimAdditionalTracksSerializable? AdditionalTracks = null,
+        List<AnimAdditionalTransformSerializable>? AdditionalTransforms = null
     );
 
     namespace Deprecated
