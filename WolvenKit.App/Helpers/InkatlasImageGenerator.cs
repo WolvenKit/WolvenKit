@@ -31,7 +31,7 @@ public static class InkatlasImageGenerator
         var parts = CreateAtlasImages(pngFolder, relativeSourcePath, atlasFileName, activeProject, tileWidth,
             tileHeight);
 
-        var inkatlas = CreateInkatlas(relativeSourcePath, atlasFileName, parts);
+        var inkatlas = CreateInkatlas(relativeSourcePath, atlasFileName.Replace(".inkatlas", ""), parts);
 
         var absoluteSourcePath = Path.Combine(activeProject.ModDirectory, relativeSourcePath);
 
@@ -241,11 +241,11 @@ public static class InkatlasImageGenerator
         Directory.CreateDirectory(absoluteRawPath);
 
         // Save the combined image
-        var outputImagePath = Path.Combine(absoluteRawPath, $"{atlasFileName}.png");
+        var outputImagePath = Path.Combine(absoluteRawPath, $"{atlasFileName.Replace(".inkatlas", "")}.png");
         combinedImage.Save(outputImagePath, System.Drawing.Imaging.ImageFormat.Png);
 
         // Save the 1080 version (half size)
-        var outputImagePath1080 = Path.Combine(absoluteRawPath, $"{atlasFileName}_1080.png");
+        var outputImagePath1080 = Path.Combine(absoluteRawPath, $"{atlasFileName.Replace(".inkatlas", "")}_1080.png");
 
         // Ensure image dimensions are divisible by 2
         var paddedHalfWidth = (totalWidth / 2) + ((totalWidth / 2) % 2);
