@@ -1,0 +1,3063 @@
+{
+  "Header": {
+    "WolvenKitVersion": "10.0.0-beta.2",
+    "WKitJsonVersion": "0.0.9",
+    "GameVersion": 2500,
+    "ExportedDateTime": "2026-11-24T08:25:57.6418447Z",
+    "DataType": "CR2W",
+    "ArchiveFileName": "C:\\Users\\johnwolvenkit\\wolvenkit\\projects\\yourfirsthairmod\\source\\archive\\your_modder_name_wa\\ccxl\\your_first_addition\\hairccxl_template.inkcharcustomization"
+  },
+  "Data": {
+    "Version": 195,
+    "BuildVersion": 0,
+    "RootChunk": {
+      "$type": "gameuiCharacterCustomizationInfoResource",
+      "armsCustomizationOptions": [],
+      "armsGroups": [],
+      "bodyCustomizationOptions": [],
+      "bodyGroups": [],
+      "cookingPlatform": "PLATFORM_PC",
+      "excludedFromRandomize": [],
+      "headCustomizationOptions": [
+        {
+          "HandleId": "0",
+          "Data": {
+            "$type": "gameuiSwitcherInfo",
+            "censorFlag": "0",
+            "censorFlagAction": "Activate",
+            "defaultIndex": 0,
+            "editTags": [],
+            "enabled": 1,
+            "hidden": 0,
+            "index": 0,
+            "link": {
+              "$type": "CName",
+              "$storage": "string",
+              "$value": "hairstyle"
+            },
+            "linkController": 0,
+            "localizedName": "",
+            "name": {
+              "$type": "CName",
+              "$storage": "string",
+              "$value": "None"
+            },
+            "onDeactivateActions": [],
+            "options": [
+              {
+                "$type": "gameuiSwitcherOption",
+                "actions": [],
+                "index": 0,
+                "localizedName": "UI-Customization-your_first_hair_wa",
+                "names": [
+                  {
+                    "$type": "CName",
+                    "$storage": "string",
+                    "$value": "your_first_hair_wa"
+                  },
+                  {
+                    "$type": "CName",
+                    "$storage": "string",
+                    "$value": "your_first_hair_wa_fpp"
+                  }
+                ],
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 5,
+                  "minRating": 3
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "Short"
+                    }
+                  ]
+                }
+              }
+            ],
+            "randomizeCategory": "Body",
+            "switchVisibility": 0,
+            "uiSlot": {
+              "$type": "CName",
+              "$storage": "string",
+              "$value": "None"
+            },
+            "uiSlots": []
+          }
+        },
+        {
+          "HandleId": "1",
+          "Data": {
+            "$type": "gameuiSwitcherInfo",
+            "censorFlag": "0",
+            "censorFlagAction": "Activate",
+            "defaultIndex": 0,
+            "editTags": [],
+            "enabled": 1,
+            "hidden": 0,
+            "index": 0,
+            "link": {
+              "$type": "CName",
+              "$storage": "string",
+              "$value": "None"
+            },
+            "linkController": 0,
+            "localizedName": "",
+            "name": {
+              "$type": "CName",
+              "$storage": "string",
+              "$value": "hairstyle_cyberware"
+            },
+            "onDeactivateActions": [],
+            "options": [
+              {
+                "$type": "gameuiSwitcherOption",
+                "actions": [],
+                "index": 0,
+                "localizedName": "UI-Customization-your_first_hair_wa",
+                "names": [
+                  {
+                    "$type": "CName",
+                    "$storage": "string",
+                    "$value": "your_first_hair_wa_cyberware"
+                  },
+                  {
+                    "$type": "CName",
+                    "$storage": "string",
+                    "$value": "your_first_hair_wa_fpp"
+                  }
+                ],
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 5,
+                  "minRating": 3
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "Short"
+                    }
+                  ]
+                }
+              }
+            ],
+            "randomizeCategory": "Body",
+            "switchVisibility": 0,
+            "uiSlot": {
+              "$type": "CName",
+              "$storage": "string",
+              "$value": "None"
+            },
+            "uiSlots": []
+          }
+        },
+        {
+          "HandleId": "2",
+          "Data": {
+            "$type": "gameuiAppearanceInfo",
+            "censorFlag": "0",
+            "censorFlagAction": "Activate",
+            "defaultIndex": 0,
+            "definitions": [
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 40,
+                  "Green": 44,
+                  "Red": 50
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.BrownLiquorice"
+                },
+                "index": 0,
+                "localizedName": "UI-CharacterCreation-05_brown_liquorice",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "05_brown_liquorice"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 3,
+                  "minRating": 1
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "brown_liquorice"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 238,
+                  "Green": 251,
+                  "Red": 251
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.BlaBlondePlatinum"
+                },
+                "index": 1,
+                "localizedName": "UI-CharacterCreation-01_blonde_platinum",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "01_blonde_platinum"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 6,
+                  "minRating": 4
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "blonde_platinum"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 38,
+                  "Green": 26,
+                  "Red": 93
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.RedMerlot"
+                },
+                "index": 2,
+                "localizedName": "UI-CharacterCreation-02_red_merlot",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "02_red_merlot"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 6,
+                  "minRating": 4
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "red_merlot"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 61,
+                  "Green": 104,
+                  "Red": 143
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.GingerCopper"
+                },
+                "index": 3,
+                "localizedName": "UI-CharacterCreation-03_ginger_copper",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "03_ginger_copper"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 5,
+                  "minRating": 3
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "ginger_copper"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 110,
+                  "Green": 142,
+                  "Red": 54
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.TealOmbre"
+                },
+                "index": 4,
+                "localizedName": "UI-CharacterCreation-04_teal_ombre",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "04_teal_ombre"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 7,
+                  "minRating": 5
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "teal_ombre"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 22,
+                  "Green": 22,
+                  "Red": 22
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.BlackCarbon"
+                },
+                "index": 5,
+                "localizedName": "UI-CharacterCreation-06_black_carbon",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "06_black_carbon"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 3,
+                  "minRating": 1
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "black_carbon"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 97,
+                  "Green": 215,
+                  "Red": 247
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.BlaBlondeGolden"
+                },
+                "index": 6,
+                "localizedName": "UI-CharacterCreation-07_blonde_golden",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "07_blonde_golden"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 4,
+                  "minRating": 1
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "blonde_golden"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 89,
+                  "Green": 120,
+                  "Red": 139
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.BlondeDishwasher"
+                },
+                "index": 7,
+                "localizedName": "UI-CharacterCreation-08_blonde_dishwater",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "08_blonde_dishwater"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 4,
+                  "minRating": 1
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "blonde_dishwater"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 196,
+                  "Green": 133,
+                  "Red": 32
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.BlueSaphire"
+                },
+                "index": 8,
+                "localizedName": "UI-CharacterCreation-09_blue_sapphire",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "09_blue_sapphire"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 10,
+                  "minRating": 6
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "blue_sapphire"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 70,
+                  "Green": 102,
+                  "Red": 131
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.BrownOmbre"
+                },
+                "index": 9,
+                "localizedName": "UI-CharacterCreation-10_brown_ombre",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "10_brown_ombre"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 5,
+                  "minRating": 3
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "brown_ombre"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 44,
+                  "Green": 48,
+                  "Red": 218
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.RedApple"
+                },
+                "index": 10,
+                "localizedName": "UI-CharacterCreation-11_red_apple",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "11_red_apple"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 10,
+                  "minRating": 6
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "red_apple"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 152,
+                  "Green": 153,
+                  "Red": 153
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.GrayGunmetal"
+                },
+                "index": 11,
+                "localizedName": "UI-CharacterCreation-12_gray_gunmetal",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "12_gray_gunmetal"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 8,
+                  "minRating": 4
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "gray_gunmetal"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 73,
+                  "Green": 71,
+                  "Red": 236
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.GingerStrawberry"
+                },
+                "index": 12,
+                "localizedName": "UI-CharacterCreation-13_ginger_strawberry",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "13_ginger_strawberry"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 7,
+                  "minRating": 5
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "ginger_strawberry"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 148,
+                  "Green": 184,
+                  "Red": 96
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.TealAsh"
+                },
+                "index": 13,
+                "localizedName": "UI-CharacterCreation-14_teal_ash",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "14_teal_ash"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 10,
+                  "minRating": 7
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "teal_ash"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 161,
+                  "Green": 116,
+                  "Red": 251
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.PinkMagenta"
+                },
+                "index": 14,
+                "localizedName": "UI-CharacterCreation-15_pink_magenta",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "15_pink_magenta"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 10,
+                  "minRating": 5
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "pink_magenta"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 162,
+                  "Green": 110,
+                  "Red": 91
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.PinkRose"
+                },
+                "index": 15,
+                "localizedName": "UI-CharacterCreation-16_pink_rose",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "16_pink_rose"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 10,
+                  "minRating": 5
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "pink_rose"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 162,
+                  "Green": 110,
+                  "Red": 91
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.BlueSteel"
+                },
+                "index": 16,
+                "localizedName": "UI-CharacterCreation-17_blue_steel",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "17_blue_steel"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 10,
+                  "minRating": 6
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "blue_steel"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 85,
+                  "Green": 31,
+                  "Red": 182
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.RedOmbre"
+                },
+                "index": 17,
+                "localizedName": "UI-CharacterCreation-18_blue_red_ombre",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "18_blue_red_ombre"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 10,
+                  "minRating": 7
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "blue_red_ombre"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 245,
+                  "Green": 245,
+                  "Red": 224
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.ColdWhite"
+                },
+                "index": 18,
+                "localizedName": "UI-CharacterCreation-19_cold_white",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "19_cold_white"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 6,
+                  "minRating": 3
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "cold_white"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 90,
+                  "Green": 252,
+                  "Red": 213
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.CyberpunkYellow"
+                },
+                "index": 19,
+                "localizedName": "UI-CharacterCreation-20_cyberpunk_yellow",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "20_cyberpunk_yellow"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 10,
+                  "minRating": 7
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "cyberpunk_yellow"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 103,
+                  "Green": 255,
+                  "Red": 96
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.GoblinGreen"
+                },
+                "index": 20,
+                "localizedName": "UI-CharacterCreation-21_goblin_green",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "21_goblin_green"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 10,
+                  "minRating": 5
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "goblin_green"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 245,
+                  "Green": 65,
+                  "Red": 249
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.Lilac"
+                },
+                "index": 21,
+                "localizedName": "UI-CharacterCreation-22_liliac",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "22_liliac"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 10,
+                  "minRating": 6
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "liliac"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 144,
+                  "Green": 190,
+                  "Red": 45
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.MermiadAquamarine"
+                },
+                "index": 22,
+                "localizedName": "UI-CharacterCreation-23_mermaid_aquamarine",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "23_mermaid_aquamarine"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 10,
+                  "minRating": 7
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "mermaid_aquamarine"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 162,
+                  "Green": 64,
+                  "Red": 255
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.PurpleOmbre"
+                },
+                "index": 23,
+                "localizedName": "UI-CharacterCreation-24_purple_ombre",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "24_purple_ombre"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 10,
+                  "minRating": 7
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "purple_ombre"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 0,
+                  "Green": 0,
+                  "Red": 0
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.BlackSaltNPepper"
+                },
+                "index": 24,
+                "localizedName": "",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "25_black_salt_n_pepper"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 3,
+                  "minRating": 1
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "black_salt_n_pepper"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 0,
+                  "Green": 0,
+                  "Red": 0
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.GreenToxic"
+                },
+                "index": 25,
+                "localizedName": "",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "26_green_toxic"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 10,
+                  "minRating": 7
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "green_toxic"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 0,
+                  "Green": 0,
+                  "Red": 0
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.BrownMedium"
+                },
+                "index": 26,
+                "localizedName": "",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "27_brown_medium"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 3,
+                  "minRating": 1
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "brown_medium"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 0,
+                  "Green": 0,
+                  "Red": 0
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.BlueSky"
+                },
+                "index": 27,
+                "localizedName": "",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "28_blue_sky"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 10,
+                  "minRating": 7
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "blue_sky"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 0,
+                  "Green": 0,
+                  "Red": 0
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.CitrusYellow"
+                },
+                "index": 28,
+                "localizedName": "",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "29_citrus_yellow"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 10,
+                  "minRating": 7
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "citrus_yellow"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 0,
+                  "Green": 0,
+                  "Red": 0
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.DarkPurple"
+                },
+                "index": 29,
+                "localizedName": "",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "30_dark_purple"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 10,
+                  "minRating": 6
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "dark_purple"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 0,
+                  "Green": 0,
+                  "Red": 0
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.GreenOrange"
+                },
+                "index": 30,
+                "localizedName": "",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "31_green_orange"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 10,
+                  "minRating": 9
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "green_orange"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 0,
+                  "Green": 0,
+                  "Red": 0
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.LilacOmbre"
+                },
+                "index": 31,
+                "localizedName": "",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "32_liliac_ombre"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 10,
+                  "minRating": 6
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "liliac_ombre"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 0,
+                  "Green": 0,
+                  "Red": 0
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.PhoenixFire"
+                },
+                "index": 32,
+                "localizedName": "",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "33_phoenix_fire"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 10,
+                  "minRating": 6
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "phoenix_fire"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 0,
+                  "Green": 0,
+                  "Red": 0
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.PurpleBlonde"
+                },
+                "index": 33,
+                "localizedName": "",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "34_purple_blonde"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 9,
+                  "minRating": 6
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "purple_blonde"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 0,
+                  "Green": 0,
+                  "Red": 0
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.SilverRose"
+                },
+                "index": 34,
+                "localizedName": "",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "35_silver_rose"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 10,
+                  "minRating": 8
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "silver_rose"
+                    }
+                  ]
+                }
+              }
+            ],
+            "editTags": [
+              "NewGame",
+              "HairDresser",
+              "Ripperdoc"
+            ],
+            "enabled": 0,
+            "hidden": 0,
+            "index": 51,
+            "link": {
+              "$type": "CName",
+              "$storage": "string",
+              "$value": "hairstyle color"
+            },
+            "linkController": 1,
+            "localizedName": "LocKey#26192",
+            "name": {
+              "$type": "CName",
+              "$storage": "string",
+              "$value": "your_first_hair_wa"
+            },
+            "onDeactivateActions": [],
+            "randomizeCategory": "Hair",
+            "resource": {
+              "DepotPath": {
+                "$type": "ResourcePath",
+                "$storage": "string",
+                "$value": "your_modder_name_wa\\ccxl\\your_first_addition\\appearances\\your_first_hair_wa.app"
+              },
+              "Flags": "Soft"
+            },
+            "uiSlot": {
+              "$type": "CName",
+              "$storage": "string",
+              "$value": "hair_color"
+            },
+            "useThumbnails": 1
+          }
+        },
+        {
+          "HandleId": "3",
+          "Data": {
+            "$type": "gameuiAppearanceInfo",
+            "censorFlag": "0",
+            "censorFlagAction": "Activate",
+            "defaultIndex": 0,
+            "definitions": [
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 40,
+                  "Green": 44,
+                  "Red": 50
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.BrownLiquorice"
+                },
+                "index": 0,
+                "localizedName": "UI-CharacterCreation-05_brown_liquorice",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "05_brown_liquorice"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 3,
+                  "minRating": 1
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "brown_liquorice"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 238,
+                  "Green": 251,
+                  "Red": 251
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.BlaBlondePlatinum"
+                },
+                "index": 1,
+                "localizedName": "UI-CharacterCreation-01_blonde_platinum",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "01_blonde_platinum"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 6,
+                  "minRating": 4
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "blonde_platinum"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 38,
+                  "Green": 26,
+                  "Red": 93
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.RedMerlot"
+                },
+                "index": 2,
+                "localizedName": "UI-CharacterCreation-02_red_merlot",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "02_red_merlot"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 6,
+                  "minRating": 4
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "red_merlot"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 61,
+                  "Green": 104,
+                  "Red": 143
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.GingerCopper"
+                },
+                "index": 3,
+                "localizedName": "UI-CharacterCreation-03_ginger_copper",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "03_ginger_copper"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 5,
+                  "minRating": 3
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "ginger_copper"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 110,
+                  "Green": 142,
+                  "Red": 54
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.TealOmbre"
+                },
+                "index": 4,
+                "localizedName": "UI-CharacterCreation-04_teal_ombre",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "04_teal_ombre"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 7,
+                  "minRating": 5
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "teal_ombre"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 22,
+                  "Green": 22,
+                  "Red": 22
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.BlackCarbon"
+                },
+                "index": 5,
+                "localizedName": "UI-CharacterCreation-06_black_carbon",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "06_black_carbon"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 3,
+                  "minRating": 1
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "black_carbon"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 97,
+                  "Green": 215,
+                  "Red": 247
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.BlaBlondeGolden"
+                },
+                "index": 6,
+                "localizedName": "UI-CharacterCreation-07_blonde_golden",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "07_blonde_golden"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 4,
+                  "minRating": 1
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "blonde_golden"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 89,
+                  "Green": 120,
+                  "Red": 139
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.BlondeDishwasher"
+                },
+                "index": 7,
+                "localizedName": "UI-CharacterCreation-08_blonde_dishwater",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "08_blonde_dishwater"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 4,
+                  "minRating": 1
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "blonde_dishwater"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 196,
+                  "Green": 133,
+                  "Red": 32
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.BlueSaphire"
+                },
+                "index": 8,
+                "localizedName": "UI-CharacterCreation-09_blue_sapphire",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "09_blue_sapphire"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 10,
+                  "minRating": 6
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "blue_sapphire"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 70,
+                  "Green": 102,
+                  "Red": 131
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.BrownOmbre"
+                },
+                "index": 9,
+                "localizedName": "UI-CharacterCreation-10_brown_ombre",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "10_brown_ombre"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 5,
+                  "minRating": 3
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "brown_ombre"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 44,
+                  "Green": 48,
+                  "Red": 218
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.RedApple"
+                },
+                "index": 10,
+                "localizedName": "UI-CharacterCreation-11_red_apple",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "11_red_apple"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 10,
+                  "minRating": 6
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "red_apple"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 152,
+                  "Green": 153,
+                  "Red": 153
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.GrayGunmetal"
+                },
+                "index": 11,
+                "localizedName": "UI-CharacterCreation-12_gray_gunmetal",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "12_gray_gunmetal"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 8,
+                  "minRating": 4
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "gray_gunmetal"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 73,
+                  "Green": 71,
+                  "Red": 236
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.GingerStrawberry"
+                },
+                "index": 12,
+                "localizedName": "UI-CharacterCreation-13_ginger_strawberry",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "13_ginger_strawberry"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 7,
+                  "minRating": 5
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "ginger_strawberry"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 148,
+                  "Green": 184,
+                  "Red": 96
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.TealAsh"
+                },
+                "index": 13,
+                "localizedName": "UI-CharacterCreation-14_teal_ash",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "14_teal_ash"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 10,
+                  "minRating": 7
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "teal_ash"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 161,
+                  "Green": 116,
+                  "Red": 251
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.PinkMagenta"
+                },
+                "index": 14,
+                "localizedName": "UI-CharacterCreation-15_pink_magenta",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "15_pink_magenta"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 10,
+                  "minRating": 5
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "pink_magenta"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 162,
+                  "Green": 110,
+                  "Red": 91
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.PinkRose"
+                },
+                "index": 15,
+                "localizedName": "UI-CharacterCreation-16_pink_rose",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "16_pink_rose"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 10,
+                  "minRating": 5
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "pink_rose"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 162,
+                  "Green": 110,
+                  "Red": 91
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.BlueSteel"
+                },
+                "index": 16,
+                "localizedName": "UI-CharacterCreation-17_blue_steel",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "17_blue_steel"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 10,
+                  "minRating": 6
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "blue_steel"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 85,
+                  "Green": 31,
+                  "Red": 182
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.RedOmbre"
+                },
+                "index": 17,
+                "localizedName": "UI-CharacterCreation-18_blue_red_ombre",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "18_blue_red_ombre"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 10,
+                  "minRating": 7
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "blue_red_ombre"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 245,
+                  "Green": 245,
+                  "Red": 224
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.ColdWhite"
+                },
+                "index": 18,
+                "localizedName": "UI-CharacterCreation-19_cold_white",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "19_cold_white"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 6,
+                  "minRating": 3
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "cold_white"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 90,
+                  "Green": 252,
+                  "Red": 213
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.CyberpunkYellow"
+                },
+                "index": 19,
+                "localizedName": "UI-CharacterCreation-20_cyberpunk_yellow",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "20_cyberpunk_yellow"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 10,
+                  "minRating": 7
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "cyberpunk_yellow"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 103,
+                  "Green": 255,
+                  "Red": 96
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.GoblinGreen"
+                },
+                "index": 20,
+                "localizedName": "UI-CharacterCreation-21_goblin_green",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "21_goblin_green"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 10,
+                  "minRating": 5
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "goblin_green"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 245,
+                  "Green": 65,
+                  "Red": 249
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.Lilac"
+                },
+                "index": 21,
+                "localizedName": "UI-CharacterCreation-22_liliac",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "22_liliac"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 10,
+                  "minRating": 6
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "liliac"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 144,
+                  "Green": 190,
+                  "Red": 45
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.MermiadAquamarine"
+                },
+                "index": 22,
+                "localizedName": "UI-CharacterCreation-23_mermaid_aquamarine",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "23_mermaid_aquamarine"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 10,
+                  "minRating": 7
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "mermaid_aquamarine"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 162,
+                  "Green": 64,
+                  "Red": 255
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.PurpleOmbre"
+                },
+                "index": 23,
+                "localizedName": "UI-CharacterCreation-24_purple_ombre",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "24_purple_ombre"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 10,
+                  "minRating": 7
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "purple_ombre"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 0,
+                  "Green": 0,
+                  "Red": 0
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.BlackSaltNPepper"
+                },
+                "index": 24,
+                "localizedName": "",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "25_black_salt_n_pepper"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 3,
+                  "minRating": 1
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "black_salt_n_pepper"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 0,
+                  "Green": 0,
+                  "Red": 0
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.GreenToxic"
+                },
+                "index": 25,
+                "localizedName": "",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "26_green_toxic"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 10,
+                  "minRating": 7
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "green_toxic"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 0,
+                  "Green": 0,
+                  "Red": 0
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.BrownMedium"
+                },
+                "index": 26,
+                "localizedName": "",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "27_brown_medium"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 3,
+                  "minRating": 1
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "brown_medium"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 0,
+                  "Green": 0,
+                  "Red": 0
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.BlueSky"
+                },
+                "index": 27,
+                "localizedName": "",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "28_blue_sky"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 10,
+                  "minRating": 7
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "blue_sky"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 0,
+                  "Green": 0,
+                  "Red": 0
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.CitrusYellow"
+                },
+                "index": 28,
+                "localizedName": "",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "29_citrus_yellow"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 10,
+                  "minRating": 7
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "citrus_yellow"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 0,
+                  "Green": 0,
+                  "Red": 0
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.DarkPurple"
+                },
+                "index": 29,
+                "localizedName": "",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "30_dark_purple"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 10,
+                  "minRating": 6
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "dark_purple"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 0,
+                  "Green": 0,
+                  "Red": 0
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.GreenOrange"
+                },
+                "index": 30,
+                "localizedName": "",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "31_green_orange"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 10,
+                  "minRating": 9
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "green_orange"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 0,
+                  "Green": 0,
+                  "Red": 0
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.LilacOmbre"
+                },
+                "index": 31,
+                "localizedName": "",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "32_liliac_ombre"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 10,
+                  "minRating": 6
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "liliac_ombre"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 0,
+                  "Green": 0,
+                  "Red": 0
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.PhoenixFire"
+                },
+                "index": 32,
+                "localizedName": "",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "33_phoenix_fire"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 10,
+                  "minRating": 6
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "phoenix_fire"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 0,
+                  "Green": 0,
+                  "Red": 0
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.PurpleBlonde"
+                },
+                "index": 33,
+                "localizedName": "",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "34_purple_blonde"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 9,
+                  "minRating": 6
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "purple_blonde"
+                    }
+                  ]
+                }
+              },
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 0,
+                  "Green": 0,
+                  "Red": 0
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "string",
+                  "$value": "OptionsIcons.SilverRose"
+                },
+                "index": 34,
+                "localizedName": "",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "35_silver_rose"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 10,
+                  "minRating": 8
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": [
+                    {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "silver_rose"
+                    }
+                  ]
+                }
+              }
+            ],
+            "editTags": [
+              "NewGame",
+              "HairDresser",
+              "Ripperdoc"
+            ],
+            "enabled": 0,
+            "hidden": 0,
+            "index": 51,
+            "link": {
+              "$type": "CName",
+              "$storage": "string",
+              "$value": "hairstyle color"
+            },
+            "linkController": 1,
+            "localizedName": "LocKey#26192",
+            "name": {
+              "$type": "CName",
+              "$storage": "string",
+              "$value": "your_first_hair_wa_cyberware"
+            },
+            "onDeactivateActions": [],
+            "randomizeCategory": "Hair",
+            "resource": {
+              "DepotPath": {
+                "$type": "ResourcePath",
+                "$storage": "string",
+                "$value": "your_modder_name_wa\\ccxl\\your_first_addition\\appearances\\your_first_hair_wa_cyberware.app"
+              },
+              "Flags": "Soft"
+            },
+            "uiSlot": {
+              "$type": "CName",
+              "$storage": "string",
+              "$value": "hair_color"
+            },
+            "useThumbnails": 1
+          }
+        },
+        {
+          "HandleId": "4",
+          "Data": {
+            "$type": "gameuiAppearanceInfo",
+            "censorFlag": "0",
+            "censorFlagAction": "Activate",
+            "defaultIndex": 0,
+            "definitions": [
+              {
+                "$type": "gameuiIndexedAppearanceDefinition",
+                "actions": [],
+                "color": {
+                  "$type": "Color",
+                  "Alpha": 0,
+                  "Blue": 0,
+                  "Green": 0,
+                  "Red": 0
+                },
+                "icon": {
+                  "$type": "TweakDBID",
+                  "$storage": "uint64",
+                  "$value": "0"
+                },
+                "index": 1,
+                "localizedName": "",
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "default"
+                },
+                "randomizationInfo": {
+                  "$type": "gameuiCharacterRandomizationInfo",
+                  "maxRating": 10,
+                  "minRating": 1
+                },
+                "tags": {
+                  "$type": "redTagList",
+                  "tags": []
+                }
+              }
+            ],
+            "editTags": [
+              "NewGame",
+              "HairDresser",
+              "Ripperdoc"
+            ],
+            "enabled": 0,
+            "hidden": 1,
+            "index": 110,
+            "link": {
+              "$type": "CName",
+              "$storage": "string",
+              "$value": "None"
+            },
+            "linkController": 0,
+            "localizedName": "",
+            "name": {
+              "$type": "CName",
+              "$storage": "string",
+              "$value": "your_first_hair_wa_fpp"
+            },
+            "onDeactivateActions": [],
+            "randomizeCategory": "Hair",
+            "resource": {
+              "DepotPath": {
+                "$type": "ResourcePath",
+                "$storage": "string",
+                "$value": "your_modder_name_wa\\ccxl\\your_first_addition\\appearances\\fpp\\your_first_hair_wa_fpp.app"
+              },
+              "Flags": "Soft"
+            },
+            "uiSlot": {
+              "$type": "CName",
+              "$storage": "string",
+              "$value": "hair_color_fpp"
+            },
+            "useThumbnails": 1
+          }
+        }
+      ],
+      "headGroups": [
+        {
+          "$type": "gameuiOptionsGroup",
+          "name": {
+            "$type": "CName",
+            "$storage": "string",
+            "$value": "hairs"
+          },
+          "options": [
+            {
+              "$type": "CName",
+              "$storage": "string",
+              "$value": "your_first_hair_wa"
+            },
+            {
+              "$type": "CName",
+              "$storage": "string",
+              "$value": "your_first_hair_wa_cyberware"
+            }
+          ]
+        },
+        {
+          "$type": "gameuiOptionsGroup",
+          "name": {
+            "$type": "CName",
+            "$storage": "string",
+            "$value": "character_customization"
+          },
+          "options": [
+            {
+              "$type": "CName",
+              "$storage": "string",
+              "$value": "your_first_hair_wa"
+            },
+            {
+              "$type": "CName",
+              "$storage": "string",
+              "$value": "your_first_hair_wa_cyberware"
+            },
+            {
+              "$type": "CName",
+              "$storage": "string",
+              "$value": "your_first_hair_wa_fpp"
+            }
+          ]
+        },
+        {
+          "$type": "gameuiOptionsGroup",
+          "name": {
+            "$type": "CName",
+            "$storage": "string",
+            "$value": "FPP_hairs"
+          },
+          "options": [
+            {
+              "$type": "CName",
+              "$storage": "string",
+              "$value": "your_first_hair_wa_fpp"
+            }
+          ]
+        }
+      ],
+      "perspectiveInfo": [],
+      "uiPresets": [],
+      "version": 1,
+      "versionUpdateInfo": []
+    },
+    "EmbeddedFiles": []
+  }
+}
