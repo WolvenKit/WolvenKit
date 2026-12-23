@@ -4,7 +4,7 @@ namespace WolvenKit.RED4.Types
 {
 	public partial class PauseMenuGameController : gameuiMenuItemListGameController
 	{
-		[Ordinal(7)] 
+		[Ordinal(10)] 
 		[RED("baseLogoContainer")] 
 		public inkCompoundWidgetReference BaseLogoContainer
 		{
@@ -12,7 +12,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<inkCompoundWidgetReference>(value);
 		}
 
-		[Ordinal(8)] 
+		[Ordinal(11)] 
 		[RED("ep1LogoContainer")] 
 		public inkCompoundWidgetReference Ep1LogoContainer
 		{
@@ -20,7 +20,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<inkCompoundWidgetReference>(value);
 		}
 
-		[Ordinal(9)] 
+		[Ordinal(12)] 
 		[RED("buttonHintsManagerRef")] 
 		public inkWidgetReference ButtonHintsManagerRef
 		{
@@ -28,7 +28,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<inkWidgetReference>(value);
 		}
 
-		[Ordinal(10)] 
+		[Ordinal(13)] 
 		[RED("expansionNotyficationRef")] 
 		public inkWidgetReference ExpansionNotyficationRef
 		{
@@ -36,7 +36,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<inkWidgetReference>(value);
 		}
 
-		[Ordinal(11)] 
+		[Ordinal(14)] 
 		[RED("emporiumFeaturesBtn")] 
 		public inkCompoundWidgetReference EmporiumFeaturesBtn
 		{
@@ -44,7 +44,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<inkCompoundWidgetReference>(value);
 		}
 
-		[Ordinal(12)] 
+		[Ordinal(15)] 
 		[RED("gogButtonWidgetRef")] 
 		public inkWidgetReference GogButtonWidgetRef
 		{
@@ -52,7 +52,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<inkWidgetReference>(value);
 		}
 
-		[Ordinal(13)] 
+		[Ordinal(16)] 
 		[RED("gogContainerRef")] 
 		public inkCompoundWidgetReference GogContainerRef
 		{
@@ -60,7 +60,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<inkCompoundWidgetReference>(value);
 		}
 
-		[Ordinal(14)] 
+		[Ordinal(17)] 
 		[RED("gogUserDisplayContainerRef")] 
 		public inkWidgetReference GogUserDisplayContainerRef
 		{
@@ -68,7 +68,15 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<inkWidgetReference>(value);
 		}
 
-		[Ordinal(15)] 
+		[Ordinal(18)] 
+		[RED("gogUserDisplayContainerCopyForSizeRef")] 
+		public inkWidgetReference GogUserDisplayContainerCopyForSizeRef
+		{
+			get => GetPropertyValue<inkWidgetReference>();
+			set => SetPropertyValue<inkWidgetReference>(value);
+		}
+
+		[Ordinal(19)] 
 		[RED("requestHandler")] 
 		public CWeakHandle<inkISystemRequestsHandler> RequestHandler
 		{
@@ -76,7 +84,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CWeakHandle<inkISystemRequestsHandler>>(value);
 		}
 
-		[Ordinal(16)] 
+		[Ordinal(20)] 
 		[RED("onlineSystem")] 
 		public CWeakHandle<gameIOnlineSystem> OnlineSystem
 		{
@@ -84,7 +92,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CWeakHandle<gameIOnlineSystem>>(value);
 		}
 
-		[Ordinal(17)] 
+		[Ordinal(21)] 
 		[RED("buttonHintsController")] 
 		public CWeakHandle<ButtonHints> ButtonHintsController
 		{
@@ -92,7 +100,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CWeakHandle<ButtonHints>>(value);
 		}
 
-		[Ordinal(18)] 
+		[Ordinal(22)] 
 		[RED("gogContainerController")] 
 		public CWeakHandle<GogContainerController> GogContainerController
 		{
@@ -100,7 +108,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CWeakHandle<GogContainerController>>(value);
 		}
 
-		[Ordinal(19)] 
+		[Ordinal(23)] 
 		[RED("gogUserDisplayController")] 
 		public CWeakHandle<GogUserDisplayController> GogUserDisplayController
 		{
@@ -108,7 +116,15 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CWeakHandle<GogUserDisplayController>>(value);
 		}
 
-		[Ordinal(20)] 
+		[Ordinal(24)] 
+		[RED("gogUserDisplayCopyForSizeController")] 
+		public CWeakHandle<GogUserDisplayController> GogUserDisplayCopyForSizeController
+		{
+			get => GetPropertyValue<CWeakHandle<GogUserDisplayController>>();
+			set => SetPropertyValue<CWeakHandle<GogUserDisplayController>>(value);
+		}
+
+		[Ordinal(25)] 
 		[RED("gameInstance")] 
 		public ScriptGameInstance GameInstance
 		{
@@ -116,7 +132,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<ScriptGameInstance>(value);
 		}
 
-		[Ordinal(21)] 
+		[Ordinal(26)] 
 		[RED("savesCount")] 
 		public CInt32 SavesCount
 		{
@@ -124,7 +140,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CInt32>(value);
 		}
 
-		[Ordinal(22)] 
+		[Ordinal(27)] 
 		[RED("quickSaveInProgress")] 
 		public CBool QuickSaveInProgress
 		{
@@ -132,7 +148,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CBool>(value);
 		}
 
-		[Ordinal(23)] 
+		[Ordinal(28)] 
 		[RED("setCursorOnInit")] 
 		public CBool SetCursorOnInit
 		{
@@ -140,7 +156,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CBool>(value);
 		}
 
-		[Ordinal(24)] 
+		[Ordinal(29)] 
 		[RED("axisInputReceived")] 
 		public CBool AxisInputReceived
 		{
@@ -148,7 +164,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CBool>(value);
 		}
 
-		[Ordinal(25)] 
+		[Ordinal(30)] 
 		[RED("dpadInputReceived")] 
 		public CBool DpadInputReceived
 		{
@@ -156,7 +172,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CBool>(value);
 		}
 
-		[Ordinal(26)] 
+		[Ordinal(31)] 
 		[RED("modChangedNotificationToken")] 
 		public CHandle<inkGameNotificationToken> ModChangedNotificationToken
 		{
@@ -174,6 +190,7 @@ namespace WolvenKit.RED4.Types
 			GogButtonWidgetRef = new inkWidgetReference();
 			GogContainerRef = new inkCompoundWidgetReference();
 			GogUserDisplayContainerRef = new inkWidgetReference();
+			GogUserDisplayContainerCopyForSizeRef = new inkWidgetReference();
 			GameInstance = new ScriptGameInstance();
 
 			PostConstruct();

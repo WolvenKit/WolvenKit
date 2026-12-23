@@ -4,7 +4,7 @@ namespace WolvenKit.RED4.Types
 {
 	public partial class SingleplayerMenuGameController : gameuiMainMenuGameController
 	{
-		[Ordinal(9)] 
+		[Ordinal(12)] 
 		[RED("baseLogoContainer")] 
 		public inkCompoundWidgetReference BaseLogoContainer
 		{
@@ -12,7 +12,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<inkCompoundWidgetReference>(value);
 		}
 
-		[Ordinal(10)] 
+		[Ordinal(13)] 
 		[RED("ep1LogoContainer")] 
 		public inkCompoundWidgetReference Ep1LogoContainer
 		{
@@ -20,7 +20,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<inkCompoundWidgetReference>(value);
 		}
 
-		[Ordinal(11)] 
+		[Ordinal(14)] 
 		[RED("gogButtonWidgetRef")] 
 		public inkWidgetReference GogButtonWidgetRef
 		{
@@ -28,7 +28,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<inkWidgetReference>(value);
 		}
 
-		[Ordinal(12)] 
+		[Ordinal(15)] 
 		[RED("gogContainerRef")] 
 		public inkCompoundWidgetReference GogContainerRef
 		{
@@ -36,7 +36,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<inkCompoundWidgetReference>(value);
 		}
 
-		[Ordinal(13)] 
+		[Ordinal(16)] 
 		[RED("gogUserDisplayContainerRef")] 
 		public inkWidgetReference GogUserDisplayContainerRef
 		{
@@ -44,7 +44,15 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<inkWidgetReference>(value);
 		}
 
-		[Ordinal(14)] 
+		[Ordinal(17)] 
+		[RED("gogUserDisplayContainerCopyForSizeRef")] 
+		public inkWidgetReference GogUserDisplayContainerCopyForSizeRef
+		{
+			get => GetPropertyValue<inkWidgetReference>();
+			set => SetPropertyValue<inkWidgetReference>(value);
+		}
+
+		[Ordinal(18)] 
 		[RED("AdditionalButtonsBoxRef")] 
 		public inkCompoundWidgetReference AdditionalButtonsBoxRef
 		{
@@ -52,7 +60,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<inkCompoundWidgetReference>(value);
 		}
 
-		[Ordinal(15)] 
+		[Ordinal(19)] 
 		[RED("accountSelector")] 
 		public inkCompoundWidgetReference AccountSelector
 		{
@@ -60,7 +68,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<inkCompoundWidgetReference>(value);
 		}
 
-		[Ordinal(16)] 
+		[Ordinal(20)] 
 		[RED("commonGameVersionButton")] 
 		public inkCompoundWidgetReference CommonGameVersionButton
 		{
@@ -68,7 +76,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<inkCompoundWidgetReference>(value);
 		}
 
-		[Ordinal(17)] 
+		[Ordinal(21)] 
 		[RED("emporiumButtons")] 
 		public inkCompoundWidgetReference EmporiumButtons
 		{
@@ -76,7 +84,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<inkCompoundWidgetReference>(value);
 		}
 
-		[Ordinal(18)] 
+		[Ordinal(22)] 
 		[RED("emporiumGameVersionButton")] 
 		public inkCompoundWidgetReference EmporiumGameVersionButton
 		{
@@ -84,7 +92,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<inkCompoundWidgetReference>(value);
 		}
 
-		[Ordinal(19)] 
+		[Ordinal(23)] 
 		[RED("emporiumFeaturesBtn")] 
 		public inkCompoundWidgetReference EmporiumFeaturesBtn
 		{
@@ -92,7 +100,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<inkCompoundWidgetReference>(value);
 		}
 
-		[Ordinal(20)] 
+		[Ordinal(24)] 
 		[RED("patch2Notification")] 
 		public inkCompoundWidgetReference Patch2Notification
 		{
@@ -100,7 +108,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<inkCompoundWidgetReference>(value);
 		}
 
-		[Ordinal(21)] 
+		[Ordinal(25)] 
 		[RED("patch2NotificationDelay")] 
 		public CFloat Patch2NotificationDelay
 		{
@@ -108,7 +116,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CFloat>(value);
 		}
 
-		[Ordinal(22)] 
+		[Ordinal(26)] 
 		[RED("expansionBanner")] 
 		public inkCompoundWidgetReference ExpansionBanner
 		{
@@ -116,7 +124,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<inkCompoundWidgetReference>(value);
 		}
 
-		[Ordinal(23)] 
+		[Ordinal(27)] 
 		[RED("ep1IdName")] 
 		public CName Ep1IdName
 		{
@@ -124,7 +132,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CName>(value);
 		}
 
-		[Ordinal(24)] 
+		[Ordinal(28)] 
 		[RED("eulaWidget")] 
 		public inkWidgetReference EulaWidget
 		{
@@ -132,7 +140,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<inkWidgetReference>(value);
 		}
 
-		[Ordinal(25)] 
+		[Ordinal(29)] 
 		[RED("quitGameWidget")] 
 		public inkWidgetReference QuitGameWidget
 		{
@@ -140,7 +148,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<inkWidgetReference>(value);
 		}
 
-		[Ordinal(26)] 
+		[Ordinal(30)] 
 		[RED("sliderWidget")] 
 		public inkWidgetReference SliderWidget
 		{
@@ -148,7 +156,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<inkWidgetReference>(value);
 		}
 
-		[Ordinal(27)] 
+		[Ordinal(31)] 
 		[RED("declineButtonWidget")] 
 		public inkWidgetReference DeclineButtonWidget
 		{
@@ -156,7 +164,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<inkWidgetReference>(value);
 		}
 
-		[Ordinal(28)] 
+		[Ordinal(32)] 
 		[RED("acceptButtonWidget")] 
 		public inkWidgetReference AcceptButtonWidget
 		{
@@ -164,7 +172,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<inkWidgetReference>(value);
 		}
 
-		[Ordinal(29)] 
+		[Ordinal(33)] 
 		[RED("declineButtonText")] 
 		public inkTextWidgetReference DeclineButtonText
 		{
@@ -172,7 +180,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<inkTextWidgetReference>(value);
 		}
 
-		[Ordinal(30)] 
+		[Ordinal(34)] 
 		[RED("acceptButtonText")] 
 		public inkTextWidgetReference AcceptButtonText
 		{
@@ -180,7 +188,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<inkTextWidgetReference>(value);
 		}
 
-		[Ordinal(31)] 
+		[Ordinal(35)] 
 		[RED("contentTextRef")] 
 		public inkTextWidgetReference ContentTextRef
 		{
@@ -188,7 +196,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<inkTextWidgetReference>(value);
 		}
 
-		[Ordinal(32)] 
+		[Ordinal(36)] 
 		[RED("contentTextLocKey")] 
 		public CName ContentTextLocKey
 		{
@@ -196,7 +204,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CName>(value);
 		}
 
-		[Ordinal(33)] 
+		[Ordinal(37)] 
 		[RED("buttonHintsManagerRef")] 
 		public inkWidgetReference ButtonHintsManagerRef
 		{
@@ -204,7 +212,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<inkWidgetReference>(value);
 		}
 
-		[Ordinal(34)] 
+		[Ordinal(38)] 
 		[RED("continuetooltipContainer")] 
 		public inkCompoundWidgetReference ContinuetooltipContainer
 		{
@@ -212,7 +220,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<inkCompoundWidgetReference>(value);
 		}
 
-		[Ordinal(35)] 
+		[Ordinal(39)] 
 		[RED("tooltipsManagerRef")] 
 		public inkWidgetReference TooltipsManagerRef
 		{
@@ -220,7 +228,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<inkWidgetReference>(value);
 		}
 
-		[Ordinal(36)] 
+		[Ordinal(40)] 
 		[RED("versionTextRef")] 
 		public inkTextWidgetReference VersionTextRef
 		{
@@ -228,7 +236,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<inkTextWidgetReference>(value);
 		}
 
-		[Ordinal(37)] 
+		[Ordinal(41)] 
 		[RED("onlineSystem")] 
 		public CWeakHandle<gameIOnlineSystem> OnlineSystem
 		{
@@ -236,7 +244,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CWeakHandle<gameIOnlineSystem>>(value);
 		}
 
-		[Ordinal(38)] 
+		[Ordinal(42)] 
 		[RED("requestHandler")] 
 		public CWeakHandle<inkISystemRequestsHandler> RequestHandler
 		{
@@ -244,7 +252,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CWeakHandle<inkISystemRequestsHandler>>(value);
 		}
 
-		[Ordinal(39)] 
+		[Ordinal(43)] 
 		[RED("buttonHintsController")] 
 		public CWeakHandle<ButtonHints> ButtonHintsController
 		{
@@ -252,7 +260,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CWeakHandle<ButtonHints>>(value);
 		}
 
-		[Ordinal(40)] 
+		[Ordinal(44)] 
 		[RED("continueGameTooltipController")] 
 		public CWeakHandle<ContinueGameTooltip> ContinueGameTooltipController
 		{
@@ -260,7 +268,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CWeakHandle<ContinueGameTooltip>>(value);
 		}
 
-		[Ordinal(41)] 
+		[Ordinal(45)] 
 		[RED("modioTooltipController")] 
 		public CWeakHandle<ModioToolTipInMenu> ModioTooltipController
 		{
@@ -268,7 +276,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CWeakHandle<ModioToolTipInMenu>>(value);
 		}
 
-		[Ordinal(42)] 
+		[Ordinal(46)] 
 		[RED("expansionHintController")] 
 		public CWeakHandle<TrophyTooltipController> ExpansionHintController
 		{
@@ -276,7 +284,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CWeakHandle<TrophyTooltipController>>(value);
 		}
 
-		[Ordinal(43)] 
+		[Ordinal(47)] 
 		[RED("expansionBannerController")] 
 		public CWeakHandle<ExpansionBannerController> ExpansionBannerController
 		{
@@ -284,7 +292,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CWeakHandle<ExpansionBannerController>>(value);
 		}
 
-		[Ordinal(44)] 
+		[Ordinal(48)] 
 		[RED("accountSelectorController")] 
 		public CWeakHandle<inkMenuAccountLogicController> AccountSelectorController
 		{
@@ -292,7 +300,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CWeakHandle<inkMenuAccountLogicController>>(value);
 		}
 
-		[Ordinal(45)] 
+		[Ordinal(49)] 
 		[RED("gogContainerController")] 
 		public CWeakHandle<GogContainerController> GogContainerController
 		{
@@ -300,7 +308,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CWeakHandle<GogContainerController>>(value);
 		}
 
-		[Ordinal(46)] 
+		[Ordinal(50)] 
 		[RED("textAnimController")] 
 		public CWeakHandle<inkTextReplaceAnimationController> TextAnimController
 		{
@@ -308,7 +316,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CWeakHandle<inkTextReplaceAnimationController>>(value);
 		}
 
-		[Ordinal(47)] 
+		[Ordinal(51)] 
 		[RED("tooltipsManager")] 
 		public CWeakHandle<gameuiTooltipsManager> TooltipsManager
 		{
@@ -316,7 +324,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CWeakHandle<gameuiTooltipsManager>>(value);
 		}
 
-		[Ordinal(48)] 
+		[Ordinal(52)] 
 		[RED("gameVersionButton")] 
 		public inkCompoundWidgetReference GameVersionButton
 		{
@@ -324,7 +332,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<inkCompoundWidgetReference>(value);
 		}
 
-		[Ordinal(49)] 
+		[Ordinal(53)] 
 		[RED("uiSystem")] 
 		public CHandle<gameuiGameSystemUI> UiSystem
 		{
@@ -332,7 +340,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CHandle<gameuiGameSystemUI>>(value);
 		}
 
-		[Ordinal(50)] 
+		[Ordinal(54)] 
 		[RED("patchNotesCheckData")] 
 		public CHandle<PatchNotesCheckData> PatchNotesCheckData
 		{
@@ -340,7 +348,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CHandle<PatchNotesCheckData>>(value);
 		}
 
-		[Ordinal(51)] 
+		[Ordinal(55)] 
 		[RED("dataSyncStatus")] 
 		public CEnum<servicesCloudSavesQueryStatus> DataSyncStatus
 		{
@@ -348,7 +356,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CEnum<servicesCloudSavesQueryStatus>>(value);
 		}
 
-		[Ordinal(52)] 
+		[Ordinal(56)] 
 		[RED("savesCount")] 
 		public CInt32 SavesCount
 		{
@@ -356,7 +364,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CInt32>(value);
 		}
 
-		[Ordinal(53)] 
+		[Ordinal(57)] 
 		[RED("savesReady")] 
 		public CBool SavesReady
 		{
@@ -364,7 +372,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CBool>(value);
 		}
 
-		[Ordinal(54)] 
+		[Ordinal(58)] 
 		[RED("isOffline")] 
 		public CBool IsOffline
 		{
@@ -372,7 +380,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CBool>(value);
 		}
 
-		[Ordinal(55)] 
+		[Ordinal(59)] 
 		[RED("isModded")] 
 		public CBool IsModded
 		{
@@ -380,7 +388,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CBool>(value);
 		}
 
-		[Ordinal(56)] 
+		[Ordinal(60)] 
 		[RED("isUserUGCRestricted")] 
 		public CBool IsUserUGCRestricted
 		{
@@ -388,7 +396,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CBool>(value);
 		}
 
-		[Ordinal(57)] 
+		[Ordinal(61)] 
 		[RED("isExpansionHintShown")] 
 		public CBool IsExpansionHintShown
 		{
@@ -396,7 +404,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CBool>(value);
 		}
 
-		[Ordinal(58)] 
+		[Ordinal(62)] 
 		[RED("isMainMenuShownFirstTime")] 
 		public CBool IsMainMenuShownFirstTime
 		{
@@ -404,7 +412,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CBool>(value);
 		}
 
-		[Ordinal(59)] 
+		[Ordinal(63)] 
 		[RED("isPatch2NotificationShown")] 
 		public CBool IsPatch2NotificationShown
 		{
@@ -412,7 +420,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CBool>(value);
 		}
 
-		[Ordinal(60)] 
+		[Ordinal(64)] 
 		[RED("isReloadPopupShown")] 
 		public CBool IsReloadPopupShown
 		{
@@ -420,7 +428,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CBool>(value);
 		}
 
-		[Ordinal(61)] 
+		[Ordinal(65)] 
 		[RED("isEp1Enabled")] 
 		public CBool IsEp1Enabled
 		{
@@ -428,7 +436,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CBool>(value);
 		}
 
-		[Ordinal(62)] 
+		[Ordinal(66)] 
 		[RED("isEmporium")] 
 		public CBool IsEmporium
 		{
@@ -436,7 +444,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CBool>(value);
 		}
 
-		[Ordinal(63)] 
+		[Ordinal(67)] 
 		[RED("gameVersion")] 
 		public CString GameVersion
 		{
@@ -444,7 +452,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CString>(value);
 		}
 
-		[Ordinal(64)] 
+		[Ordinal(68)] 
 		[RED("patch2NotificationIntroName")] 
 		public CName Patch2NotificationIntroName
 		{
@@ -452,7 +460,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CName>(value);
 		}
 
-		[Ordinal(65)] 
+		[Ordinal(69)] 
 		[RED("patch2NotificationOutroName")] 
 		public CName Patch2NotificationOutroName
 		{
@@ -460,7 +468,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CName>(value);
 		}
 
-		[Ordinal(66)] 
+		[Ordinal(70)] 
 		[RED("patch2NotificationAnimProxy")] 
 		public CHandle<inkanimProxy> Patch2NotificationAnimProxy
 		{
@@ -468,7 +476,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CHandle<inkanimProxy>>(value);
 		}
 
-		[Ordinal(67)] 
+		[Ordinal(71)] 
 		[RED("gameVersionAnim")] 
 		public CHandle<inkanimProxy> GameVersionAnim
 		{
@@ -476,7 +484,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CHandle<inkanimProxy>>(value);
 		}
 
-		[Ordinal(68)] 
+		[Ordinal(72)] 
 		[RED("eulaIsAccepted")] 
 		public CBool EulaIsAccepted
 		{
@@ -484,7 +492,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CBool>(value);
 		}
 
-		[Ordinal(69)] 
+		[Ordinal(73)] 
 		[RED("isEulaWindowOpened")] 
 		public CBool IsEulaWindowOpened
 		{
@@ -492,7 +500,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CBool>(value);
 		}
 
-		[Ordinal(70)] 
+		[Ordinal(74)] 
 		[RED("eulaRead")] 
 		public CBool EulaRead
 		{
@@ -500,7 +508,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CBool>(value);
 		}
 
-		[Ordinal(71)] 
+		[Ordinal(75)] 
 		[RED("sliderController")] 
 		public CWeakHandle<inkSliderController> SliderController
 		{
@@ -508,7 +516,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CWeakHandle<inkSliderController>>(value);
 		}
 
-		[Ordinal(72)] 
+		[Ordinal(76)] 
 		[RED("declineButtonController")] 
 		public CWeakHandle<inkButtonController> DeclineButtonController
 		{
@@ -516,7 +524,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CWeakHandle<inkButtonController>>(value);
 		}
 
-		[Ordinal(73)] 
+		[Ordinal(77)] 
 		[RED("acceptButtonController")] 
 		public CWeakHandle<inkButtonController> AcceptButtonController
 		{
@@ -524,7 +532,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CWeakHandle<inkButtonController>>(value);
 		}
 
-		[Ordinal(74)] 
+		[Ordinal(78)] 
 		[RED("eulaAnimationProxy")] 
 		public CHandle<inkanimProxy> EulaAnimationProxy
 		{
@@ -532,7 +540,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CHandle<inkanimProxy>>(value);
 		}
 
-		[Ordinal(75)] 
+		[Ordinal(79)] 
 		[RED("modioButton")] 
 		public CWeakHandle<inkWidget> ModioButton
 		{
@@ -540,7 +548,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CWeakHandle<inkWidget>>(value);
 		}
 
-		[Ordinal(76)] 
+		[Ordinal(80)] 
 		[RED("isModReloadingPopupShown")] 
 		public CBool IsModReloadingPopupShown
 		{
@@ -548,7 +556,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CBool>(value);
 		}
 
-		[Ordinal(77)] 
+		[Ordinal(81)] 
 		[RED("hasAlreadyShownMenuItemList")] 
 		public CBool HasAlreadyShownMenuItemList
 		{
@@ -556,9 +564,25 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CBool>(value);
 		}
 
-		[Ordinal(78)] 
+		[Ordinal(82)] 
+		[RED("isInputBlockedByModVerifLoadingPopup")] 
+		public CBool IsInputBlockedByModVerifLoadingPopup
+		{
+			get => GetPropertyValue<CBool>();
+			set => SetPropertyValue<CBool>(value);
+		}
+
+		[Ordinal(83)] 
 		[RED("gogUserDisplayController")] 
 		public CWeakHandle<GogUserDisplayController> GogUserDisplayController
+		{
+			get => GetPropertyValue<CWeakHandle<GogUserDisplayController>>();
+			set => SetPropertyValue<CWeakHandle<GogUserDisplayController>>(value);
+		}
+
+		[Ordinal(84)] 
+		[RED("gogUserDisplayCopyForSizeController")] 
+		public CWeakHandle<GogUserDisplayController> GogUserDisplayCopyForSizeController
 		{
 			get => GetPropertyValue<CWeakHandle<GogUserDisplayController>>();
 			set => SetPropertyValue<CWeakHandle<GogUserDisplayController>>(value);
@@ -571,6 +595,7 @@ namespace WolvenKit.RED4.Types
 			GogButtonWidgetRef = new inkWidgetReference();
 			GogContainerRef = new inkCompoundWidgetReference();
 			GogUserDisplayContainerRef = new inkWidgetReference();
+			GogUserDisplayContainerCopyForSizeRef = new inkWidgetReference();
 			AdditionalButtonsBoxRef = new inkCompoundWidgetReference();
 			AccountSelector = new inkCompoundWidgetReference();
 			CommonGameVersionButton = new inkCompoundWidgetReference();

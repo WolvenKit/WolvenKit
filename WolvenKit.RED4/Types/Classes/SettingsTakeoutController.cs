@@ -5,6 +5,14 @@ namespace WolvenKit.RED4.Types
 	public partial class SettingsTakeoutController : gameuiBaseGOGProfileController
 	{
 		[Ordinal(2)] 
+		[RED("descriptionTextRef")] 
+		public inkTextWidgetReference DescriptionTextRef
+		{
+			get => GetPropertyValue<inkTextWidgetReference>();
+			set => SetPropertyValue<inkTextWidgetReference>(value);
+		}
+
+		[Ordinal(3)] 
 		[RED("qrCodeContainerRef")] 
 		public inkWidgetReference QrCodeContainerRef
 		{
@@ -12,7 +20,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<inkWidgetReference>(value);
 		}
 
-		[Ordinal(3)] 
+		[Ordinal(4)] 
 		[RED("hyperlinkRef")] 
 		public inkTextWidgetReference HyperlinkRef
 		{
@@ -20,7 +28,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<inkTextWidgetReference>(value);
 		}
 
-		[Ordinal(4)] 
+		[Ordinal(5)] 
 		[RED("hyperlinkButtonRef")] 
 		public inkWidgetReference HyperlinkButtonRef
 		{
@@ -28,7 +36,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<inkWidgetReference>(value);
 		}
 
-		[Ordinal(5)] 
+		[Ordinal(6)] 
 		[RED("data")] 
 		public CHandle<TelemetryTakeoutPopupData> Data
 		{
@@ -36,7 +44,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CHandle<TelemetryTakeoutPopupData>>(value);
 		}
 
-		[Ordinal(6)] 
+		[Ordinal(7)] 
 		[RED("signInQrCodeController")] 
 		public CWeakHandle<SignInQrCodeController> SignInQrCodeController
 		{
@@ -44,7 +52,7 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CWeakHandle<SignInQrCodeController>>(value);
 		}
 
-		[Ordinal(7)] 
+		[Ordinal(8)] 
 		[RED("takeoutUrl")] 
 		public CString TakeoutUrl
 		{
@@ -54,6 +62,7 @@ namespace WolvenKit.RED4.Types
 
 		public SettingsTakeoutController()
 		{
+			DescriptionTextRef = new inkTextWidgetReference();
 			QrCodeContainerRef = new inkWidgetReference();
 			HyperlinkRef = new inkTextWidgetReference();
 			HyperlinkButtonRef = new inkWidgetReference();

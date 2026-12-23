@@ -159,7 +159,7 @@ namespace WolvenKit.RED4.Types
 		public saveMetadata()
 		{
 			SaveVersion = 277;
-			GameVersion = 2500;
+			GameVersion = 2599;
 			EnabledModioInfo = new();
 			AdditionalContentIds = new();
 
