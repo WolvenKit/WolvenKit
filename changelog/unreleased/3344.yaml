@@ -1,0 +1,6 @@
+changes:
+    - type: "fixed"
+      packages: ["App"]
+      pr-number: 3344
+      author: "Ametis81"
+      description: "ArchiveXL appearance expansion follows ArchiveXL: an empty appearance expands from the appearance its tag names, otherwise from the mesh's first appearance; no false ambiguity warning."
