@@ -1,0 +1,6 @@
+changes:
+    - type: "fixed"
+      packages: ["App", "CLI", "Nuget Packages"]
+      pr-number: 3312
+      author: "Ametis81"
+      description: "SIMD animations with extra joints decode correctly: per-joint data aligned with the extra joints counted, as in the game's buffers"
