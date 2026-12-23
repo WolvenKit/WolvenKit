@@ -1,0 +1,6 @@
+changes:
+    - type: "added"
+      packages: ["App"]
+      pr-number: 3367
+      author: "manavortex"
+      description: "Graph Editor: Can now re-number node IDs (in case your stuff is all over the place)"
