@@ -1,3 +1,5 @@
+using System.Windows.Threading;
+using WolvenKit.App.Services.Themes;
 using System.Reactive.Disposables;
 using System.Windows;
 using System.Windows.Controls;
@@ -12,11 +14,13 @@ using WolvenKit.Views.Shell;
 
 namespace WolvenKit.Views.HomePage
 {
-    public partial class HomePageView
+    public partial class HomePageView : IThemeAware
     {
         public HomePageView()
         {
             InitializeComponent();
+            Locator.Current.GetService<IThemeService>()?.Register(this);
+            IsVisibleChanged += (_, _) => QueueThemeRefresh();
 
             this.WhenActivated(disposables =>
             {
@@ -35,6 +39,34 @@ namespace WolvenKit.Views.HomePage
                     .DisposeWith(disposables);
             });
 
+        }
+
+        private bool _themePending;
+        private bool _themeQueued;
+
+        void IThemeAware.OnThemeChanged()
+        {
+            _themePending = true;
+            QueueThemeRefresh();
+        }
+
+        private void QueueThemeRefresh()
+        {
+            if (!_themePending || _themeQueued || !IsVisible) return;
+            _themeQueued = true;
+            Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new System.Action(() =>
+            {
+                _themeQueued = false;
+                if (!IsVisible) return;
+                _themePending = false;
+
+                // Keep TabControl.SelectedContent stable while rebuilding the skinned controls.
+                // Reuse the transient view models so filters and service subscriptions survive.
+                if (WelcomeHost.Child is Pages.WelcomePageView welcome)
+                    WelcomeHost.Child = new Pages.WelcomePageView(welcome.ViewModel);
+                if (PluginsHost.Child is Pages.PluginsToolView plugins)
+                    PluginsHost.Child = new Pages.PluginsToolView(plugins.ViewModel);
+            }));
         }
 
         private void Grid_MouseLeftButtonDown_1(object sender, System.Windows.Input.MouseButtonEventArgs e)
