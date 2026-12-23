@@ -820,7 +820,7 @@ namespace WolvenKit.Views.Documents
             await Task.Run(() =>
             {
                 var ignoredArchives = _settingsManager.ArchiveNamesExcludeFromScan.Split(",")
-                    .Select(m => m.Replace(".archive", ""))
+                    .Select(m => m.Replace(".archive", "").Trim())
                     .ToArray();
                 _archiveManager.LoadModArchives(new FileInfo(_settingsManager.CP77ExecutablePath), true,
                     ignoredArchives);
