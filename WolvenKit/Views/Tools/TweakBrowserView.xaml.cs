@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -23,6 +24,10 @@ namespace WolvenKit.Views.Tools
                 Context.LoadTweakDB();
             });
         }
+
+        // the records selected, for the context menu actions on several at once
+        private void RecordsList_OnSelectionChanged(object sender, SelectionChangedEventArgs e) =>
+            Context.SelectedRecordEntries = RecordsList.SelectedItems.OfType<TweakBrowserViewModel.TweakEntry>().ToList();
 
         private void TextBox_KeyEnterUpdate(object sender, KeyEventArgs e)
         {
