@@ -86,6 +86,11 @@ public class ArchiveReader
 
     private void GuessFileType(Archive ar, FileEntry file)
     {
+        if (file.SegmentsEnd <= file.SegmentsStart)
+        {
+            return;
+        }
+
         var segment = ar.Index.FileSegments[(int)file.SegmentsStart];
 
         using var vs = ar.GetViewStream(segment.Offset, segment.ZSize);
@@ -202,6 +207,12 @@ public class ArchiveReader
             var startIndex = (int)value.SegmentsStart;
             var nextIndex = (int)value.SegmentsEnd;
 
+            if (nextIndex <= startIndex)
+            {
+                // an entry without data: the segment at startIndex is not its own, or does not exist
+                continue;
+            }
+
             value.Size = index.FileSegments[startIndex].Size;
             value.ZSize = index.FileSegments[startIndex].ZSize;
 
@@ -237,7 +248,7 @@ public class ArchiveReader
         var fileEntry = new FileEntry
         {
             NameHash64 = br.ReadUInt64(),
-            Timestamp = DateTime.FromFileTime(br.ReadInt64()),
+            Timestamp = ReadTimestamp(br),
             NumInlineBufferSegments = br.ReadUInt32(),
             SegmentsStart = br.ReadUInt32(),
             SegmentsEnd = br.ReadUInt32(),
@@ -247,6 +258,24 @@ public class ArchiveReader
         };
 
         return fileEntry;
+    }
+
+    /// <summary>
+    /// Some packers write -1 as the timestamp, which <see cref="DateTime.FromFileTime"/> does not accept.
+    /// Such a value is read as file time 0, which <see cref="DateTime.ToFileTime"/> can write again.
+    /// </summary>
+    private static DateTime ReadTimestamp(BinaryReader br)
+    {
+        var fileTime = br.ReadInt64();
+
+        try
+        {
+            return DateTime.FromFileTime(fileTime);
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            return DateTime.FromFileTime(0);
+        }
     }
 
     private FileSegment ReadFileSegment(BinaryReader br) => new()
