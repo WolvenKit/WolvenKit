@@ -747,12 +747,14 @@ public sealed partial class Cp77Project : IEquatable<Cp77Project>, ICloneable
     /// </summary>
     /// <param name="progressService"></param>
     /// <param name="loggerService"></param>
+    /// <param name="skipEmbedded">Skips embedded references? (No need to scan them for validation options)</param>
     /// <param name="filePaths">Optional: A list of files to scan (will use entire project otherwise)
     /// </param>
     /// <returns>A dictionary with lists of referenced files, grouped by containing file's relative path.</returns>
     public async Task<Dictionary<string, List<string>>> GetAllReferencesAsync(
         IProgressService<double> progressService,
         ILoggerService loggerService,
+        bool skipEmbedded = true,
         List<string>? filePaths = null)
     {
         filePaths ??= [];
@@ -849,8 +851,11 @@ public sealed partial class Cp77Project : IEquatable<Cp77Project>, ICloneable
                     }
                     else
                     {
-                        foreach (var pathString in cr2WFile.FindType(typeof(IRedRef)).Select(r => r.Value)
-                                     .OfType<IRedRef>().Select(r => r.DepotPath.GetResolvedText())
+                        foreach (var pathString in cr2WFile.FindType(typeof(IRedRef))
+                                     .Select(r => r.Value)
+                                     .OfType<IRedRef>()
+                                     .Where(r => !skipEmbedded || r.Flags != InternalEnums.EImportFlags.Embedded)
+                                     .Select(r => r.DepotPath.GetResolvedText())
                                      .Where(s => !string.IsNullOrEmpty(s)))
                         {
                             resourcePaths.AddRange(
