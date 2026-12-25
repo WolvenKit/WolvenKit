@@ -1,0 +1,11 @@
+changes:
+    - type: "fixed"
+      packages: ["App"]
+      pr-number: 3380
+      author: "manavortex"
+      description: "'Check for broken references' will ignore embedded refs"
+    - type: "changed"
+      packages: ["App"]
+      pr-number: 3380
+      author: "manavortex"
+      description: "'Check for broken references' will no longer try to find references inside of audio files"

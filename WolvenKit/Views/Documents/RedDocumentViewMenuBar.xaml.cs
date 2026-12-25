@@ -208,6 +208,7 @@ namespace WolvenKit.Views.Documents
                 var allReferences = await project.GetAllReferencesAsync(
                     _progressService,
                     _loggerService,
+                    true,
                     [project.GetRelativePath(CurrentTab.FilePath)]
 
                 );
@@ -1229,6 +1230,7 @@ namespace WolvenKit.Views.Documents
                 var referencesInFile = await _projectManager.ActiveProject.GetAllReferencesAsync(
                     _progressService,
                     _loggerService,
+                    true,
                     [relativePath]
                 );
 
