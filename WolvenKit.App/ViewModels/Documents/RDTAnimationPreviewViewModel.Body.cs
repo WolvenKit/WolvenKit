@@ -401,6 +401,21 @@ public partial class RDTAnimationPreviewViewModel
             return;
         }
 
+        // All four iguana entities use the same skinned parts, including the photo mode variant.
+        const string iguana = @"base\characters\common\base_bodies\animals\iguana\";
+        if (string.Equals(rigPath?.Replace('/', '\\'), iguana + "skeleton.rig", StringComparison.OrdinalIgnoreCase))
+        {
+            BodyLabel = "Model";
+            ApplyPresets([new BodyPreset("Iguana",
+            [
+                iguana + "iguana.mesh",
+                iguana + "teeth.mesh",
+                iguana + "eye_right.mesh",
+                iguana + "eye_left.mesh"
+            ])]);
+            return;
+        }
+
         IsVehicle = IsVehicleRig(rigPath) || IsPropRig(rigPath);
         BodyLabel = IsVehicle ? "Model" : IsHeadRig(rigPath) ? "Head" : "Body";
         if (IsVehicle || IsHeadRig(rigPath))
@@ -572,13 +587,13 @@ public partial class RDTAnimationPreviewViewModel
                         ? at.Select(a => (a.Bone is not null && jointIndices.TryGetValue(a.Bone, out var joint) ? joint : rootJoint, a.Local)).ToArray()
                         : []))
                 .ToList();
-            var (props, propGroups, missingProps) = PropMeshesFor(jointIndices);
+            var (props, propGroups, missingProps, propCorrections) = PropMeshesFor(jointIndices);
             var firstProp = meshes.Count;
             meshes.AddRange(props);
             missing.AddRange(missingProps);
             var body = await Task.Run(() =>
                 SkinnedBody.Build(meshes, jointIndices, restWorld, bodyJoint, parents, deformRig, deformBones, firstProp,
-                    propGroups));
+                    propGroups, propCorrections));
             if (_disposed || build != _bodyBuild)
             {
                 return;
@@ -857,7 +872,7 @@ public partial class RDTAnimationPreviewViewModel
             }
         }
 
-        _body.Skin(world, deformed, PropShownAt(Time), out var positions, out var normals);
+        _body.Skin(world, deformed, PropWorldAt(Time, world), UsePhotoMode ? PhotoOffset.Matrix : NMatrix.Identity, out var positions, out var normals);
         geometry.Positions = positions;
         geometry.Normals = normals;
     }
@@ -942,7 +957,7 @@ public partial class RDTAnimationPreviewViewModel
             IReadOnlyDictionary<string, int> joints,
             NMatrix[] restWorld, bool[] bodyJoint, int[] parents, DeformationRig deformRig,
             IReadOnlyDictionary<string, int>? deformBones, int firstProp = int.MaxValue,
-            IReadOnlyList<int>? propGroups = null)
+            IReadOnlyList<int>? propGroups = null, IReadOnlyList<NMatrix[]?>? propCorrections = null)
         {
             var body = new SkinnedBody();
             var meshIndex = -1;
@@ -975,6 +990,14 @@ public partial class RDTAnimationPreviewViewModel
                 {
                     using var rigidStream = new MemoryStream(blob.RenderBuffer.Buffer.GetBytes());
                     var rigidParts = MeshTools.ContainRawMesh(rigidStream, MeshTools.GetMeshesinfo(blob, mesh), true).ToList();
+                    // These decoded vertices belong to this build. Correct once, before instancing either hand.
+                    if (meshIndex >= firstProp && propCorrections?[meshIndex - firstProp] is { } corrections)
+                    {
+                        foreach (var part in rigidParts)
+                        {
+                            RDTMeshViewModel.ApplySkinBindCorrections(part, corrections);
+                        }
+                    }
                     foreach (var (joint, local) in placements)
                     {
                         var offset = body._bones.Count;
@@ -1470,20 +1493,22 @@ public partial class RDTAnimationPreviewViewModel
         }
 
         /// <summary>Linear blend skinning with the joints' world matrices of the current pose.</summary>
-        public void Skin(NMatrix[] world, NMatrix[]? deformed, Func<int, bool> propShown, out Vector3Collection positions,
+        public void Skin(NMatrix[] world, NMatrix[]? deformed, Func<int, int, NMatrix?> propWorld, NMatrix photoOffset, out Vector3Collection positions,
             out Vector3Collection normals)
         {
             var skin = new NMatrix[_bones.Count];
             for (var b = 0; b < _bones.Count; b++)
             {
-                // a prop not held (or held on another slot): folded to a point
-                if (b >= PropBoneStart && !propShown(b - PropBoneStart))
+                var (joint, inverseBind, deformBone, deformInverseBind) = _bones[b];
+                if (b >= PropBoneStart)
                 {
-                    skin[b] = NMatrix.CreateScale(0f);
+                    var index = b - PropBoneStart;
+                    if (PropGroups[index] == PhotoGroup) inverseBind *= photoOffset;
+                    skin[b] = propWorld(index, joint) is { } placement
+                        ? inverseBind * placement : NMatrix.CreateScale(0f);
                     continue;
                 }
 
-                var (joint, inverseBind, deformBone, deformInverseBind) = _bones[b];
                 skin[b] = deformed is not null && deformBone >= 0 && deformBone < deformed.Length
                     ? deformInverseBind * deformed[deformBone]
                     : joint < world.Length ? inverseBind * world[joint] : NMatrix.Identity;

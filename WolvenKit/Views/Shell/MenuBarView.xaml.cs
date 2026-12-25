@@ -22,6 +22,14 @@ public partial class MenuBarView : ReactiveUserControl<MenuBarViewModel>
 
     //public static MaterialsRepositoryDialog MaterialsRepositoryDia { get; set; }
 
+    private void OpenPosePack(object sender, RoutedEventArgs e)
+    {
+        if (_mainViewModel.ActiveProject is Cp77Project project)
+        {
+            new Dialogs.PosePackDialog(project) { Owner = Window.GetWindow(this) }.ShowDialog();
+        }
+    }
+
     public MenuBarView()
     {
         ViewModel = Locator.Current.GetService<MenuBarViewModel>();

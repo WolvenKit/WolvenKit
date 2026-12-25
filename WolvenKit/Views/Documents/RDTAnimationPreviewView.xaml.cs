@@ -22,6 +22,11 @@ namespace WolvenKit.Views.Documents
         public RDTAnimationPreviewView()
         {
             InitializeComponent();
+            gizmoToggle.IsVisibleChanged += (_, _) => TrackGizmo();
+            gizmoToggle.Checked += (_, _) => TrackGizmo();
+            gizmoToggle.Unchecked += (_, _) => TrackGizmo();
+            Loaded += (_, _) => TrackGizmo();
+            Unloaded += (_, _) => StopGizmo();
             DataContextChanged += (_, _) => Attach(DataContext as RDTAnimationPreviewViewModel);
             PreviewKeyDown += OnPreviewKeyDown;
 
@@ -245,8 +250,26 @@ namespace WolvenKit.Views.Documents
 
         // as in Blender: Space plays / pauses, A / D step a frame (or go to the previous / next pose), Shift + A / D jump
         // to the first / last frame, W / S go to the previous / next animation; not while typing in the filter
+        private async void ApplyPhotoPose(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                await _viewModel.ApplyPhotoPoseAsync();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "Apply to animation", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+
         private void OnPreviewKeyDown(object sender, KeyEventArgs e)
         {
+            if (_dragAxis >= 0)
+            {
+                if (e.Key == Key.Escape) FinishGizmo(true);
+                e.Handled = true;
+                return;
+            }
             // Enter applies a text box that updates when it is left (the body meshes)
             if (e.Key == Key.Enter && e.OriginalSource is TextBox { AcceptsReturn: false } box)
             {

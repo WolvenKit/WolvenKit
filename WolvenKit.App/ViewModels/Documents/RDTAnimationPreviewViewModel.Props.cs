@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using WolvenKit.RED4.Types;
+using WolvenKit.App.Helpers;
 using NMatrix = System.Numerics.Matrix4x4;
 using NQuaternion = System.Numerics.Quaternion;
 using NVector3 = System.Numerics.Vector3;
@@ -73,30 +74,30 @@ public partial class RDTAnimationPreviewViewModel
 
     /// <summary>What the props were built for: the clip's equip slots and the found props held in it.</summary>
     private string PropsKey() =>
-        KeyOf(PropSlotsOf(SelectedClip)) + "#" + string.Join("|", FoundPropsFor(SelectedClip).Select(p => p.Entry)) +
+        (UsePhotoMode ? "photo:" : "") + KeyOf(PropSlotsOf(SelectedClip)) + "#" + string.Join("|", FoundPropsFor(SelectedClip).Select(p => p.Entry)) +
         // timed props (found, or entered in their place): their windows are the clip's own
         (_foundProps.Any(p => p.Windows is not null) ? "#" + SelectedClip?.Name : "");
 
     /// <summary>The entered props' meshes, placed on their bones, and the entries that could not be used.</summary>
-    private (List<(CMesh Mesh, bool IsFeet, (int Joint, NMatrix Local)[] Placements)> Props, List<int> Groups, List<string> Missing)
+    private (List<(CMesh Mesh, bool IsFeet, (int Joint, NMatrix Local)[] Placements)> Props, List<int> Groups, List<string> Missing, List<NMatrix[]?> Corrections)
         PropMeshesFor(IReadOnlyDictionary<string, int> jointIndices)
     {
         var props = new List<(CMesh, bool, (int, NMatrix)[])>();
         var groups = new List<int>();
+        var corrections = new List<NMatrix[]?>();
         var missing = new List<string>();
         var defaultBone = s_propBones.FirstOrDefault(jointIndices.ContainsKey);
-        var slots = PropSlotsOf(SelectedClip);
+        var slots = UsePhotoMode ? [] : PropSlotsOf(SelectedClip);
         _builtPropSlots = PropsKey();
 
         // the ones entered, then the ones found for this animation (with when they are held in it, if known)
         var clipName = SelectedClip?.Name ?? "";
-        var windowsOf = new Dictionary<string, List<(double From, double To)>>(StringComparer.OrdinalIgnoreCase);
+        var tracksOf = new Dictionary<string, List<AnimationPropTrack>>(StringComparer.OrdinalIgnoreCase);
         foreach (var found in FoundPropsFor(SelectedClip))
         {
-            if (found.Windows?.TryGetValue(clipName, out var windows) == true)
-            {
-                windowsOf.TryAdd(found.Entry, windows);
-            }
+            if (found.Windows == null || !found.Windows.TryGetValue(clipName, out var windows)) continue;
+            if (!tracksOf.TryGetValue(found.Entry, out var tracks)) tracksOf[found.Entry] = tracks = [];
+            tracks.Add(new(windows, found.Motion));
         }
 
         // an entered prop that stands in for found ones (one's own bottle for a scene's can) is held when they were
@@ -106,7 +107,7 @@ public partial class RDTAnimationPreviewViewModel
             var replaced = FoundPropsReplacedBy(entry, SelectedClip).ToList();
             if (replaced.Count > 0 && replaced.All(r => r.Windows?.ContainsKey(clipName) == true))
             {
-                windowsOf.TryAdd(entry, [.. replaced.SelectMany(r => r.Windows![clipName]).OrderBy(w => w.From)]);
+                tracksOf.TryAdd(entry, [.. replaced.Select(r => new AnimationPropTrack(r.Windows![clipName], r.Motion))]);
             }
         }
 
@@ -130,7 +131,11 @@ public partial class RDTAnimationPreviewViewModel
             // where it goes: the bone entered; else each of the clip's equip slots; else the default bone
             var name = System.IO.Path.GetFileName(path);
             var targets = new List<(int Joint, NMatrix Offset, int Group)>();
-            if (bone is not null)
+            if (tracksOf.TryGetValue(entry, out var synced) && synced.All(t => t.Motion is { Attached: false }))
+            {
+                targets.Add((0, offset, -1));
+            }
+            else if (bone is not null)
             {
                 if (jointIndices.TryGetValue(bone, out var joint))
                 {
@@ -159,7 +164,7 @@ public partial class RDTAnimationPreviewViewModel
                 continue;
             }
 
-            List<(CMesh Mesh, NMatrix[] Locals)> placed;
+            List<(CMesh Mesh, MeshPlacement[] Locals, NMatrix[]? Corrections)> placed;
             var (file, look) = SplitLook(path);
             if (file.EndsWith(".ent", StringComparison.OrdinalIgnoreCase) || file.EndsWith(".app", StringComparison.OrdinalIgnoreCase))
             {
@@ -173,7 +178,7 @@ public partial class RDTAnimationPreviewViewModel
             }
             else if (FindMesh(path).Mesh is { } single)
             {
-                placed = [(single, [NMatrix.Identity])];
+                placed = [(single, [new MeshPlacement(null, NMatrix.Identity)], null)];
             }
             else
             {
@@ -182,23 +187,35 @@ public partial class RDTAnimationPreviewViewModel
             }
 
             // timed in this animation (a scene's attach / detach): its own group, shown in its windows
-            if (windowsOf.TryGetValue(entry, out var timed))
+            if (tracksOf.TryGetValue(entry, out var tracks))
             {
-                _propWindows.Add(timed);
-                targets = [.. targets.Select(t => (t.Joint, t.Offset, TimedGroup + _propWindows.Count - 1))];
+                var first = TimedGroup + _propWindows.Count;
+                _propWindows.AddRange(tracks);
+                targets = [.. targets.SelectMany(t => tracks.Select((_, i) => (t.Joint, t.Offset, first + i)))];
             }
 
             foreach (var (joint, at, group) in targets)
             {
-                foreach (var (mesh, locals) in placed)
+                foreach (var (mesh, locals, bind) in placed)
                 {
-                    props.Add((mesh, false, locals.Select(l => (joint, l * at)).ToArray()));
-                    groups.Add(group);
+                    var timed = group >= TimedGroup ? _propWindows[group - TimedGroup] : null;
+                    foreach (var parts in locals.GroupBy(l => timed?.Motion == null ? null : l.Bone))
+                    {
+                        var partGroup = group;
+                        if (timed != null && parts.Key != null)
+                        {
+                            partGroup = TimedGroup + _propWindows.Count;
+                            _propWindows.Add(timed with { Bone = parts.Key });
+                        }
+                        props.Add((mesh, false, parts.Select(l => (joint, l.Local * at)).ToArray()));
+                        corrections.Add(bind);
+                        groups.Add(UsePhotoMode && entry == _photoProp?.Entry ? PhotoGroup : partGroup);
+                    }
                 }
             }
         }
 
-        return (props, groups, missing);
+        return (props, groups, missing, corrections);
     }
 
     /// <summary>"path @ bone rot X Y Z pos X Y Z" (all but the path optional); false for a malformed rot / pos.</summary>
@@ -259,13 +276,7 @@ public partial class RDTAnimationPreviewViewModel
             index += 4;
         }
 
-        // the game's X / Y / Z axes are the preview's X / -Z / Y; turned about X, then Y, then Z
-        const float toRadians = MathF.PI / 180f;
-        var turn = NQuaternion.CreateFromAxisAngle(NVector3.UnitX, rotation.X * toRadians) *
-                   NQuaternion.CreateFromAxisAngle(-NVector3.UnitZ, rotation.Y * toRadians) *
-                   NQuaternion.CreateFromAxisAngle(NVector3.UnitY, rotation.Z * toRadians);
-        offset = NMatrix.CreateFromQuaternion(NQuaternion.Normalize(turn)) *
-                 NMatrix.CreateTranslation(position.X, position.Z, -position.Y);
+        offset = new WolvenKit.App.Helpers.PhotoPropTransform(position, rotation).Matrix;
         return true;
 
         static bool IsKeyword(string token) =>
@@ -283,7 +294,7 @@ public partial class RDTAnimationPreviewViewModel
     }
 
     /// <summary>A prop .ent's meshes, each where its components put it relative to the entity's root.</summary>
-    private List<(CMesh Mesh, NMatrix[] Locals)> PropEntityMeshes(string entityPath, string? look = null)
+    private List<(CMesh Mesh, MeshPlacement[] Locals, NMatrix[]? Corrections)> PropEntityMeshes(string entityPath, string? look = null)
     {
         if (ReadEntity(entityPath) is not { } entity)
         {
@@ -300,7 +311,7 @@ public partial class RDTAnimationPreviewViewModel
     /// A look of an .app (a weapon's: every part of it already in each appearance, the receiver, barrel, magazine and
     /// scope on their own rigs), else its default one.
     /// </summary>
-    private List<(CMesh Mesh, NMatrix[] Locals)> PropAppearanceMeshes(string appPath, string? look)
+    private List<(CMesh Mesh, MeshPlacement[] Locals, NMatrix[]? Corrections)> PropAppearanceMeshes(string appPath, string? look)
     {
         if (Parent.GetFileFromDepotPathOrCache(appPath)?.RootChunk is not appearanceAppearanceResource app ||
             AppearanceNamed(app, look) is not { } definition)
@@ -338,9 +349,9 @@ public partial class RDTAnimationPreviewViewModel
     /// (..._shadow.mesh) and the meshes hidden by default (a weapon's spare magazine: its visibility parameter
     /// showMagazineReload is 0 until a reload).
     /// </summary>
-    private List<(CMesh Mesh, NMatrix[] Locals)> PropMeshesOf(List<entIComponent> components, List<entIComponent> slots)
+    private List<(CMesh Mesh, MeshPlacement[] Locals, NMatrix[]? Corrections)> PropMeshesOf(List<entIComponent> components, List<entIComponent> slots)
     {
-        var result = new List<(CMesh, NMatrix[])>();
+        var result = new List<(CMesh, MeshPlacement[], NMatrix[]?)>();
         var hiddenParameters = components.OfType<entAnimatedComponent>()
             .SelectMany(a => a.AnimParameters)
             .Where(p => (float)p.DefaultValue == 0f)
@@ -357,24 +368,34 @@ public partial class RDTAnimationPreviewViewModel
             .ToList();
 
         var rest = new Dictionary<string, NMatrix>(StringComparer.OrdinalIgnoreCase);
+        var rigs = new Dictionary<string, (string? Root, Dictionary<string, NMatrix> Bones)>(StringComparer.OrdinalIgnoreCase);
         foreach (var animated in components.OfType<entAnimatedComponent>())
         {
             if (Parent.GetFileFromDepotPathOrCache(animated.Rig.DepotPath)?.RootChunk is animRig rig)
             {
-                AddRestBones(rig, rest);
+                var bones = new Dictionary<string, NMatrix>(StringComparer.OrdinalIgnoreCase);
+                AddRestBones(rig, bones);
+                foreach (var (bone, transform) in bones)
+                {
+                    rest.TryAdd(bone, transform);
+                }
+                if (animated.Name.GetResolvedText() is { Length: > 0 } name)
+                {
+                    var root = rig.BoneNames.Count > 0 ? rig.BoneNames[0].GetResolvedText() : null;
+                    rigs.TryAdd(name, (root, bones));
+                }
             }
         }
 
-        // a skinned mesh sits where the part its rig belongs to is put (a weapon's magazine, scope...)
-        var partOffsets = PartOffsets(components);
-        var skinnedAt = new Dictionary<string, NMatrix>(StringComparer.OrdinalIgnoreCase);
+        var partOffsets = PartOffsets(components, rigs);
+        var skinnedAt = new Dictionary<string, (NMatrix Offset, string Part)>(StringComparer.OrdinalIgnoreCase);
         foreach (var skinned in components.OfType<entSkinnedMeshComponent>())
         {
             if (skinned.Mesh.DepotPath.GetResolvedText() is { } meshPath &&
                 skinned.Skinning?.Chunk?.BindName.GetResolvedText() is { } part &&
                 partOffsets.TryGetValue(part, out var offset))
             {
-                skinnedAt.TryAdd(meshPath, offset);
+                skinnedAt.TryAdd(meshPath, (offset, part));
             }
         }
 
@@ -383,9 +404,26 @@ public partial class RDTAnimationPreviewViewModel
         {
             if (FindMesh(path).Mesh is { } mesh)
             {
-                result.Add((mesh, placements.TryGetValue(path, out var at)
-                    ? at.Select(p => p.Local).ToArray()
-                    : [skinnedAt.GetValueOrDefault(path, NMatrix.Identity)]));
+                if (placements.TryGetValue(path, out var at))
+                {
+                    result.Add((mesh, at, null));
+                    continue;
+                }
+
+                var local = NMatrix.Identity;
+                NMatrix[]? bind = null;
+                if (skinnedAt.TryGetValue(path, out var placement))
+                {
+                    local = placement.Offset;
+                    // Skin the part in its own rig space before attaching it to the weapon.
+                    // Shared bone names across parts cannot use the merged rest dictionary.
+                    if (path.Contains(@"\weapons\firearms\", StringComparison.OrdinalIgnoreCase) &&
+                        rigs.TryGetValue(placement.Part, out var rig))
+                    {
+                        bind = RDTMeshViewModel.PropRestCorrections(mesh, rig.Bones);
+                    }
+                }
+                result.Add((mesh, [new MeshPlacement(null, local)], bind));
             }
         }
 
@@ -397,7 +435,8 @@ public partial class RDTAnimationPreviewViewModel
     /// entity's root: a part's rig starts at its plug bone (mag_plug), which goes on the slot bone of that name in the
     /// rig of the part it is bound to (the barrel's mag_slot), as the parts' meshes sit around their own rig's root.
     /// </summary>
-    private Dictionary<string, NMatrix> PartOffsets(List<entIComponent> components)
+    private static Dictionary<string, NMatrix> PartOffsets(List<entIComponent> components,
+        IReadOnlyDictionary<string, (string? Root, Dictionary<string, NMatrix> Bones)> rigs)
     {
         var animated = new Dictionary<string, entAnimatedComponent>(StringComparer.OrdinalIgnoreCase);
         foreach (var component in components.OfType<entAnimatedComponent>())
@@ -406,26 +445,6 @@ public partial class RDTAnimationPreviewViewModel
             {
                 animated.TryAdd(name, component);
             }
-        }
-
-        var rigs = new Dictionary<string, (string? Root, Dictionary<string, NMatrix> Bones)>(StringComparer.OrdinalIgnoreCase);
-        (string? Root, Dictionary<string, NMatrix> Bones) RigOf(entAnimatedComponent component)
-        {
-            var name = component.Name.GetResolvedText() ?? "";
-            if (!rigs.TryGetValue(name, out var rig))
-            {
-                var rest = new Dictionary<string, NMatrix>(StringComparer.OrdinalIgnoreCase);
-                string? root = null;
-                if (Parent.GetFileFromDepotPathOrCache(component.Rig.DepotPath)?.RootChunk is animRig file)
-                {
-                    AddRestBones(file, rest);
-                    root = file.BoneNames.Count > 0 ? file.BoneNames[0].GetResolvedText() : null;
-                }
-
-                rigs[name] = rig = (root, rest);
-            }
-
-            return rig;
         }
 
         var offsets = new Dictionary<string, NMatrix>(StringComparer.OrdinalIgnoreCase);
@@ -445,9 +464,10 @@ public partial class RDTAnimationPreviewViewModel
                 !ReferenceEquals(parent, component))
             {
                 var onSlot = NMatrix.Identity;
-                if (RigOf(component).Root is { } root &&
+                if (rigs.TryGetValue(name, out var partRig) && partRig.Root is { } root &&
                     root.EndsWith("_plug", StringComparison.OrdinalIgnoreCase) &&
-                    RigOf(parent).Bones.TryGetValue(root[..^"_plug".Length] + "_slot", out var slot))
+                    rigs.TryGetValue(parentName, out var parentRig) &&
+                    parentRig.Bones.TryGetValue(root[..^"_plug".Length] + "_slot", out var slot))
                 {
                     onSlot = slot;
                 }
@@ -497,8 +517,7 @@ public partial class RDTAnimationPreviewViewModel
     }
 
     /// <summary>
-    /// When the clip's workspot item events (animAnimEvent_WorkspotItem) equip or unequip an item: the props are shown
-    /// only while held.
+    /// When the clip's workspot item events (animAnimEvent_WorkspotItem) equip or unequip an item.
     /// </summary>
     private static IReadOnlyList<AnimationPropChange> PropChangesOf(animEventsContainer? container)
     {
@@ -563,63 +582,88 @@ public partial class RDTAnimationPreviewViewModel
         return NMatrix.CreateFromQuaternion(q) * NMatrix.CreateTranslation(position.X, position.Z, -position.Y);
     }
 
-    /// <summary>
-    /// Whether the props are held at the time: as the last equip / unequip before it says; before the first one, the
-    /// opposite of it (held until an unequip, not held until an equip); always without such events.
-    /// </summary>
-    /// <summary>Held or not, and on which of the clip's equip slots (an index of <see cref="PropSlotsOf"/>).</summary>
-    private (bool Held, int Slot) PropStateAt(double time)
+    [ObservableProperty] private bool _showPropsBeforePickup;
+    [ObservableProperty] private bool _keepReleasedPropsVisible;
+
+    partial void OnShowPropsBeforePickupChanged(bool value) => SkinBody();
+    partial void OnKeepReleasedPropsVisibleChanged(bool value) => SkinBody();
+
+    private const int TimedGroup = 1000;
+    private List<AnimationPropTrack> _propWindows = [];
+
+    private IEnumerable<(double From, double To, int Slot)> EquipWindows()
     {
         if (SelectedClip is not { PropChanges: { Count: > 0 } changes })
         {
-            return (true, 0);
+            yield return (0, double.PositiveInfinity, 0);
+            yield break;
         }
 
         var slots = PropSlotsOf(SelectedClip);
-        var held = !changes[0].Held;
+        double? start = changes[0].Held ? null : 0;
         var slot = 0;
         foreach (var change in changes)
         {
-            if (change.Time > time + 1e-6)
-            {
-                break;
-            }
-
-            held = change.Held;
+            if (start.HasValue) yield return (start.Value, change.Time, slot);
+            start = change.Held ? change.Time : null;
             if (change is { Held: true, Bone: { } bone })
             {
                 slot = Math.Max(0, slots.FindIndex(s => s.Bone == bone && s.Offset.Equals(change.Offset)));
             }
         }
-
-        return (held, slot);
+        if (start.HasValue) yield return (start.Value, double.PositiveInfinity, slot);
     }
 
-    /// <summary>The first group of props timed by a scene (their windows in <see cref="_propWindows"/>).</summary>
-    private const int TimedGroup = 1000;
-
-    /// <summary>The windows of the props timed in the selected animation, by their group.</summary>
-    private List<List<(double From, double To)>> _propWindows = [];
-
-    /// <summary>
-    /// Whether a prop placement shows now: a timed one in its windows; else while held, and for a copy per slot, while
-    /// that slot holds it.
-    /// </summary>
-    private Func<int, bool> PropShownAt(double time)
+    private Func<int, int, NMatrix?> PropWorldAt(double time, NMatrix[] current)
     {
-        var (held, slot) = PropStateAt(time);
+        if (UsePhotoMode) return (_, joint) => current[joint];
+
+        var equip = AnimationPropTimeline.At(EquipWindows(), time, FramesPerSecond,
+            ShowPropsBeforePickup, KeepReleasedPropsVisible);
         IReadOnlyList<int> groups = _body?.PropGroups ?? [];
-        var windows = _propWindows;
-        return index =>
+        // Share boundary poses across mesh components for this render only. Seeking, changing
+        // clips or editing a hand never reuses a pose sampled from a previous render.
+        Dictionary<double, (NMatrix[] World, bool[] Done)>? samples = null;
+        NMatrix Sample(int joint, double at)
         {
+            samples ??= new();
+            if (!samples.TryGetValue(at, out var frame))
+            {
+                frame = (new NMatrix[current.Length], new bool[current.Length]);
+                samples.Add(at, frame);
+                if (_rigGraph != null && ShowRigGraph)
+                {
+                    for (var i = 0; i < current.Length; i++)
+                        World(i, (float)at, frame.World, frame.Done);
+                    ApplyRigGraph(frame.World);
+                }
+            }
+            return World(joint, (float)at, frame.World, frame.Done);
+        }
+
+        return (index, joint) =>
+        {
+            if ((uint)joint >= current.Length) return null;
             var group = index < groups.Count ? groups[index] : -1;
+            var sample = equip;
             if (group >= TimedGroup)
             {
-                return group - TimedGroup < windows.Count &&
-                       windows[group - TimedGroup].Any(w => time >= w.From - 1e-6 && time < w.To);
+                if (group - TimedGroup >= _propWindows.Count) return null;
+                var track = _propWindows[group - TimedGroup];
+                sample = AnimationPropTimeline.At(track.Windows.Select(w => (w.From, w.To, 0)),
+                    time, FramesPerSecond, ShowPropsBeforePickup, KeepReleasedPropsVisible);
+                if (track.Motion is { } motion && sample is { } point)
+                {
+                    var holder = !motion.Attached ? NMatrix.Identity :
+                        point.Time == time ? current[joint] : Sample(joint, point.Time);
+                    return motion.Sample(track.Bone, point.Time, holder);
+                }
             }
+            else if (group >= 0 && group != equip?.Slot) return null;
 
-            return held && (group < 0 || group == slot);
+            if (sample is not { } pose) return null;
+            if (pose.Time == time) return current[joint];
+            return Sample(joint, pose.Time);
         };
     }
 

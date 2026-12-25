@@ -328,4 +328,29 @@
     <Style
         BasedOn="{StaticResource TextBoxPlusBaseStyle}"
         TargetType="hc:TextBox" />
+
+    <!-- A translucent foreground tint preserves the theme's text/background contrast. -->
+    <Style x:Key="PhotoModeChoice" TargetType="ComboBoxItem">
+        <Setter Property="Foreground" Value="{DynamicResource PrimaryTextBrush}" />
+        <Setter Property="Background" Value="{DynamicResource RegionBrush}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ComboBoxItem">
+                    <Grid Background="{TemplateBinding Background}">
+                        <Border x:Name="Tint" Background="{TemplateBinding Foreground}" Opacity="0" CornerRadius="3" />
+                        <ContentPresenter Margin="8,5" VerticalAlignment="Center" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Tint" Property="Opacity" Value="0.12" />
+                            <Setter Property="FontWeight" Value="SemiBold" />
+                        </Trigger>
+                        <Trigger Property="IsHighlighted" Value="True">
+                            <Setter TargetName="Tint" Property="Opacity" Value="0.18" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 </ResourceDictionary>
