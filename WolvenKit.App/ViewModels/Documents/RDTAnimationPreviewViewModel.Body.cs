@@ -401,6 +401,16 @@ public partial class RDTAnimationPreviewViewModel
             return;
         }
 
+        // Nibbles lives under mechanical, so match its rig before the generic prop lookup.
+        const string cat = @"base\mechanical\ambient\amb_004__cyber_cat\amb_004__cyber_cat";
+        if (string.Equals(rigPath?.Replace('/', '\\'), cat + "_skeleton.rig", StringComparison.OrdinalIgnoreCase))
+        {
+            // The transparent eye wetness layer would cover the eyes in the opaque preview.
+            BodyLabel = "Model";
+            ApplyPresets([new BodyPreset("Cat (Nibbles)", [cat + ".mesh", cat + "_eyes.mesh"])]);
+            return;
+        }
+
         // All four iguana entities use the same skinned parts, including the photo mode variant.
         const string iguana = @"base\characters\common\base_bodies\animals\iguana\";
         if (string.Equals(rigPath?.Replace('/', '\\'), iguana + "skeleton.rig", StringComparison.OrdinalIgnoreCase))
