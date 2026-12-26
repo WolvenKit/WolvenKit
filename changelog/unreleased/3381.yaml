@@ -1,0 +1,6 @@
+changes:
+    - type: "fixed"
+      packages: ["App"]
+      pr-number: 3381
+      author: "Arslan-TR"
+      description: "The script function `ExportGeometryCacheEntry` now names the invalid hash instead of reporting \"No project loaded\"."

@@ -975,12 +975,12 @@ public class AppScriptFunctions : ScriptFunctions
     {
         if (!ulong.TryParse(sectorHashStr, out var sectorHash))
         {
-            throw new WolvenKitException(0x2000, "No project loaded");
+            throw new WolvenKitException(0x2000, $"Invalid sector hash \"{sectorHashStr}\": expected an unsigned 64-bit integer");
         }
 
         if (!ulong.TryParse(entryHashStr, out var entryHash))
         {
-            throw new WolvenKitException(0x2000, "No project loaded");
+            throw new WolvenKitException(0x2000, $"Invalid entry hash \"{entryHashStr}\": expected an unsigned 64-bit integer");
         }
 
         var cacheEntry = _geometryCacheService.GetEntry(sectorHash, entryHash);
