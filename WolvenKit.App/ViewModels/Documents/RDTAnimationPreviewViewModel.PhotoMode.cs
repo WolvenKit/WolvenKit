@@ -179,7 +179,7 @@ public partial class RDTAnimationPreviewViewModel
 
     partial void OnUsePhotoModeChanged(bool value)
     {
-        HasFoundProps = !value && _foundProps.Count > 0;
+        UpdatePropsSource();
         if (value)
         {
             ReloadPhotoMode();

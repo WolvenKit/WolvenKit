@@ -27,9 +27,11 @@ public partial class RDTAnimationPreviewViewModel
 
     private string TransferSide => TransferLeft ? "Left" : "Right";
 
-    private bool IsFinger(string name) =>
-        name.StartsWith(TransferSide + "InHand", StringComparison.Ordinal) ||
-        (name.StartsWith(TransferSide + "Hand", StringComparison.Ordinal) && name != TransferSide + "Hand");
+    private bool IsFinger(string name) => IsFinger(name, TransferSide);
+
+    private static bool IsFinger(string name, string side) =>
+        name.StartsWith(side + "InHand", StringComparison.Ordinal) ||
+        (name.StartsWith(side + "Hand", StringComparison.Ordinal) && name != side + "Hand");
 
     private bool ReadyForTransfer()
     {

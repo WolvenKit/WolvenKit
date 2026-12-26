@@ -99,10 +99,88 @@ public partial class RDTAnimationPreviewViewModel
     /// <remarks><paramref name="Windows"/>: per animation, when in it the prop is held (seconds of the clip), as a scene
     /// attaches it and takes it away; an animation without windows holds it all along.</remarks>
     private sealed record FoundProp(string Entry, IReadOnlySet<string>? Clips, string Source,
-        IReadOnlyDictionary<string, List<(double From, double To)>>? Windows = null, Motion? Motion = null);
+        IReadOnlyDictionary<string, List<(double From, double To)>>? Windows = null, Motion? Motion = null, uint? SceneId = null);
 
     /// <summary>The props found for this file's animations (each shown only in its own animations).</summary>
     private List<FoundProp> _foundProps = [];
+
+    [ObservableProperty] private bool _hasTimedProps;
+    private bool _hasPropAnchor;
+    private bool _hasBodySkeleton;
+    [ObservableProperty] private bool _showPropsPanel;
+    [ObservableProperty] private bool _hasWeaponSlot;
+    [ObservableProperty] private bool _hasBothWeaponSlots;
+    [ObservableProperty] private bool _hasFingerBones;
+    [ObservableProperty] private bool _hasBothFingerSides;
+
+    private void ConfigurePropControls()
+    {
+        var names = _joints.Select(j => j.Name).OfType<string>().ToHashSet(StringComparer.Ordinal);
+        var left = names.Contains("WeaponLeft");
+        var right = names.Contains("WeaponRight");
+        _hasPropAnchor = s_propBones.Any(names.Contains);
+        _hasBodySkeleton = (names.Contains("Hips") && names.Contains("Spine")) ||
+            (names.Contains("LeftForeArm") && names.Contains("RightForeArm") &&
+             names.Contains("LeftHand") && names.Contains("RightHand"));
+        HasWeaponSlot = left || right;
+        HasBothWeaponSlots = left && right;
+        if (!HasBothWeaponSlots) PhotoLeft = left;
+        if (!HasWeaponSlot) UsePhotoMode = false;
+
+        var leftFingers = names.Any(n => IsFinger(n, "Left"));
+        var rightFingers = names.Any(n => IsFinger(n, "Right"));
+        HasFingerBones = leftFingers || rightFingers;
+        HasBothFingerSides = leftFingers && rightFingers;
+        if (!HasBothFingerSides) TransferLeft = leftFingers;
+    }
+
+    public sealed class PropToggle(string label, string source, bool visible, Action<bool> changed) : ObservableObject
+    {
+        public string Label { get; } = label;
+        public string Source { get; } = source;
+        private bool _visible = visible;
+        public bool Visible
+        {
+            get => _visible;
+            set
+            {
+                if (SetProperty(ref _visible, value)) changed(value);
+            }
+        }
+    }
+
+    // A scene can animate several instances of the same entity on independent tracks.
+    private readonly Dictionary<string, HashSet<FoundProp>> _hiddenProps = new(StringComparer.OrdinalIgnoreCase);
+    [ObservableProperty] private PropToggle[] _propToggles = [];
+    private AnimationPreviewClip? _toggleClip;
+
+    private bool IsPropVisible(string clip, FoundProp prop) =>
+        !_hiddenProps.TryGetValue(clip, out var hidden) || !hidden.Contains(prop);
+
+    private void UpdatePropToggles(AnimationPreviewClip? clip)
+    {
+        if (ReferenceEquals(clip, _toggleClip)) return;
+        _toggleClip = clip;
+        if (clip == null)
+        {
+            PropToggles = [];
+            return;
+        }
+
+        var name = clip.Name;
+        PropToggles = _foundProps.Where(p => p.Clips == null || p.Clips.Contains(name))
+            .Select((p, i) => new PropToggle(
+                (p.SceneId is { } id ? $"Prop {id} · " : $"{i + 1}. ") + Path.GetFileName(p.Entry),
+                p.Source + Environment.NewLine + p.Entry, IsPropVisible(name, p), visible =>
+                {
+                    if (!_hiddenProps.TryGetValue(name, out var hidden))
+                        _hiddenProps[name] = hidden = new(ReferenceEqualityComparer.Instance);
+                    if (visible) hidden.Remove(p);
+                    else hidden.Add(p);
+                    UpdatePropsSource();
+                    _ = BuildBodyAsync();
+                })).ToArray();
+    }
 
     /// <summary>Notes on what could not be found.</summary>
     private List<string> _propNotes = [];
@@ -113,7 +191,7 @@ public partial class RDTAnimationPreviewViewModel
     /// <summary>Whether the found props are shown (besides the ones entered).</summary>
     [ObservableProperty] private bool _useFoundProps = true;
 
-    /// <summary>Whether any prop was found for this file's animations (the Found props switch is shown then).</summary>
+    /// <summary>Whether the selected clip has detected objects to show.</summary>
     [ObservableProperty] private bool _hasFoundProps;
 
     partial void OnUseFoundPropsChanged(bool value)
@@ -143,14 +221,14 @@ public partial class RDTAnimationPreviewViewModel
                 .Where(photo => HandOfEntry(photo.Entry) is { } bone && !taken.Contains(bone));
         }
 
-        return _foundProps.Where(p => (p.Clips is null || p.Clips.Contains(clip.Name)) &&
+        return _foundProps.Where(p => IsPropVisible(clip.Name, p) && (p.Clips is null || p.Clips.Contains(clip.Name)) &&
                                       !(HandOfEntry(p.Entry) is { } hand && taken.Contains(hand)));
     }
 
     /// <summary>The found props on the bone an entered prop takes, in this animation: the ones it stands in for.</summary>
     private IEnumerable<FoundProp> FoundPropsReplacedBy(string entry, AnimationPreviewClip? clip) =>
         !UsePhotoMode && UseFoundProps && clip is not null && HandOfEntry(entry) is { } hand
-            ? _foundProps.Where(p => (p.Clips is null || p.Clips.Contains(clip.Name)) &&
+            ? _foundProps.Where(p => IsPropVisible(clip.Name, p) && (p.Clips is null || p.Clips.Contains(clip.Name)) &&
                                      string.Equals(HandOfEntry(p.Entry), hand, StringComparison.OrdinalIgnoreCase))
             : [];
 
@@ -162,12 +240,23 @@ public partial class RDTAnimationPreviewViewModel
     private void UpdatePropsSource()
     {
         var clip = SelectedClip;
-        var lines = FoundPropsFor(clip).Select(p => p.Source + Environment.NewLine + p.Entry);
+        UpdatePropToggles(clip);
+        HasFoundProps = !UsePhotoMode && PropToggles.Length > 0;
+        // Manual replacements inherit the original prop's timing. Other manual props follow equip events.
+        var active = FoundPropsFor(clip).ToArray();
+        HasTimedProps = !UsePhotoMode && clip != null &&
+            ((UseFoundProps && _foundProps.Any(p => IsPropVisible(clip.Name, p) &&
+                (p.Clips == null || p.Clips.Contains(clip.Name)) &&
+                p.Windows?.TryGetValue(clip.Name, out var windows) == true && windows.Count > 0)) ||
+             (clip.PropChanges.Count > 0 && (active.Length > 0 || !string.IsNullOrWhiteSpace(PropMeshes))));
+        var lines = active.Select(p => p.Source + Environment.NewLine + p.Entry);
         PropsSource = string.Join(Environment.NewLine, UsePhotoMode ? lines : lines.Concat(_propNotes));
         PropAlternatives = !UsePhotoMode && clip is not null && _alternatives.TryGetValue(clip.Name, out var options)
             ? string.Join(Environment.NewLine + Environment.NewLine, options.Distinct())
             : "";
         HasPropAlternatives = PropAlternatives.Length > 0;
+        ShowPropsPanel = HasWeaponSlot || HasFoundProps || HasPropAlternatives || HasTimedProps ||
+            _hasPropAnchor || clip?.PropChanges.Count > 0 || !string.IsNullOrWhiteSpace(PropMeshes);
     }
 
     /// <summary>
@@ -440,7 +529,7 @@ public partial class RDTAnimationPreviewViewModel
                     if (motion is { Attached: false })
                     {
                         found.Add(new FoundProp(entry, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { clip },
-                            $"Synchronized · {source}", windows, motion));
+                            $"Synchronized · {source}", windows, motion, SceneId: id));
                         continue;
                     }
                     external.Add((clip, bone ?? s_propBones[0], new AnimationPropCandidate(entry, source, path + "|" + playback, times, id, motion)));
@@ -471,7 +560,7 @@ public partial class RDTAnimationPreviewViewModel
                 var timing = choice.Windows is { } times
                     ? new Dictionary<string, List<(double From, double To)>>(StringComparer.OrdinalIgnoreCase) { [clip] = times }
                     : null;
-                found.Add(new FoundProp(choice.Entry, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { clip }, choice.Source, timing, choice.Motion));
+                found.Add(new FoundProp(choice.Entry, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { clip }, choice.Source, timing, choice.Motion, choice.Instance));
             }
         }
 
@@ -571,8 +660,10 @@ public partial class RDTAnimationPreviewViewModel
         }
 
         _foundProps = found;
+        _hiddenProps.Clear();
+        _toggleClip = null;
+        PropToggles = [];
         _propNotes = notes;
-        HasFoundProps = !UsePhotoMode && found.Count > 0;
         UpdatePropsSource();
         if (found.Count > 0)
         {

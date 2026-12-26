@@ -437,6 +437,7 @@ public partial class RDTAnimationPreviewViewModel : RedDocumentTabViewModel, IDi
 
         _joints = Enumerable.Range(0, skin.JointsCount).Select(i => skin.GetJoint(i).Joint).ToArray();
 
+        ConfigurePropControls();
         var indices = new Dictionary<GltfNode, int>();
         for (var i = 0; i < _joints.Length; i++)
         {

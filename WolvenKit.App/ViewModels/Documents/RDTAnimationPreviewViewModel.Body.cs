@@ -692,6 +692,7 @@ public partial class RDTAnimationPreviewViewModel
         var parents = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var locals = new Dictionary<string, (NMatrix Unscaled, NMatrix Scaled)>(StringComparer.OrdinalIgnoreCase);
         var result = new DeformationRig(parents, locals);
+        ShowDeformationRig = _hasBodySkeleton || _deformationRigPicked;
         if (string.IsNullOrEmpty(_rigPath))
         {
             return result;
@@ -716,6 +717,11 @@ public partial class RDTAnimationPreviewViewModel
                     }
                 }
             }
+        }
+
+        if (UsedDeformationRigs.Count > 0)
+        {
+            ShowDeformationRig = true;
         }
 
         // not picked: the box shows the body type's own deformation rig, so it can be seen and changed
@@ -778,6 +784,7 @@ public partial class RDTAnimationPreviewViewModel
     /// </summary>
     [ObservableProperty] private string _deformationRigPath = "";
 
+    [ObservableProperty] private bool _showDeformationRig;
     private bool _deformationRigPicked;
     private bool _settingDeformationRigPath;
 

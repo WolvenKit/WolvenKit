@@ -151,12 +151,13 @@
                                         ToolTip="The body's meshes, from the project or the game, separated by ';': any meshes skinned to this rig (a vehicle's, an animal's, a mod's body...). Press Enter or leave the box to apply; empty it to go back to the rig's body." />
                                 </StackPanel>
                             </Expander>
-                            <Expander Margin="0,5,0,0" IsExpanded="True">
+                            <Expander Margin="0,5,0,0" IsExpanded="True"
+                                      Visibility="{Binding ShowPropsPanel, Converter={StaticResource BooleanToVisibilityConverter}}">
                                 <Expander.Header>
                                     <TextBlock Text="Props" FontWeight="SemiBold" />
                                 </Expander.Header>
                                 <StackPanel Margin="5,3,3,5">
-                                    <CheckBox Content="Photo Mode props" IsChecked="{Binding UsePhotoMode}"
+                                    <CheckBox Content="Photo Mode props" Visibility="{Binding HasWeaponSlot, Converter={StaticResource BooleanToVisibilityConverter}}" IsChecked="{Binding UsePhotoMode}"
                                               ToolTip="Replace automatic scene and workspot props. Explicit mesh entries still take priority." />
                                     <StackPanel Visibility="{Binding UsePhotoMode, Converter={StaticResource BooleanToVisibilityConverter}}">
                                         <ComboBox Margin="0,5,0,0" ItemsSource="{Binding PhotoOptions}"
@@ -171,7 +172,7 @@
                                         </ComboBox>
                                         <WrapPanel Margin="0,4,0,0">
                                             <CheckBox Content="Left hand" Margin="0,3,10,3" VerticalAlignment="Center"
-                                                      IsChecked="{Binding PhotoLeft}"
+                                                      IsChecked="{Binding PhotoLeft}" Visibility="{Binding HasBothWeaponSlots, Converter={StaticResource BooleanToVisibilityConverter}}"
                                                       ToolTip="Preview slot for manual items and type filters. Fixed configs use their own slot." />
                                             <Button Content="Preview" Command="{Binding UsePhotoItemCommand}"
                                                     Margin="0,2,6,2" Padding="8,4" />
@@ -220,16 +221,21 @@
                                         IsChecked="{Binding UseFoundProps}"
                                         Visibility="{Binding HasFoundProps, Converter={StaticResource BooleanToVisibilityConverter}}"
                                         ToolTip="Show the props found for the selected animation (its equip actions, the workspots and scenes that play it, or a guess), besides the ones entered below" />
-                                    <StackPanel Margin="12,0,0,3">
-                                        <StackPanel.Style>
-                                            <Style TargetType="StackPanel">
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding UsePhotoMode}" Value="True">
-                                                        <Setter Property="Visibility" Value="Collapsed" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </StackPanel.Style>
+                                    <Expander Header="Detected objects" IsExpanded="True"
+                                              IsEnabled="{Binding UseFoundProps}"
+                                              Visibility="{Binding HasFoundProps, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                        <ItemsControl ItemsSource="{Binding PropToggles}" Margin="5,2">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <CheckBox IsChecked="{Binding Visible, Mode=TwoWay}" ToolTip="{Binding Source}" Margin="0,2">
+                                                        <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+                                                    </CheckBox>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </Expander>
+                                    <StackPanel Margin="12,0,0,3"
+                                                Visibility="{Binding HasTimedProps, Converter={StaticResource BooleanToVisibilityConverter}}">
                                         <CheckBox Content="Show props before pickup" IsChecked="{Binding ShowPropsBeforePickup}"
                                                   ToolTip="Show timed props at their first pickup position until the hand reaches them." />
                                         <CheckBox Content="Keep released props visible" IsChecked="{Binding KeepReleasedPropsVisible}"
@@ -256,20 +262,20 @@
                                         ToolTip="Props held or carried in the animation (a weapon, a bottle, a phone...), separated by ';', each as 'path @ bone rot X Y Z pos X Y Z' (all but the path optional). The path is a mesh or a prop's .ent (its meshes where its components put them). The prop's root goes on the bone, as a scene attaches a prop to a performer's slot (WeaponRight / WeaponLeft); rot (degrees) and pos (meters) are an offset in the game's axes, like the scene's custom offset. Without a bone: where the animation's own equip actions put the item (their slot's bone and custom offset), else WeaponRight. Kept for the other animations of the tab. Press Enter or leave the box to apply." />
                                 </StackPanel>
                             </Expander>
-                            <Expander Margin="0,5,0,0" IsExpanded="False">
+                            <Expander Margin="0,5,0,0" IsExpanded="False" Visibility="{Binding HasFingerBones, Converter={StaticResource BooleanToVisibilityConverter}}">
                                 <Expander.Header>
                                     <TextBlock Text="Hand pose transfer" FontWeight="SemiBold" />
                                 </Expander.Header>
                                 <StackPanel Margin="5,3,3,5">
                                     <TextBlock TextWrapping="Wrap" Text="Copy the current frame. Paste onto the same side of a matching rig." />
                                     <WrapPanel Margin="0,6,0,0">
-                                        <CheckBox Content="Left hand" IsChecked="{Binding TransferLeft}" Margin="0,2,10,2"
+                                        <CheckBox Content="Left hand" IsChecked="{Binding TransferLeft}" Visibility="{Binding HasBothFingerSides, Converter={StaticResource BooleanToVisibilityConverter}}" Margin="0,2,10,2"
                                                   ToolTip="Unchecked copies the right hand." />
                                         <CheckBox Content="Fingers" IsChecked="{Binding TransferFingers}" Margin="0,2,10,2" />
                                         <CheckBox Content="Wrist" IsChecked="{Binding TransferWrist}" Margin="0,2,10,2" />
                                         <CheckBox Content="Forearm" IsChecked="{Binding TransferForearm}" Margin="0,2,10,2" />
-                                        <CheckBox Content="Attachment position" IsChecked="{Binding TransferPosition}" Margin="0,2,10,2" />
-                                        <CheckBox Content="Attachment rotation" IsChecked="{Binding TransferRotation}" Margin="0,2,10,2" />
+                                        <CheckBox Content="Attachment position" Visibility="{Binding HasWeaponSlot, Converter={StaticResource BooleanToVisibilityConverter}}" IsChecked="{Binding TransferPosition}" Margin="0,2,10,2" />
+                                        <CheckBox Content="Attachment rotation" Visibility="{Binding HasWeaponSlot, Converter={StaticResource BooleanToVisibilityConverter}}" IsChecked="{Binding TransferRotation}" Margin="0,2,10,2" />
                                     </WrapPanel>
                                     <WrapPanel Margin="0,5,0,0">
                                         <Button Content="Copy" Command="{Binding CopyHandPoseCommand}" Margin="0,2,6,2" Padding="8,4" />
@@ -281,17 +287,7 @@
                                     <TextBlock Text="{Binding HandStatus}" TextWrapping="Wrap" Margin="0,4,0,0" />
                                 </StackPanel>
                             </Expander>
-                            <!-- a vehicle has no deformation rig -->
-                            <StackPanel>
-                                <StackPanel.Style>
-                                    <Style TargetType="StackPanel">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsVehicle}" Value="True">
-                                                <Setter Property="Visibility" Value="Collapsed" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </StackPanel.Style>
+                            <StackPanel Visibility="{Binding ShowDeformationRig, Converter={StaticResource BooleanToVisibilityConverter}}">
                                 <TextBlock
                                     Margin="0,6,0,0"
                                     Text="Deformation rig"
