@@ -1,0 +1,6 @@
+changes:
+    - type: "fixed"
+      packages: ["App", "CLI", "Nuget Packages"]
+      pr-number: 3382
+      author: "and910805"
+      description: "CLI import: importing a folder exits with 0 when every file was imported, and with an error code when a file failed"
