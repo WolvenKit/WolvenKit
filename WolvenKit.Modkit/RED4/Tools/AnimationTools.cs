@@ -7,6 +7,7 @@ using System.Text.Json;
 using SharpGLTF.Schema2;
 using SharpGLTF.Validation;
 using WolvenKit.Core.Extensions;
+using WolvenKit.Core.Interfaces;
 using WolvenKit.Modkit.RED4.Animation;
 using WolvenKit.Modkit.RED4.GeneralStructs;
 using WolvenKit.Modkit.RED4.RigFile;
@@ -54,8 +55,10 @@ namespace WolvenKit.Modkit.RED4
             return true;
         }
 
-        public bool GetAnimation(CR2WFile animsFile, CR2WFile rigFile, string animsFileName, ref ModelRoot gltfModel, bool includeRig = true, bool additiveAddRelative = true, bool incRootMotion = true)
+        public bool GetAnimation(CR2WFile animsFile, CR2WFile rigFile, string animsFileName, ref ModelRoot gltfModel, bool includeRig = true, bool additiveAddRelative = true, bool incRootMotion = true, ILoggerService? logger = null)
         {
+            // the animation preview passes its own, quieter logger
+            var log = logger ?? _loggerService;
 
             if (animsFile.RootChunk is not animAnimSet anims)
             {
@@ -99,9 +102,9 @@ namespace WolvenKit.Modkit.RED4
             ArgumentNullException.ThrowIfNull(gltfSkin);
 
             var rigFileName = anims.Rig.DepotPath.GetResolvedText() ?? "<unknown rig depotpath??>";
-            _loggerService.Info($"{animsFileName}: Found {anims.Animations.Count} animations to export, using rig {rigFileName}");
+            log.Info($"{animsFileName}: Found {anims.Animations.Count} animations to export, using rig {rigFileName}");
 
-            _loggerService.Info($"{animsFileName}: Root motion export: {(incRootMotion ? "enabled" : "disabled")}");
+            log.Info($"{animsFileName}: Root motion export: {(incRootMotion ? "enabled" : "disabled")}");
 
             var stats = new
             {
@@ -130,11 +133,11 @@ namespace WolvenKit.Modkit.RED4
                 {
                     stats = stats with { SimdAnims = stats.SimdAnims + 1 };
 
-                    SIMD.DecodeSimdAnimationData(out bufferData, ref gltfModel, ref animBuffSimd, ref animDataBuffers, animAnimDes.Name!, animAnimDes, _loggerService);
+                    SIMD.DecodeSimdAnimationData(out bufferData, ref gltfModel, ref animBuffSimd, ref animDataBuffers, animAnimDes.Name!, animAnimDes, log);
                 }
                 else if (animAnimDes.AnimBuffer.Chunk is animAnimationBufferCompressed)
                 {
-                    CompressedBuffer.DecodeAnimationData(out bufferData, animAnimDes, _loggerService);
+                    CompressedBuffer.DecodeAnimationData(out bufferData, animAnimDes, log);
                 }
                 else
                 {
@@ -149,7 +152,7 @@ namespace WolvenKit.Modkit.RED4
                 var motionEx = animAnimDes.MotionExtraction?.Chunk;
 
                 var rootMotionType = incRootMotion
-                    ? ROOT_MOTION.DecodeRootMotion(out rootMotionTranslations, out rootMotionRotations, ref motionEx, _loggerService)
+                    ? ROOT_MOTION.DecodeRootMotion(out rootMotionTranslations, out rootMotionRotations, ref motionEx, log)
                     : RootMotionType.Unknown;
 
                 if (rootMotionType is not RootMotionType.None and not RootMotionType.Unknown)
@@ -170,11 +173,11 @@ namespace WolvenKit.Modkit.RED4
                         rootMotionRotations.Count > 1 || (rootMotionRotations.Count == 1 && rmRootRotations is null))
                     {
                         // One of the RM encodings leaves this possibility open
-                        _loggerService.Warning($"{animsFileName}: {animAnimDes.Name}: Root Motion encoded in joints outside `root` joint {RootJointIndex}! Only `root` RM will be exported.");
+                        log.Warning($"{animsFileName}: {animAnimDes.Name}: Root Motion encoded in joints outside `root` joint {RootJointIndex}! Only `root` RM will be exported.");
                     }
                     if (rootCTs?.Count > 0 || rootCRs?.Count > 0 || rootCSs?.Count > 0 || rootTs?.Count > 0 || rootRs?.Count > 0 || rootSs?.Count > 0)
                     {
-                        _loggerService.Debug($"{animsFileName}: {animAnimDes.Name}: Ignoring non-Root Motion root joint transforms.");
+                        log.Debug($"{animsFileName}: {animAnimDes.Name}: Ignoring non-Root Motion root joint transforms.");
                         stats = stats with { RootMotionConflicts = stats.RootMotionConflicts + 1 };
                     }
 
@@ -238,7 +241,7 @@ namespace WolvenKit.Modkit.RED4
 
                     if (translationConflict || rotationConflict || scaleConflict)
                     {
-                        _loggerService.Warning($"{animsFileName}: {animAnimDes.Name}: {node.Name} ({jointIdx}): Joint has both LINEAR and STEP transforms! Only exporting LINEAR.");
+                        log.Warning($"{animsFileName}: {animAnimDes.Name}: {node.Name} ({jointIdx}): Joint has both LINEAR and STEP transforms! Only exporting LINEAR.");
                     }
 
                     if (hasTranslationsToExport)
@@ -310,17 +313,17 @@ namespace WolvenKit.Modkit.RED4
 
             if (stats.RootMotionConflicts > 0)
             {
-                _loggerService.Warning($"{animsFileName}: {stats.RootMotionConflicts} animations had regular root joint transforms in addition to Root Motion. Only exporting Root Motion. Re-importing with Root Motion will delete the non-RM. This is probably correct, but you can additionally export without Root Motion to get the regular transforms.");
+                log.Warning($"{animsFileName}: {stats.RootMotionConflicts} animations had regular root joint transforms in addition to Root Motion. Only exporting Root Motion. Re-importing with Root Motion will delete the non-RM. This is probably correct, but you can additionally export without Root Motion to get the regular transforms.");
             }
             if (stats.AdditiveAnims > 0)
             {
                 if (additiveAddRelative)
                 {
-                    _loggerService.Info($"{animsFileName}: Exported {stats.AdditiveAnims} additive animations added on top of the local transform.");
+                    log.Info($"{animsFileName}: Exported {stats.AdditiveAnims} additive animations added on top of the local transform.");
                 }
                 else
                 {
-                    _loggerService.Info($"{animsFileName}: {stats.AdditiveAnims} additive anims exported as-is, without relative local transform.");
+                    log.Info($"{animsFileName}: {stats.AdditiveAnims} additive anims exported as-is, without relative local transform.");
                 }
             }
 
