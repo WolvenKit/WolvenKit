@@ -129,6 +129,15 @@
                     <TextBlock VerticalAlignment="Center" FontWeight="SemiBold"
                                Text="{Binding Clips.Count, StringFormat='Animations  ({0})', FallbackValue='Select an animation set to get started'}" />
                 </DockPanel>
+                <WrapPanel Margin="0,0,0,8" IsEnabled="{Binding HasItems, ElementName=Rows}">
+                    <TextBlock Text="Prop / config" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <ComboBox x:Name="BulkProp" Width="220" IsEditable="True" IsTextSearchEnabled="False"
+                              ItemsSource="{Binding Configs, RelativeSource={RelativeSource AncestorType=Window}}"
+                              ItemContainerStyle="{DynamicResource PhotoModeChoice}"
+                              ToolTip="Choose or type a POSE_* configuration or Items.* ID." />
+                    <Button Click="ApplyPropToAll" Content="Apply to all"
+                            ToolTip="Replace Prop / config for every pose in this set, including unchecked rows. Keep each item slot." />
+                </WrapPanel>
             </StackPanel>
             <DataGrid x:Name="Rows" ItemsSource="{Binding Clips}" AutoGenerateColumns="False" CanUserAddRows="False"
                       CanUserDeleteRows="False" HeadersVisibility="Column" RowHeight="30" GridLinesVisibility="Horizontal">

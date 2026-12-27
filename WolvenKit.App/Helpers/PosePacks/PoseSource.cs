@@ -48,12 +48,15 @@ public sealed partial class PoseClip(string name, float duration) : CommunityToo
             Label = formatted;
         }
     }
+    public CaptureFrame? SourceFrame { get; set; }
+    public string? CdprClip { get; set; }
     public string Time { get; set; } = "0";
     [CommunityToolkit.Mvvm.ComponentModel.ObservableProperty]
     [CommunityToolkit.Mvvm.ComponentModel.NotifyPropertyChangedFor(nameof(IsCustomItem))]
     private string _prop = "POSE_HIDE_WEAPON";
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsCustomItem => Prop.Trim().StartsWith("Items.", StringComparison.Ordinal);
+    public static bool IsValidProp(string value) => Regex.IsMatch(value, @"\A(?:POSE_|Items\.)[A-Za-z0-9_]+\z");
     public string Hand { get; set; } = "Right";
 }
 
@@ -64,6 +67,12 @@ public sealed class PoseSource(string fileName, string rig, List<PoseClip> clips
     public bool Included { get; set; } = true;
 
     private string? _previewSnapshot;
+
+    public void ApplyPropToAll(string value)
+    {
+        if (!PoseClip.IsValidProp(value)) throw new ArgumentException("Invalid prop or config.", nameof(value));
+        foreach (var clip in Clips) clip.Prop = value;
+    }
 
     public void BeginPreview()
     {

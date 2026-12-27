@@ -42,6 +42,7 @@ public partial class RDTAnimationPreviewViewModel
     private void NotifyOffset()
     {
         OnPropertyChanged(nameof(PhotoOffset));
+        RefreshCaptureBake();
         foreach (var field in new[] { nameof(PosX), nameof(PosY), nameof(PosZ), nameof(RotX), nameof(RotY), nameof(RotZ) })
             OnPropertyChanged(field);
     }

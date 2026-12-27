@@ -299,7 +299,11 @@ public partial class RDTAnimationPreviewViewModel
 
     private void ResolvePhotoProp()
     {
+        _resolvedPhotoItem = null;
+        _automaticConfig = null;
         ResolvePhotoSelection();
+        SyncPhotoCapture();
+        RefreshCaptureBake();
         if (_typeFilter == null && PhotoItems.Count > 0)
         {
             PhotoItems = [];
@@ -387,6 +391,7 @@ public partial class RDTAnimationPreviewViewModel
         {
             if (_itemsByType == null)
             {
+                _automaticConfig = choice;
                 PhotoStatus = "Indexing TweakDB items…";
                 if (!_indexing) _ = IndexItemsAsync();
                 return;
@@ -405,6 +410,7 @@ public partial class RDTAnimationPreviewViewModel
             var item = PhotoItem.Trim();
             if (item is "" or Automatic)
             {
+                _automaticConfig = choice;
                 if (PhotoItems.Count < 2)
                 {
                     PhotoStatus = _checkingModels
@@ -445,6 +451,8 @@ public partial class RDTAnimationPreviewViewModel
                 return;
             }
             prop = options[0];
+            // A fixed AddItemId supplies the preview model. Keep the named pose config for export.
+            _automaticConfig = prop.Config;
         }
 
         var resolvedPath = _typeFilter != null ? ResolvePreviewPath(prop.Item) : ItemEntity(prop.Item);
@@ -481,11 +489,13 @@ public partial class RDTAnimationPreviewViewModel
         PhotoStatus = $"{prop.Config} · {prop.Item} @ {prop.Bone}";
         if (_variant != null)
             PhotoStatus += preferred.Contains(prop.Item) ? " (model name match)" : " (type match only)";
-        _photoProp = new(entry, null, "Photo Mode: " + PhotoStatus);
+        if (prop.Bone is "WeaponLeft" or "WeaponRight" && prop.Item.StartsWith("Items.", StringComparison.Ordinal))
+            _resolvedPhotoItem = new(prop.Item, prop.Bone["Weapon".Length..]);
+        _photoProp = new(entry, null, "Photo Mode: " + PhotoStatus, ItemRecord: prop.Item);
         if (_dualConfigs.Contains(prop.Config))
         {
             var other = PhotoLeft ? "WeaponRight" : "WeaponLeft";
-            _secondPhotoProp = new($"{entity} @ {other}", null, $"Photo Mode: {prop.Item} @ {other}");
+            _secondPhotoProp = new($"{entity} @ {other}", null, $"Photo Mode: {prop.Item} @ {other}", ItemRecord: prop.Item);
             PhotoStatus += $" + {other} (offset applies to {prop.Bone} only)";
         }
     }

@@ -11,6 +11,32 @@ namespace WolvenKit.UnitTests.App.Helpers;
 public class PosePackTests
 {
     [Fact]
+    public void ApplyPropIncludesUncheckedClipsAndPreservesSlotsAndSelection()
+    {
+        var source = Source();
+        source.Clips[1].Hand = "Left";
+        source.ApplyPropToAll("Items.phone");
+        Assert.All(source.Clips, clip => Assert.True(clip.IsCustomItem));
+        source.ApplyPropToAll("POSE_WEAPON_KATANA");
+        Assert.Throws<System.ArgumentException>(() => source.ApplyPropToAll("bad"));
+        Assert.All(source.Clips, clip => Assert.Equal("POSE_WEAPON_KATANA", clip.Prop));
+        Assert.Equal("Left", source.Clips[1].Hand);
+        Assert.False(source.Clips[1].Include);
+        Assert.Contains("acceptedWeaponConfig: POSE_WEAPON_KATANA", Pack(source).PhotoMode());
+    }
+
+    [Theory]
+    [InlineData("POSE_WEAPON_KATANA", true)]
+    [InlineData("POSE_HIDE_WEAPON", true)]
+    [InlineData("Items.cigarette_i_stick", true)]
+    [InlineData("", false)]
+    [InlineData("Items.", false)]
+    [InlineData("POSE_", false)]
+    [InlineData("POSE_PHONE extra", false)]
+    public void BulkPropAcceptsOnlyConfigOrItemIds(string value, bool valid) =>
+        Assert.Equal(valid, PoseClip.IsValidProp(value));
+
+    [Fact]
     public void DefinitionsAndCustomItemsUseDifferentSlotRules()
     {
         var options = PosePack.ConfigurationNames(["POSE_WEAPON_X:AcceptItemType=Example",

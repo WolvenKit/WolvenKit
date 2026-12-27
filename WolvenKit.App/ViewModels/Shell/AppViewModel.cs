@@ -1835,6 +1835,7 @@ public partial class AppViewModel : ObservableObject/*, IAppViewModel*/
             {
                 var fileViewModel =
                     _documentViewmodelFactory.RedDocumentViewModel(redfile, file.FileName, this, file.Archive is not FileSystemArchive);
+                fileViewModel.SourceArchive = file.Archive.Source;
                 if (!DockedViews.Contains(fileViewModel))
                 {
                     DockedViews.Add(fileViewModel);
@@ -1952,6 +1953,7 @@ public partial class AppViewModel : ObservableObject/*, IAppViewModel*/
 
             var resourcePath = hash.GetResolvedText() ?? $"{Path.GetFileNameWithoutExtension(fe.FileName)}{fe.Extension}";
             var fileViewModel = _documentViewmodelFactory.RedDocumentViewModel(redfile, resourcePath, this, true);
+            fileViewModel.SourceArchive = fe.Archive.Source;
             if (!DockedViews.Contains(fileViewModel))
             {
                 DockedViews.Add(fileViewModel);

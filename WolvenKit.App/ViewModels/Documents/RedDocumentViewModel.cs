@@ -158,6 +158,8 @@ public partial class RedDocumentViewModel : DocumentViewModel, IDisposable
     }
 
     // assume files that don't exist are relative paths
+    internal EArchiveSource SourceArchive { get; set; }
+
     public string RelativePath
     {
         get

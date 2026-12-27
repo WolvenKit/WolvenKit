@@ -99,7 +99,7 @@ public partial class RDTAnimationPreviewViewModel
     /// <remarks><paramref name="Windows"/>: per animation, when in it the prop is held (seconds of the clip), as a scene
     /// attaches it and takes it away; an animation without windows holds it all along.</remarks>
     private sealed record FoundProp(string Entry, IReadOnlySet<string>? Clips, string Source,
-        IReadOnlyDictionary<string, List<(double From, double To)>>? Windows = null, Motion? Motion = null, uint? SceneId = null);
+        IReadOnlyDictionary<string, List<(double From, double To)>>? Windows = null, Motion? Motion = null, uint? SceneId = null, string? ItemRecord = null);
 
     /// <summary>The props found for this file's animations (each shown only in its own animations).</summary>
     private List<FoundProp> _foundProps = [];
@@ -275,7 +275,7 @@ public partial class RDTAnimationPreviewViewModel
         var found = new List<FoundProp>();
         var notes = new List<string>();
         void Add(string entity, string? bone, string source, IEnumerable<string>? clips,
-            Dictionary<string, List<(double From, double To)>>? windows = null)
+            Dictionary<string, List<(double From, double To)>>? windows = null, string? itemRecord = null)
         {
             var entry = bone is null ? entity : $"{entity} @ {bone}";
             var set = clips?.ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -287,7 +287,7 @@ public partial class RDTAnimationPreviewViewModel
             if (!found.Any(f => string.Equals(f.Entry, entry, StringComparison.OrdinalIgnoreCase) &&
                                 (f.Clips is null || (set is not null && set.IsSubsetOf(f.Clips)))))
             {
-                found.Add(new FoundProp(entry, set, source, windows));
+                found.Add(new FoundProp(entry, set, source, windows, ItemRecord: itemRecord));
             }
         }
 
@@ -295,13 +295,13 @@ public partial class RDTAnimationPreviewViewModel
         // variations without item events of their own (stand__rh_cigarette__01 equips Items.crowd_cigarette_i_stick,
         // the workspot then plays stand__rh_cigarette__01__smoke__01, ...__talk__01... with it still in the hand)
         var slots = new AnimationPropSlots(s_propBones[0]);
-        void AddInherited(string entity, string? bone, string source, List<string> variations)
+        void AddInherited(string entity, string? bone, string source, List<string> variations, string itemRecord)
         {
             foreach (var variation in variations)
             {
                 slots.Claim(variation, bone);
             }
-            Add(entity, bone, source, variations);
+            Add(entity, bone, source, variations, itemRecord: itemRecord);
         }
 
         var heldAfter = new List<(string Clip, string Entity, string? Bone, string Record)>();
@@ -322,7 +322,7 @@ public partial class RDTAnimationPreviewViewModel
                     slots.Claim(clip.Name, change.Bone);
                 }
             }
-            Add(entity, null, $"{record}: {Path.GetFileName(entity)}", equipping.Select(c => c.Name));
+            Add(entity, null, $"{record}: {Path.GetFileName(entity)}", equipping.Select(c => c.Name), itemRecord: record);
             foreach (var clip in equipping)
             {
                 var equip = clip.PropChanges.Last(p => p.ItemRecord == record);
@@ -339,7 +339,7 @@ public partial class RDTAnimationPreviewViewModel
                                 c.Name.StartsWith(clip.Name + "__", StringComparison.OrdinalIgnoreCase))
                     .Select(c => c.Name)
                     .ToList();
-                AddInherited(entity, equip.Bone, $"{record}: {Path.GetFileName(entity)} (held on from {clip.Name})", variations);
+                AddInherited(entity, equip.Bone, $"{record}: {Path.GetFileName(entity)} (held on from {clip.Name})", variations, record);
             }
         }
 
@@ -367,7 +367,7 @@ public partial class RDTAnimationPreviewViewModel
         }
 
         // Collect every idle before resolving initial actions, regardless of workspot enumeration order.
-        var initial = new List<(string Entity, string? Bone, string Source, HashSet<string> Clips)>();
+        var initial = new List<(string Entity, string? Bone, string Source, HashSet<string> Clips, string? ItemRecord)>();
         var foundIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var path in users?.Workspots ?? [])
         {
@@ -398,7 +398,7 @@ public partial class RDTAnimationPreviewViewModel
                 {
                     var under = clips.Where(c => allClips.Contains(c) && Clips.FirstOrDefault(x =>
                         string.Equals(x.Name, c, StringComparison.OrdinalIgnoreCase)) is { PropChanges.Count: 0 }).ToList();
-                    AddInherited(held.Entity, held.Bone, $"{held.Record}: {Path.GetFileName(held.Entity)} (held on from {idle} in {name})", slots.Unclaimed(under, held.Bone).ToList());
+                    AddInherited(held.Entity, held.Bone, $"{held.Record}: {Path.GetFileName(held.Entity)} (held on from {idle} in {name})", slots.Unclaimed(under, held.Bone).ToList(), held.Record);
                 }
             }
 
@@ -432,7 +432,7 @@ public partial class RDTAnimationPreviewViewModel
                     case workEquipItemToSlotAction a when Record(a.Item) is { } record:
                         if (ItemEntity(record) is { } item)
                         {
-                            initial.Add((item, SlotBone(a.ItemSlot), $"{record}: {Path.GetFileName(item)} (initial action of {name})", played));
+                            initial.Add((item, SlotBone(a.ItemSlot), $"{record}: {Path.GetFileName(item)} (initial action of {name})", played, record));
                         }
                         else
                         {
@@ -441,7 +441,7 @@ public partial class RDTAnimationPreviewViewModel
 
                         break;
                     case workEquipPropToSlotAction a when a.ItemId.GetResolvedText() is { } id && globals.TryGetValue(id, out var prop):
-                        initial.Add((prop, SlotBone(a.ItemSlot), $"{id}: {Path.GetFileName(prop)} (initial action of {name})", played));
+                        initial.Add((prop, SlotBone(a.ItemSlot), $"{id}: {Path.GetFileName(prop)} (initial action of {name})", played, null));
                         break;
                 }
             }
@@ -451,7 +451,7 @@ public partial class RDTAnimationPreviewViewModel
         foreach (var action in initial)
         {
             var entry = action.Bone is null ? action.Entity : $"{action.Entity} @ {action.Bone}";
-            var candidate = new AnimationPropCandidate(entry, action.Source, "", null);
+            var candidate = new AnimationPropCandidate(entry, action.Source, "", null, ItemRecord: action.ItemRecord);
             foreach (var clip in action.Clips)
             {
                 external.Add((clip, action.Bone ?? s_propBones[0], candidate));
@@ -532,7 +532,7 @@ public partial class RDTAnimationPreviewViewModel
                             $"Synchronized · {source}", windows, motion, SceneId: id));
                         continue;
                     }
-                    external.Add((clip, bone ?? s_propBones[0], new AnimationPropCandidate(entry, source, path + "|" + playback, times, id, motion)));
+                    external.Add((clip, bone ?? s_propBones[0], new AnimationPropCandidate(entry, source, path + "|" + playback, times, id, motion, record)));
                 }
             }
         }
@@ -560,7 +560,7 @@ public partial class RDTAnimationPreviewViewModel
                 var timing = choice.Windows is { } times
                     ? new Dictionary<string, List<(double From, double To)>>(StringComparer.OrdinalIgnoreCase) { [clip] = times }
                     : null;
-                found.Add(new FoundProp(choice.Entry, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { clip }, choice.Source, timing, choice.Motion, choice.Instance));
+                found.Add(new FoundProp(choice.Entry, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { clip }, choice.Source, timing, choice.Motion, choice.Instance, choice.ItemRecord));
             }
         }
 
@@ -591,7 +591,7 @@ public partial class RDTAnimationPreviewViewModel
                     new Dictionary<string, List<(double From, double To)>>(StringComparer.OrdinalIgnoreCase)
                     {
                         [clip] = hint.Windows
-                    });
+                    }, record);
             }
         }
 
@@ -612,7 +612,7 @@ public partial class RDTAnimationPreviewViewModel
                     continue;
                 }
 
-                Add(entity, null, $"{record}: {Path.GetFileName(entity)} (a guess from the animset's tag \"{tag}\")", null);
+                Add(entity, null, $"{record}: {Path.GetFileName(entity)} (a guess from the animset's tag \"{tag}\")", null, itemRecord: record);
                 break;
             }
         }
@@ -645,7 +645,7 @@ public partial class RDTAnimationPreviewViewModel
                 var weapon = ofKind.FirstOrDefault(w => ItemLooks(w.Weapon) is not null);
                 if (weapon.Weapon is not null && ItemLooks(weapon.Weapon) is { } entity)
                 {
-                    Add(entity, null, $"{weapon.Weapon}: {Path.GetFileName(entity)} (a guess: {weapon.Record}'s {kind.Word})", group);
+                    Add(entity, null, $"{weapon.Weapon}: {Path.GetFileName(entity)} (a guess: {weapon.Record}'s {kind.Word})", group, itemRecord: weapon.Weapon);
                 }
                 else if (ofKind.Count == 0)
                 {

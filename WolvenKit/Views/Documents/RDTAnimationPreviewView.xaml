@@ -152,6 +152,79 @@
                                         ToolTip="The body's meshes, from the project or the game, separated by ';': any meshes skinned to this rig (a vehicle's, an animal's, a mod's body...). Press Enter or leave the box to apply; empty it to go back to the rig's body." />
                                 </StackPanel>
                             </Expander>
+                            <Expander Margin="0,5,0,0" Header="Capture Pose" Visibility="{Binding IsSourcePreview, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <StackPanel Margin="4">
+                                    <WrapPanel>
+                                        <TextBlock Text="Pose name (optional)" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                        <CheckBox Content="Auto increment" IsChecked="{Binding AutoIncrement}"
+                                                  ToolTip="Keep the prefix and add _01, _02, … using the first available number." />
+                                    </WrapPanel>
+                                    <TextBox Text="{Binding CaptureName, UpdateSourceTrigger=PropertyChanged}" />
+                                    <WrapPanel Margin="0,4,0,0">
+                                        <Button Content="Detect held items" Command="{Binding DetectHeldItemsCommand}"
+                                                Padding="8,4" Margin="0,2,6,2"
+                                                ToolTip="Pause and find Photo Mode items compatible with the current hand slots." />
+                                        <Button Content="Clear item" Padding="8,4" Margin="0,2,0,2"
+                                                Command="{Binding ClearCaptureItemCommand}" />
+                                    </WrapPanel>
+                                    <ComboBox ItemsSource="{Binding CaptureOptions}" DisplayMemberPath="Label"
+                                              SelectedItem="{Binding CaptureSelection, Mode=TwoWay}"
+                                              ToolTip="Optional Photo Mode item for the next pose" />
+                                    <TextBlock Text="{Binding CaptureSource}" TextWrapping="Wrap" />
+                                    <WrapPanel>
+                                        <CheckBox Content="Include held item" IsChecked="{Binding IncludeHeldItem}"
+                                                  IsEnabled="{Binding HasCaptureItem}" Margin="0,2,10,2"
+                                                  ToolTip="Automatic passes the Photo Mode configuration to Pose Pack Generator. A specific item passes its record and hand." />
+                                        <CheckBox Content="Bake attachment transform" IsChecked="{Binding BakeAttachment}"
+                                                  IsEnabled="{Binding CanBakeAttachment}" Margin="0,2,0,2"
+                                                  ToolTipService.ShowOnDisabled="True"
+                                                  ToolTip="Adjust the primary Photo Mode prop and detect it. Bake its position and rotation into the captured attachment bone." />
+                                    </WrapPanel>
+                                    <CheckBox Content="Credit CD PROJEKT RED in YAML" Margin="0,2,0,2"
+                                              IsChecked="{Binding CreditCdpr}" IsEnabled="{Binding CanEditCredit}"
+                                              ToolTipService.ShowOnDisabled="True"
+                                              ToolTip="Game archives are credited automatically. For extracted game animations, enable this before capturing." />
+                                    <TextBlock Text="{Binding CapturedPoses.Count, StringFormat='Captured poses ({0})'}" Margin="0,5,0,0" />
+                                    <ListBox x:Name="CapturedList" ItemsSource="{Binding CapturedPoses}"
+                                             SelectedItem="{Binding SelectedCapture, Mode=TwoWay}"
+                                             MouseDoubleClick="RenameCaptureOnDoubleClick" SelectionChanged="ScrollToCapture"
+                                             ToolTip="Double-click or press F2 to rename. Delete removes the selected pose."
+                                             DisplayMemberPath="Label" MaxHeight="130" Margin="0,4,0,0" />
+                                    <WrapPanel Margin="0,5,0,0">
+                                        <Button Content="Capture Pose" Margin="0,2,6,2" Padding="8,4" Command="{Binding CapturePoseCommand}"
+                                                ToolTip="Capture the body pose and optional item binding for Pose Pack Generator." />
+                                        <Button Content="Remove" Margin="0,2,6,2" Padding="8,4" Command="{Binding RemoveCaptureCommand}"
+                                                CommandParameter="{Binding SelectedItem, ElementName=CapturedList}" />
+                                    </WrapPanel>
+                                    <TextBlock Text="{Binding SourceRigLabel}" Margin="0,5,0,2" />
+                                    <TextBlock Text="Target rig for all captured poses" />
+                                    <ComboBox ItemsSource="{Binding TargetRigs}" SelectedIndex="{Binding TargetRigIndex, Mode=TwoWay}"
+                                              IsEnabled="{Binding CanRetarget}" />
+                                    <WrapPanel Visibility="{Binding IsRetargeting, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                        <CheckBox Content="Preserve target bone lengths" IsChecked="{Binding PreserveLengths}" Margin="0,3,10,2"
+                                                  ToolTip="Use target rest positions and keep pelvis movement. Disable to copy source translations." />
+                                        <CheckBox Content="Preserve attachment transforms" IsChecked="{Binding PreserveAttachments}" Margin="0,3,0,2"
+                                                  ToolTip="Keep local WeaponLeft and WeaponRight transforms, including baked offsets. Disable to use target rest transforms." />
+                                    </WrapPanel>
+                                    <WrapPanel>
+                                        <Button Content="Preview output" Click="PreviewCaptures" Margin="0,2,6,2" Padding="8,4" />
+                                        <Button Content="Save .anims…" Click="SaveCaptures" Margin="0,2,6,2" Padding="8,4" />
+                                        <Button Content="Add to .anims…" Click="AddCaptures" Margin="0,2,0,2" Padding="8,4" />
+                                    </WrapPanel>
+                                    <WrapPanel IsEnabled="{Binding HasSelectedCapture}">
+                                        <Button Content="Rename" Command="{Binding RenameCaptureCommand}" Margin="0,2,6,2" Padding="8,4" />
+                                        <Button Content="Duplicate" Command="{Binding DuplicateCaptureCommand}" Margin="0,2,6,2" Padding="8,4" />
+                                        <Button Content="Move up" Command="{Binding MoveCaptureCommand}" CommandParameter="Up" Margin="0,2,6,2" Padding="8,4" />
+                                        <Button Content="Move down" Command="{Binding MoveCaptureCommand}" CommandParameter="Down" Margin="0,2,6,2" Padding="8,4" />
+                                    </WrapPanel>
+                                    <WrapPanel>
+                                        <Button Content="Go to source frame" Command="{Binding GoToSourceFrameCommand}" Margin="0,2,6,2" Padding="8,4" />
+                                        <Button Content="Clear all" Command="{Binding ClearCapturesCommand}" Margin="0,2,6,2" Padding="8,4" />
+                                    </WrapPanel>
+                                    <TextBlock Text="{Binding SelectedCapture.SourceFrame}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding CaptureStatus}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                </StackPanel>
+                            </Expander>
                             <Expander Margin="0,5,0,0" IsExpanded="True"
                                       Visibility="{Binding ShowPropsPanel, Converter={StaticResource BooleanToVisibilityConverter}}">
                                 <Expander.Header>
@@ -212,7 +285,7 @@
                                         <WrapPanel Margin="0,4,0,6">
                                             <Button Content="Reset" Command="{Binding ResetPhotoOffsetCommand}"
                                                     Margin="0,2,6,2" Padding="8,4" />
-                                            <Button Content="Apply to animation" Click="ApplyPhotoPose" Margin="0,2,0,2" Padding="8,4"
+                                            <Button Content="Apply to animation" IsEnabled="{Binding IsSourcePreview}" Click="ApplyPhotoPose" Margin="0,2,0,2" Padding="8,4"
                                                     ToolTip="Apply pasted bones and the static offset to this clip. Use Save or Save As to write the document." />
                                         </WrapPanel>
                                     </StackPanel>
@@ -282,7 +355,7 @@
                                         <Button Content="Copy" Command="{Binding CopyHandPoseCommand}" Margin="0,2,6,2" Padding="8,4" />
                                         <Button Content="Paste" Command="{Binding PasteHandPoseCommand}" Margin="0,2,6,2" Padding="8,4" />
                                         <Button Content="Reset" Command="{Binding ResetHandPoseCommand}" Margin="0,2,6,2" Padding="8,4" />
-                                        <Button Content="Apply to animation" Click="ApplyPhotoPose" Margin="0,2,0,2" Padding="8,4"
+                                        <Button Content="Apply to animation" IsEnabled="{Binding IsSourcePreview}" Click="ApplyPhotoPose" Margin="0,2,0,2" Padding="8,4"
                                                 ToolTip="Apply static channels of the selected clip, including any active Photo Mode offset." />
                                     </WrapPanel>
                                     <TextBlock Text="{Binding HandStatus}" TextWrapping="Wrap" Margin="0,4,0,0" />
