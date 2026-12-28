@@ -1,0 +1,6 @@
+changes:
+    - type: "fixed"
+      packages: ["App"]
+      pr-number: 3383
+      author: "notaspirit"
+      description: "Nightly versions now correctly compare their prerelease suffix again"
