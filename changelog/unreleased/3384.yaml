@@ -1,0 +1,6 @@
+changes:
+    - type: "fixed"
+      packages: ["App"]
+      pr-number: 3384
+      author: "Ametis81"
+      description: "Searching in a document or clearing the search no longer changes the contents of the Tweak Browser or other open documents"
