@@ -179,6 +179,10 @@ public class UpdateService : IUpdateService
         {
             return UpdateAvailability.Patch;
         }
+        if (IsLeftNewerThanRight(remoteVersion, localVersion))
+        {
+            return UpdateAvailability.PreReleaseSuffix;
+        }
 
         return UpdateAvailability.None;
     }
