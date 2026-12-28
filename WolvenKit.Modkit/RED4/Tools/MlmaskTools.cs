@@ -318,10 +318,8 @@ public partial class ModTools
             TextureType = Enums.GpuWrapApieTextureType.TEXTYPE_2D
         };
 
-        var img = RedImage.Create(info, imgData);
-        var png = img.SaveToPNGMemory();
-        img.Dispose();
-        return png;
+        using var img = RedImage.Create(info, imgData);
+        return img.SaveToPNGMemory();
     }
 
     // Note: We intentionally vertically flip PNG previews so they appear
@@ -418,25 +416,24 @@ public partial class ModTools
                 TextureType = Enums.GpuWrapApieTextureType.TEXTYPE_2D
             };
 
-            var img = RedImage.Create(info, layerBuffer);
+            using var img = RedImage.Create(info, layerBuffer);
 
-            byte[] buffer;
             switch (args.UncookExtension)
             {
                 case EUncookExtension.dds:
-                    buffer = img.SaveToDDSMemory();
+                    img.SaveToDDS(newPath);
                     break;
                 case EUncookExtension.tga:
-                    buffer = img.SaveToTGAMemory();
+                    img.SaveToTGA(newPath);
                     break;
                 case EUncookExtension.bmp:
-                    buffer = img.SaveToBMPMemory();
+                    img.SaveToBMP(newPath);
                     break;
                 case EUncookExtension.jpg:
-                    buffer = img.SaveToJPEGMemory();
+                    img.SaveToJPEG(newPath);
                     break;
                 case EUncookExtension.tiff:
-                    buffer = img.SaveToTIFFMemory();
+                    img.SaveToTIFF(newPath);
                     break;
                 case EUncookExtension.png:
                     // PNG is handled separately above (with preview generation)
@@ -449,14 +446,10 @@ public partial class ModTools
                         $"Unsupported uncook extension: {args.UncookExtension}");
             }
 
-            File.WriteAllBytes(newPath, buffer);
-
             if (args.AsList)
             {
                 masks.Add($"{subDir!.Name}/{layerFileName}.{args.UncookExtension}");
             }
-
-            img.Dispose();
         }
 
         if (args.AsList)
@@ -479,8 +472,10 @@ public partial class ModTools
 
         foreach (var img in GetRedImages(blob))
         {
-            streams.Add(new MemoryStream(img.SaveToDDSMemory()));
-            img.Dispose();
+            using (img)
+            {
+                streams.Add(new MemoryStream(img.SaveToDDSMemory()));
+            }
         }
 
         return true;
