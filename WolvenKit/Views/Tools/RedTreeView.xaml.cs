@@ -95,7 +95,14 @@ namespace WolvenKit.Views.Tools
 
         private void OnCopiedChunkChanged(object sender, EventArgs e) => SyncPasteStates();
 
-        private void OnCurrentSearchChanged(object _, List<ChunkViewModel> e) => UpdateFilteredItemsSource(e);
+        private void OnCurrentSearchChanged(object sender, List<ChunkViewModel> chunks)
+        {
+            // All loaded trees receive this static event, including the Tweak Browser.
+            if (ReferenceEquals(DataContext, sender))
+            {
+                UpdateFilteredItemsSource(chunks);
+            }
+        }
 
         private void SyncEditorStates()
         {
