@@ -146,39 +146,61 @@ public partial class ImportViewModel : AbstractImportExportViewModel
         var successful = 0;
         var failedItems = new List<string>();
 
-        foreach (var importGroup in importGroups)
+        // Save any open dirty files once on the UI thread instead of marshaling per worker iteration
+        await Application.Current.Dispatcher.InvokeAsync(() =>
         {
-            await Parallel.ForEachAsync(importGroup.Value, async (item, _) =>
+            foreach (var item in importItems)
             {
-                await Application.Current.Dispatcher.InvokeAsync(() => _appViewModel.SaveFile(item.BaseFile));
-                if (await ImportSingleAsync(item, projectArchive))
+                _appViewModel.SaveFile(item.BaseFile);
+            }
+        });
+
+        var parallelOptions = new ParallelOptions
+        {
+            MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount - 1, 1, 16)
+        };
+
+        try
+        {
+            foreach (var importGroup in importGroups)
+            {
+                // Execute processing-order buckets sequentially (e.g., Mesh before Morphtarget)
+                // while running items within the same bucket in bounded parallel.
+                foreach (var orderBucket in importGroup.Value.GroupBy(GetImportExportProcessingOrder).OrderBy(g => g.Key))
                 {
-                    Interlocked.Increment(ref successful);
-                }
-                else
-                {
-                    lock (failedItems)
+                    await Parallel.ForEachAsync(orderBucket, parallelOptions, async (item, _) =>
                     {
-                        failedItems.Add(item.BaseFile);
-                    }
+                        if (await ImportSingleAsync(item, projectArchive))
+                        {
+                            Interlocked.Increment(ref successful);
+                        }
+                        else
+                        {
+                            lock (failedItems)
+                            {
+                                failedItems.Add(item.BaseFile);
+                            }
+                        }
+
+                        Interlocked.Increment(ref progress);
+                        _progressService.Report(progress / (float)total);
+                    });
                 }
+            }
 
-                Interlocked.Increment(ref progress);
-                _progressService.Report(progress / (float)total);
-            });
+            await ImportWavs(Items.Where(x => x.IsChecked ||
+                                              (all && (VisibleItemPaths.Count == 0 ||
+                                                       VisibleItemPaths.Contains(x.BaseFile))))
+                .Where(x => x.Extension.Equals(nameof(ERawFileFormat.wav)))
+                .Select(x => x.BaseFile)
+                .ToList()
+            );
         }
-
-        await ImportWavs(Items.Where(x => x.IsChecked ||
-                                          (all && (VisibleItemPaths.Count == 0 ||
-                                                   VisibleItemPaths.Contains(x.BaseFile))))
-            .Where(x => x.Extension.Equals(nameof(ERawFileFormat.wav)))
-            .Select(x => x.BaseFile)
-            .ToList()
-        );
-
-        IsProcessing = false;
-
-        _progressService.IsIndeterminate = false;
+        finally
+        {
+            IsProcessing = false;
+            _progressService.IsIndeterminate = false;
+        }
 
         if (successful > 0)
         {
@@ -300,22 +322,33 @@ public partial class ImportViewModel : AbstractImportExportViewModel
 
         _progressService.IsIndeterminate = true;
 
-        Items.Clear();
-        foreach (var filePath in files)
+        var viewModels = await Task.Run(() =>
         {
-            try
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var list = new List<ImportableItemViewModel>(files.Count);
+            foreach (var filePath in files)
             {
-                if (!Items.Any(x => x.BaseFile.Equals(filePath)))
+                if (!seen.Add(filePath))
                 {
-                    var vm = await Task.Run(() =>
-                        new ImportableItemViewModel(filePath, _archiveManager, _projectManager, _parserService));
-                    Items.Add(vm);
+                    continue;
+                }
+
+                try
+                {
+                    list.Add(new ImportableItemViewModel(filePath, _archiveManager, _projectManager, _parserService));
+                }
+                catch
+                {
+                    _loggerService.Error($"Skipping {filePath} (failed to read)");
                 }
             }
-            catch
-            {
-                _loggerService.Error($"Skipping {filePath} (failed to read)");
-            }
+            return list;
+        });
+
+        Items.Clear();
+        foreach (var vm in viewModels)
+        {
+            Items.Add(vm);
         }
 
         ProcessAllCommand.NotifyCanExecuteChanged();

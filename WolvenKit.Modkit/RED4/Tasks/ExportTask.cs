@@ -1,6 +1,8 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using WolvenKit.Common;
 using WolvenKit.Common.Model.Arguments;
@@ -39,11 +41,27 @@ public partial class ConsoleFunctions
         }
 
         var result = 0;
-        Parallel.ForEach(path, file => result += ExportTaskInner(file, options));
+        var parallelOptions = new ParallelOptions
+        {
+            MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount - 1, 1, 16)
+        };
+        _modTools.ClearFileLookup();
+        try
+        {
+            Parallel.ForEach(path, parallelOptions, file =>
+            {
+                var innerResult = ExportTaskInner(file, options, parallelOptions);
+                Interlocked.Add(ref result, innerResult);
+            });
+        }
+        finally
+        {
+            _modTools.ClearFileLookup();
+        }
         return result;
     }
 
-    private int ExportTaskInner(FileSystemInfo path, ExportTaskOptions options)
+    private int ExportTaskInner(FileSystemInfo path, ExportTaskOptions options, ParallelOptions parallelOptions)
     {
         #region checks
 
@@ -95,18 +113,18 @@ public partial class ConsoleFunctions
         }
 
         var result = 0;
-        foreach (var fileInfo in filesToExport)
+        Parallel.ForEach(filesToExport, parallelOptions, fileInfo =>
         {
             if (_modTools.Export(fileInfo, exportArgs, basedir, options.outpath, options.forcebuffers))
             {
-                _loggerService.Success($"Successfully exported {path}.");
+                _loggerService.Success($"Successfully exported {fileInfo.FullName}.");
             }
             else
             {
-                _loggerService.Error($"Failed to export {path}.");
-                result += 1;
+                _loggerService.Error($"Failed to export {fileInfo.FullName}.");
+                Interlocked.Increment(ref result);
             }
-        }
+        });
 
         return result > 0 ? ERROR_COMPLETED_WITH_ERRORS : 0;
     }

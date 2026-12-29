@@ -69,8 +69,14 @@ public partial class AppScriptService : ScriptService
     public async Task ExecuteAsync(string code, bool enableDebugging = false)
     {
         GetProjectExplorerViewModel()?.SuspendFileWatcher();
-        await ExecuteAsync(code, DefaultHostObject, null, enableDebugging);
-        GetProjectExplorerViewModel()?.ResumeFileWatcher();
+        try
+        {
+            await ExecuteAsync(code, DefaultHostObject, null, enableDebugging);
+        }
+        finally
+        {
+            GetProjectExplorerViewModel()?.ResumeFileWatcher();
+        }
     }
 
     public void SetAppViewModel(AppViewModel appViewModel) => _wkit.AppViewModel = appViewModel;
