@@ -65,7 +65,7 @@ public partial class ModTools
             return FindFileResult.FileNotFound;
         }
 
-        var ms = new MemoryStream();
+        using var ms = new MemoryStream();
         gameFile.Extract(ms);
         ms.Seek(0, SeekOrigin.Begin);
 
@@ -86,7 +86,8 @@ public partial class ModTools
 
     private bool UncookFile(ulong hash, string matRepo, GlobalExportArgs args, bool excludeCustomArchives = false)
     {
-        if (InternalTryFindFile(hash, out var result, excludeCustomArchives) != FindFileResult.NoError)
+        var gameFile = _archiveManager.GetGameFile(hash, true, !excludeCustomArchives);
+        if (gameFile?.GetArchive() is not ICyberGameArchive archive)
         {
             return false;
         }
@@ -97,7 +98,7 @@ public partial class ModTools
             di.Create();
         }
 
-        return UncookSingle(result!.Archive!, hash, di, args);
+        return UncookSingle(archive, hash, di, args);
     }
 
     private static readonly string s_modFolder = Path.DirectorySeparatorChar + "mod" + Path.DirectorySeparatorChar;

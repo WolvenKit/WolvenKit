@@ -148,9 +148,7 @@ namespace WolvenKit.Modkit.RED4
 
                 try
                 {
-                    // wems need the physical infile path
-                    args.Get<WemExportArgs>().FileName = mainFileInfo.FullName;
-                    return UncookBuffers(cr2WStream, relFileFullName, args, rawOutDir, forceBuffers);
+                    return UncookBuffers(cr2WStream, relFileFullName, args, rawOutDir, forceBuffers, mainFileInfo.FullName);
                 }
                 catch (Exception e)
                 {
@@ -264,9 +262,7 @@ namespace WolvenKit.Modkit.RED4
 
             try
             {
-                // wems need the physical infile path
-                args.Get<WemExportArgs>().FileName = mainFileInfo.FullName;
-                return UncookBuffers(cr2WStream, relFileFullName, args, rawOutDir, forceBuffers);
+                return UncookBuffers(cr2WStream, relFileFullName, args, rawOutDir, forceBuffers, mainFileInfo.FullName);
             }
             catch (Exception e)
             {
@@ -340,15 +336,12 @@ namespace WolvenKit.Modkit.RED4
             var progress = 0;
             _progressService.Report(0);
 
-            // check hashes before parallel unbundling
-            for (var i = 0; i < finalMatchesList.Count; i++)
+            var parallelOptions = new ParallelOptions
             {
-                var item = finalMatchesList[i];
-                _hashService.Contains(item.Key);
-            }
+                MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount - 1, 1, 16)
+            };
 
-            //foreach (var info in finalMatchesList)
-            Parallel.ForEach(finalMatchesList, info =>
+            Parallel.ForEach(finalMatchesList, parallelOptions, info =>
             {
                 if (UncookSingle(ar, info.NameHash64, outDir, args, rawOutDir, forceBuffers, serialize))
                 {
@@ -361,8 +354,9 @@ namespace WolvenKit.Modkit.RED4
 
                 Interlocked.Increment(ref progress);
                 _progressService.Report(progress / (float)finalMatchesList.Count);
-            }
-            );
+            });
+
+            (ar as Archive)?.ReleaseFileHandle();
 
             _progressService.Completed();
 
@@ -384,7 +378,7 @@ namespace WolvenKit.Modkit.RED4
         /// <param name="rawOutDir">the output directory. the outfile is combined from the rawOutDir and the relative path</param>
         /// <param name="forceBuffers"></param>
         /// <returns></returns>
-        private bool UncookBuffers(Stream cr2wStream, string relPath, GlobalExportArgs settings, DirectoryInfo rawOutDir, ECookedFileFormat[]? forceBuffers = null)
+        private bool UncookBuffers(Stream cr2wStream, string relPath, GlobalExportArgs settings, DirectoryInfo rawOutDir, ECookedFileFormat[]? forceBuffers = null, string? wemSourceFile = null)
         {
             if (IsUncooked(settings.Get<GeneralExportArgs>().MaterialRepositoryPath, rawOutDir.FullName, relPath))
             {
@@ -408,10 +402,14 @@ namespace WolvenKit.Modkit.RED4
             {
                 if (ext == "wem")
                 {
-                    if (settings.Get<WemExportArgs>() is { } wemaArgs && wemaArgs.FileName is not null)
+                    if (settings.Get<WemExportArgs>() is { } wemaArgs)
                     {
-                        UncookWem(outfile, wemaArgs);
-                        return true;
+                        var sourcePath = wemSourceFile ?? wemaArgs.FileName;
+                        if (sourcePath is not null)
+                        {
+                            UncookWem(outfile, wemaArgs, sourcePath);
+                            return true;
+                        }
                     }
 
                     return false;
@@ -474,19 +472,13 @@ namespace WolvenKit.Modkit.RED4
 
                 foreach (var buffer in cr2wFile.GetBuffers())
                 {
-                    var ms = new MemoryStream();
-                    ms.Write(buffer.GetBytes());
-
                     var bufferpath = $"{outfile.FullName}.{i}.buffer";
                     if (!WolvenTesting.IsTesting)
                     {
                         using var fs = new FileStream(bufferpath, FileMode.Create, FileAccess.Write);
+                        fs.Write(buffer.GetBytes());
                         i++;
-                        ms.Seek(0, SeekOrigin.Begin);
-                        ms.CopyTo(fs);
                     }
-
-                    ms.Dispose();
                 }
 
                 return true;
@@ -521,6 +513,11 @@ namespace WolvenKit.Modkit.RED4
         /// Clears the lookup table for already exported file.
         /// </summary>
         public void ClearFileLookup() => _uncookedLookup.Clear();
+
+        public bool IsAlreadyUncooked(string? depotPath, string destName, string relPath) =>
+            !string.IsNullOrEmpty(depotPath) &&
+            destName.StartsWith(depotPath) &&
+            _uncookedLookup.ContainsKey(relPath);
 
         public bool IsUncooked(string? depotPath, string destName, string relPath)
         {
@@ -666,7 +663,7 @@ namespace WolvenKit.Modkit.RED4
                 return false;
             }
 
-            var redImage = RedImage.FromXBM(bitmapTexture);
+            using var redImage = RedImage.FromXBM(bitmapTexture);
 
             var destFile = Path.ChangeExtension(outfile.FullName, xbmargs.UncookExtension.ToString());
 
@@ -874,7 +871,7 @@ namespace WolvenKit.Modkit.RED4
 
                 if (_parserService.TryReadRed4File(ms, out var file))
                 {
-                    var img = RedImage.FromRedFile(file);
+                    using var img = RedImage.FromRedFile(file);
                     img.FlipV();
 
                     foreach (var part in parts)
@@ -884,7 +881,7 @@ namespace WolvenKit.Modkit.RED4
                         var width = Math.Round(part.ClippingRectInUVCoords.Right * img.Metadata.Width) - x;
                         var height = Math.Round(part.ClippingRectInUVCoords.Bottom * img.Metadata.Height) - y;
 
-                        var croppedImg = img.Crop((int)x, (int)y, (int)width, (int)height);
+                        using var croppedImg = img.Crop((int)x, (int)y, (int)width, (int)height);
                         croppedImg.SaveToPNG(Path.Combine(outDir, $"{part.PartName}.png"));
                     }
                 }
@@ -1052,8 +1049,6 @@ namespace WolvenKit.Modkit.RED4
                 return false;
             }
 
-            using var ms = new MemoryStream(rendblob.RenderBuffer.Buffer.GetBytes());
-
             var meshesinfo = MeshTools.GetMeshesinfo(rendblob, cMesh);
 
             if (meshExportArgs.withMaterials)
@@ -1122,7 +1117,7 @@ namespace WolvenKit.Modkit.RED4
                     var rigFiles = rigs.Select(
                             delegate (FileEntry entry)
                             {
-                                var ms = new MemoryStream();
+                                using var ms = new MemoryStream();
                                 entry.Extract(ms);
                                 return _parserService.ReadRed4File(ms)!;
                             })
@@ -1132,13 +1127,13 @@ namespace WolvenKit.Modkit.RED4
                     var meshFiles = meshes.Select(
                               delegate (FileEntry entry)
                               {
-                                  var ms = new MemoryStream();
+                                  using var ms = new MemoryStream();
                                   entry.Extract(ms);
 
                                   var cr2w = _parserService.ReadRed4File(ms)!;
                                   cr2w.MetaData.FileName = entry.FileName;
 
-                                  return new KeyValuePair<CR2WFile, string>(_parserService.ReadRed4File(ms)!, entry.FileName);
+                                  return new KeyValuePair<CR2WFile, string>(cr2w, entry.FileName);
                               }).ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
 
                     if (!meshFiles.ContainsKey(cr2wFile))
@@ -1286,7 +1281,7 @@ namespace WolvenKit.Modkit.RED4
                 files.Select(
                       delegate (FileEntry entry)
                       {
-                          var ms = new MemoryStream();
+                          using var ms = new MemoryStream();
                           entry.Extract(ms);
 
                           var cr2w = _parserService.ReadRed4File(ms)!;
@@ -1299,9 +1294,10 @@ namespace WolvenKit.Modkit.RED4
 
         #endregion NewMeshExporter
 
-        private static void UncookWem(FileInfo outfile, WemExportArgs args)
+        private static void UncookWem(FileInfo outfile, WemExportArgs args, string? sourceFileName = null)
         {
-            if (args.FileName is null)
+            var inputFileName = sourceFileName ?? args.FileName;
+            if (inputFileName is null)
             {
                 return;
             }
@@ -1312,7 +1308,7 @@ namespace WolvenKit.Modkit.RED4
 
             var wemOutFile = Path.ChangeExtension(outfile.FullName, args.wemExportType.ToString());
 
-            if (!Wem.TryConvert(File.ReadAllBytes(args.FileName), out var oggBuffer))
+            if (!Wem.TryConvert(File.ReadAllBytes(inputFileName), out var oggBuffer))
             {
                 return;
             }
@@ -1332,10 +1328,9 @@ namespace WolvenKit.Modkit.RED4
                     using var ms = new MemoryStream(oggBuffer);
                     using var reader = new NAudio.Vorbis.VorbisWaveReader(ms);
 
-                    var mp3Writer = new LameMP3FileWriter(wemOutFile, reader.WaveFormat, 128);
+                    using var mp3Writer = new LameMP3FileWriter(wemOutFile, reader.WaveFormat, 128);
                     reader.CopyTo(mp3Writer);
                     mp3Writer.Flush();
-                    mp3Writer.Close();
 
                     break;
                 }
@@ -1357,7 +1352,7 @@ namespace WolvenKit.Modkit.RED4
                 return false;
             }
 
-            var image = RedImage.FromTexArray(cTextureArray);
+            using var image = RedImage.FromTexArray(cTextureArray);
             outStream.Write(image.SaveToDDSMemory());
 
             return true;
@@ -1370,7 +1365,7 @@ namespace WolvenKit.Modkit.RED4
                 return false;
             }
 
-            var image = RedImage.FromEnvProbe(refl);
+            using var image = RedImage.FromEnvProbe(refl);
             outStream.Write(image.SaveToDDSMemory());
 
             return true;
@@ -1383,7 +1378,7 @@ namespace WolvenKit.Modkit.RED4
                 return false;
             }
 
-            var image = RedImage.FromCubeMap(ctex);
+            using var image = RedImage.FromCubeMap(ctex);
             outStream.Write(image.SaveToDDSMemory());
 
             return true;
@@ -1408,7 +1403,7 @@ namespace WolvenKit.Modkit.RED4
 
             try
             {
-                var img = RedImage.FromRedClass(cls);
+                using var img = RedImage.FromRedClass(cls);
 
                 texFormat = img.Metadata.Format;
                 decompressedFormat = img.Metadata.Format;
