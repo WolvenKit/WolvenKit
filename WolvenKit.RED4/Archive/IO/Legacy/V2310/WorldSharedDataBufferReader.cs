@@ -1,8 +1,11 @@
+using WolvenKit.RED4.Archive.Buffer;
 using WolvenKit.RED4.Archive.IO;
 using WolvenKit.RED4.IO;
 using WolvenKit.RED4.Types;
 using WolvenKit.RED4.Types.Legacy.V2310;
 using worldInstancedMeshNode = WolvenKit.RED4.Types.Legacy.V2310.worldInstancedMeshNode;
+using worldInstancedDestructibleMeshNode = WolvenKit.RED4.Types.Legacy.V2310.worldInstancedDestructibleMeshNode;
+using WorldTransformsBuffer = WolvenKit.RED4.Types.Legacy.V2310.WorldTransformsBuffer;
 
 namespace WolvenKit.RED4.Archive.IO.Legacy.V2310;
 
@@ -15,16 +18,24 @@ public class WorldSharedDataBufferReader : Red4Reader, IBufferReader
 
     public EFileReadErrorCodes ReadBuffer(RedBuffer buffer)
     {
-        if (buffer.RootChunk is worldStreamingSector sec)
+        if (buffer.RootChunk is not worldStreamingSector sec)
         {
-            foreach (var handle in sec.Nodes)
+            return EFileReadErrorCodes.UnsupportedVersion;
+        }
+
+        foreach (var handle in sec.Nodes)
+        {
+            var value = handle.GetValue();
+            switch (value)
             {
-                if (handle.GetValue() is worldInstancedMeshNode node
-                    && node.WorldTransformsBuffer?.SharedDataBuffer?.GetValue() is worldSharedDataBuffer sdb
-                    && ReferenceEquals(sdb.Buffer.Buffer, buffer))
-                {
+                case worldInstancedMeshNode node1
+                    when node1.WorldTransformsBuffer.SharedDataBuffer.GetValue() is worldSharedDataBuffer sdb1
+                         && ReferenceEquals(sdb1.Buffer.Buffer, buffer):
                     return ReadWorldTransformsBuffer(buffer);
-                }
+                case worldInstancedDestructibleMeshNode node2
+                    when (node2.CookedInstanceTransforms.SharedDataBuffer?.GetValue() is worldSharedDataBuffer sdb2
+                          && ReferenceEquals(sdb2.Buffer.Buffer, buffer)):
+                    return ReadCookedInstanceTransformsBuffer(buffer);
             }
         }
 
@@ -58,6 +69,30 @@ public class WorldSharedDataBufferReader : Red4Reader, IBufferReader
             data.Transforms.Add(t);
         }
 
+        buffer.Data = data;
+
+        return EFileReadErrorCodes.NoError;
+    }
+    
+    public EFileReadErrorCodes ReadCookedInstanceTransformsBuffer(RedBuffer buffer)
+    {
+        var data = new CookedInstanceTransformsBuffer();
+        while (_reader.BaseStream.Position < _reader.BaseStream.Length)
+        {
+            var t = new Transform();
+
+            t.Position.X = _reader.ReadSingle();
+            t.Position.Y = _reader.ReadSingle();
+            t.Position.Z = _reader.ReadSingle();
+            t.Position.W = _reader.ReadSingle();
+
+            t.Orientation.I = _reader.ReadSingle();
+            t.Orientation.J = _reader.ReadSingle();
+            t.Orientation.K = _reader.ReadSingle();
+            t.Orientation.R = _reader.ReadSingle();
+
+            data.Transforms.Add(t);
+        }
         buffer.Data = data;
 
         return EFileReadErrorCodes.NoError;
