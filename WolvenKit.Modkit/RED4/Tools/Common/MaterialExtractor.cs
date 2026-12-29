@@ -118,11 +118,19 @@ public partial class MaterialExtractor
             var materialIndex = -1;
 
             // Remove the original, and create a copy for every placeholder material
-            var localMaterial = cMesh.LocalMaterialBuffer.Materials!.ToList().ElementAtOrDefault(materialEntry.Index);
-            var preloadLocalMaterial = cMesh.PreloadLocalMaterialInstances.ToList().ElementAtOrDefault(materialEntry.Index);
+            var localMaterial = cMesh.LocalMaterialBuffer.Materials is { } origLocal && materialEntry.Index < origLocal.Count
+                ? origLocal[materialEntry.Index]
+                : null;
+            var preloadLocalMaterial = materialEntry.Index < cMesh.PreloadLocalMaterialInstances.Count
+                ? cMesh.PreloadLocalMaterialInstances[materialEntry.Index]
+                : null;
 
-            CResourceAsyncReference<IMaterial>? externalMaterial = cMesh.ExternalMaterials.ElementAtOrDefault(materialEntry.Index);
-            CResourceReference<IMaterial>? preloadExternalMaterial = cMesh.PreloadExternalMaterials.ElementAtOrDefault(materialEntry.Index);
+            CResourceAsyncReference<IMaterial>? externalMaterial = materialEntry.Index < cMesh.ExternalMaterials.Count
+                ? cMesh.ExternalMaterials[materialEntry.Index]
+                : null;
+            CResourceReference<IMaterial>? preloadExternalMaterial = materialEntry.Index < cMesh.PreloadExternalMaterials.Count
+                ? cMesh.PreloadExternalMaterials[materialEntry.Index]
+                : null;
 
             if (materialEntry.IsLocalInstance && localMaterial is not null && localMaterials.IndexOf(localMaterial) is var idx and >= 0)
             {
@@ -388,7 +396,7 @@ public partial class MaterialExtractor
 
                 var usedParameterNames = cMaterialTemplate.UsedParameters[2]
                     .Select(usedParameter => usedParameter.Name.GetResolvedText() ?? "INVALID_PARAMETER")
-                    .ToList();
+                    .ToHashSet();
 
                 foreach (var parameterHandle in cMaterialTemplate.Parameters[2].NotNull())
                 {
@@ -438,6 +446,16 @@ public partial class MaterialExtractor
 
             resourceReference = ArchiveXlHelper.ResolvePotentiallyDynamicDepotPath(resourceReference, escapedMaterialName);
 
+            // Fast-path: check IsAlreadyUncooked (read-only) BEFORE extracting/decompressing/parsing non-embedded resources
+            if (resourceReference.Flags != InternalEnums.EImportFlags.Embedded &&
+                resourceReference.DepotPath.GetResolvedText() is { Length: > 0 } resolvedDepotPath)
+            {
+                var fastFullPath = Path.Combine(_materialRepositoryPath, resolvedDepotPath);
+                if (_modTools.IsAlreadyUncooked(_materialRepositoryPath, fastFullPath, resolvedDepotPath))
+                {
+                    return resolvedDepotPath;
+                }
+            }
 
             var status = TryFindFile2(parentFile, resourceReference, out var result);
             if (status == FindFileResult.NoCR2W)
@@ -597,6 +615,13 @@ public partial class MaterialExtractor
             return FindFileResult.NoError;
         }
 
+        var hash = (ulong)resourceReference.DepotPath;
+        if (!excludeCustomArchives && _modTools.TryGetCachedMaterialTemplate(hash, out var cached))
+        {
+            result = cached;
+            return FindFileResult.NoError;
+        }
+
         var gameFile = _archiveManager.GetGameFile(resourceReference.DepotPath, true, !excludeCustomArchives);
         if (gameFile == null)
         {
@@ -620,6 +645,10 @@ public partial class MaterialExtractor
         tmp!.MetaData.FileName = resourceReference.DepotPath.GetResolvedText()!;
 
         result = new FindFileRecord((ICyberGameArchive?)gameFile.GetArchive(), tmp, reader.ImportsList);
+        if (!excludeCustomArchives && tmp.RootChunk is CMaterialTemplate)
+        {
+            _modTools.CacheMaterialTemplate(hash, result);
+        }
         return FindFileResult.NoError;
     }
 

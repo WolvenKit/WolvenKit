@@ -39,6 +39,19 @@ namespace WolvenKit.Modkit.RED4
     public partial class ModTools
     {
         private readonly ConcurrentDictionary<string, byte> _uncookedLookup = new();
+        private readonly ConcurrentDictionary<ulong, FindFileRecord> _materialTemplateCache = new();
+        private const int MaxMaterialTemplateCacheEntries = 2048;
+
+        internal bool TryGetCachedMaterialTemplate(ulong hash, out FindFileRecord record) =>
+            _materialTemplateCache.TryGetValue(hash, out record!);
+
+        internal void CacheMaterialTemplate(ulong hash, FindFileRecord record)
+        {
+            if (_materialTemplateCache.Count < MaxMaterialTemplateCacheEntries)
+            {
+                _materialTemplateCache.TryAdd(hash, record);
+            }
+        }
 
         /// <summary>
         /// Uncooks a single file by hash. This will both extract and uncook the redengine file
@@ -512,7 +525,11 @@ namespace WolvenKit.Modkit.RED4
         /// <summary>
         /// Clears the lookup table for already exported file.
         /// </summary>
-        public void ClearFileLookup() => _uncookedLookup.Clear();
+        public void ClearFileLookup()
+        {
+            _uncookedLookup.Clear();
+            _materialTemplateCache.Clear();
+        }
 
         public bool IsAlreadyUncooked(string? depotPath, string destName, string relPath) =>
             !string.IsNullOrEmpty(depotPath) &&
