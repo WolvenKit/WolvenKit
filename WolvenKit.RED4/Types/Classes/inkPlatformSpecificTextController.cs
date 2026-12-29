@@ -44,6 +44,22 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CName>(value);
 		}
 
+		[Ordinal(6)] 
+		[RED("textLocKey_WinGDK")] 
+		public CName TextLocKey_WinGDK
+		{
+			get => GetPropertyValue<CName>();
+			set => SetPropertyValue<CName>(value);
+		}
+
+		[Ordinal(7)] 
+		[RED("textLocKey_Emporium")] 
+		public CName TextLocKey_Emporium
+		{
+			get => GetPropertyValue<CName>();
+			set => SetPropertyValue<CName>(value);
+		}
+
 		public inkPlatformSpecificTextController()
 		{
 			PostConstruct();

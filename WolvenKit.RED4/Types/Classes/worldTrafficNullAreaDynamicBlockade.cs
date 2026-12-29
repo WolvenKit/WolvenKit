@@ -36,6 +36,22 @@ namespace WolvenKit.RED4.Types
 			set => SetPropertyValue<CBool>(value);
 		}
 
+		[Ordinal(4)] 
+		[RED("disableAutodrive")] 
+		public CBool DisableAutodrive
+		{
+			get => GetPropertyValue<CBool>();
+			set => SetPropertyValue<CBool>(value);
+		}
+
+		[Ordinal(5)] 
+		[RED("disableGPS")] 
+		public CBool DisableGPS
+		{
+			get => GetPropertyValue<CBool>();
+			set => SetPropertyValue<CBool>(value);
+		}
+
 		public worldTrafficNullAreaDynamicBlockade()
 		{
 			OffmeshLinks = new();

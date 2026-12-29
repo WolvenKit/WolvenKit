@@ -301,6 +301,14 @@ namespace WolvenKit.RED4.Types
 		}
 
 		[Ordinal(70)] 
+		[RED("showOrHideInfoAnimProxy")] 
+		public CHandle<inkanimProxy> ShowOrHideInfoAnimProxy
+		{
+			get => GetPropertyValue<CHandle<inkanimProxy>>();
+			set => SetPropertyValue<CHandle<inkanimProxy>>(value);
+		}
+
+		[Ordinal(71)] 
 		[RED("modID")] 
 		public CInt64 ModID
 		{

@@ -22,7 +22,7 @@ namespace WolvenKit.RED4.Types
 
 		public questConditionItem()
 		{
-			SocketId = 142650156;
+			SocketId = 1777053950;
 
 			PostConstruct();
 		}
