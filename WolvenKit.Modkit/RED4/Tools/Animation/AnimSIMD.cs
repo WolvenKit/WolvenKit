@@ -104,7 +104,7 @@ namespace WolvenKit.Modkit.RED4.Animation
 
             var simdBlockWidth = 4; // 128 bits
             var simdBlockPadding = (uint)simdBlockWidth - 1U;
-            var numJointsSimdAligned = SimdAlignedJointCount(animBufSimd, simdBlockPadding, deferredBuffer.Length);
+            var numJointsSimdAligned = (animBufSimd.NumJoints + simdBlockPadding) & (~simdBlockPadding);
 
             uint frameCount = animBufSimd.NumFrames;
             float frameTime = animBufSimd.Duration / (frameCount - 1);
@@ -247,7 +247,7 @@ namespace WolvenKit.Modkit.RED4.Animation
                             };
                             if (e + eye < animBufSimd.NumJoints)
                             {
-                                scalesForFrame[i, e + eye] = SVectorGltf(v)._;  
+                                scalesForFrame[i, e + eye] = SVectorGltf(v)._;
                             }
                         }
                     }
@@ -337,7 +337,7 @@ namespace WolvenKit.Modkit.RED4.Animation
                         // Skip padding, store real indices (bounds check for extra joints)
                         if (evalIndices[e + eye] > -1 && evalIndices[e + eye] < animBufSimd.NumJoints)
                         {
-                            positionsForFrame[i, evalIndices[e + eye]] = TVectorGltf(v)._;  
+                            positionsForFrame[i, evalIndices[e + eye]] = TVectorGltf(v)._;
                         }
                     }
                 }
