@@ -13,6 +13,9 @@
     MinHeight="520"
     d:DataContext="{d:DesignInstance Type=vm:ThemeEditorViewModel}"
     Background="{DynamicResource ContentBackground}"
+    SnapsToDevicePixels="True"
+    TextOptions.TextFormattingMode="Display"
+    UseLayoutRounding="True"
     WindowStartupLocation="CenterOwner"
     mc:Ignorable="d">
 

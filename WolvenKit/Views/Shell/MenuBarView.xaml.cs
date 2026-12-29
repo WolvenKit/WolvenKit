@@ -335,7 +335,7 @@ public partial class MenuBarView : ReactiveUserControl<MenuBarViewModel>
 
         // one submenu per group (dark / light built-in themes, the user's own), so the menu stays short
         // however many themes there are; each theme with a background + accent swatch
-        foreach (var (group, themes) in ThemeListHelper.Group(themeService))
+        foreach (var (group, themes) in themeService.GetThemeGroups())
         {
             var containsCurrent = themes.Contains(current);
             var groupItem = new MenuItem

@@ -4,6 +4,7 @@ using System.Windows;
 using Microsoft.Win32;
 using Splat;
 using WolvenKit.App.Interaction;
+using WolvenKit.App.Services;
 using WolvenKit.App.Services.Themes;
 using WolvenKit.Views.Dialogs.Windows;
 
@@ -104,7 +105,7 @@ namespace WolvenKit.Helpers
         }
 
         public static void OpenThemesFolder() =>
-            Process.Start(new ProcessStartInfo(IThemeService.GetUserThemesDir()) { UseShellExecute = true });
+            Process.Start(new ProcessStartInfo(ISettingsManager.GetUserThemesDir()) { UseShellExecute = true });
 
         private static void ShowError(string caption, Exception ex) =>
             Interactions.ShowMessageBox(ex.Message, caption, WMessageBoxButtons.Ok, WMessageBoxImage.Error);

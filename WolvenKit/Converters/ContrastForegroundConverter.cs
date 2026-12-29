@@ -13,8 +13,8 @@ namespace WolvenKit.Converters;
 /// </summary>
 public class ContrastForegroundConverter : IValueConverter
 {
-    private static readonly Brush s_dark = Freeze(new SolidColorBrush(Colors.Black));
-    private static readonly Brush s_light = Freeze(new SolidColorBrush(Colors.White));
+    private static readonly Brush s_dark = Helpers.ThemeListHelper.CreateFrozenBrush(Colors.Black);
+    private static readonly Brush s_light = Helpers.ThemeListHelper.CreateFrozenBrush(Colors.White);
 
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
@@ -29,10 +29,4 @@ public class ContrastForegroundConverter : IValueConverter
     }
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();
-
-    private static Brush Freeze(Brush brush)
-    {
-        brush.Freeze();
-        return brush;
-    }
 }

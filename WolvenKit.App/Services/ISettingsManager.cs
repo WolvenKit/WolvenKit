@@ -36,6 +36,9 @@ public interface ISettingsManager : ISettingsDto, INotifyPropertyChanged
     public string GetRED4GameLegacyModDir();
     public string GetRED4GameModDir();
 
+    public static string GetUserThemesDir() =>
+        Directory.CreateDirectory(Path.Combine(GetAppData(), "Themes")).FullName;
+
     public static string GetAppData()
     {
         var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "REDModding", "WolvenKit");

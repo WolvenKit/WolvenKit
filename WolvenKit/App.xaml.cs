@@ -89,7 +89,7 @@ namespace WolvenKit
             try
             {
                 _loggerService.Info("Registering themes...");
-                var themeSettings = BuildTheme(_settingsManager, _themeService);
+                var themeSettings = BuildTheme();
                 SfSkinManager.RegisterThemeSettings("MaterialDark", themeSettings);
                 SfSkinManager.ApplyStylesOnApplication = true;
                 _loggerService.Info("Themes registered successfully.");
@@ -258,25 +258,25 @@ namespace WolvenKit
         private void ApplyThemeOverridesOnTop()
         {
             _themeService.EnsureResourcesOnTop();
-            WolvenKit.Helpers.AdonisThemeBridge.Apply();
+            Container.GetRequiredService<WolvenKit.Helpers.AdonisThemeBridge>().Apply();
         }
 
-        private static IThemeSetting BuildTheme(ISettingsManager settingsManager, IThemeService themeService)
+        private IThemeSetting BuildTheme()
         {
-            var theme = themeService.Current;
+            var theme = _themeService.Current;
             // text on Syncfusion's primary (accent) color; stays Syncfusion's default unless the theme sets one
             // or the accent is too light for white text
-            var accentForeground = themeService.ResolveReadableAccentForeground(theme);
+            var accentForeground = _themeService.ResolveReadableAccentForeground(theme);
 
             var settings = new MaterialDarkThemeSettings
             {
-                PrimaryBackground = new SolidColorBrush(themeService.ResolveAccent(theme)),
-                BodyFontSize = 11 * settingsManager.UiScalePercentage,
-                HeaderFontSize = 14 * settingsManager.UiScalePercentage,
-                SubHeaderFontSize = 13 * settingsManager.UiScalePercentage,
-                TitleFontSize = 13 * settingsManager.UiScalePercentage,
-                SubTitleFontSize = 12 * settingsManager.UiScalePercentage,
-                BodyAltFontSize = 11 * settingsManager.UiScalePercentage,
+                PrimaryBackground = new SolidColorBrush(_themeService.ResolveAccent(theme)),
+                BodyFontSize = 11 * _settingsManager.UiScalePercentage,
+                HeaderFontSize = 14 * _settingsManager.UiScalePercentage,
+                SubHeaderFontSize = 13 * _settingsManager.UiScalePercentage,
+                TitleFontSize = 13 * _settingsManager.UiScalePercentage,
+                SubTitleFontSize = 12 * _settingsManager.UiScalePercentage,
+                BodyAltFontSize = 11 * _settingsManager.UiScalePercentage,
                 FontFamily = new FontFamily("Segoe UI")
             };
 
@@ -289,19 +289,19 @@ namespace WolvenKit
         }
 
         // NOTE: used for debug environment
-        public static void UpdateTheme(ISettingsManager settingsManager, IThemeService themeService)
+        private void UpdateTheme()
         {
             var window = Application.Current.MainWindow;
             // NOTE: trick SfSkinManager to unregister current ThemeSettings.
             var theme = SfSkinManager.GetTheme(window);
 
             theme.ThemeName = "";
-            var themeSettings = BuildTheme(settingsManager, themeService);
+            var themeSettings = BuildTheme();
 
             SfSkinManager.RegisterThemeSettings("MaterialDark", themeSettings);
             SfSkinManager.ApplyStylesOnApplication = true;
             SfSkinManager.SetTheme(window, new Theme("MaterialDark"));
-            themeService.EnsureResourcesOnTop();
+            _themeService.EnsureResourcesOnTop();
             window.InvalidateVisual();
             window.UpdateLayout();
             window.Visibility = Visibility.Collapsed;
@@ -324,7 +324,7 @@ namespace WolvenKit
 #if DEBUG
                 // NOTE: Allow dynamic scaling to speed-up workflow when working on UI.
                 //       You might need to restart manually in some cases.
-                UpdateTheme(_settingsManager, _themeService);
+                UpdateTheme();
                 await Task.CompletedTask;
 #else
                 await Interactions.ShowMessageBoxAsync("WolvenKit will restart to apply UI changes.", "Restart to scale UI", WMessageBoxButtons.Ok);
@@ -371,8 +371,8 @@ namespace WolvenKit
             {
                 // node brushes are cached per resource key
                 WolvenKit.App.ViewModels.GraphEditor.Nodes.GraphNodeStyling.ClearBrushCache();
-                ApplyThemeLive(_settingsManager, _themeService, _loggerService);
-                WolvenKit.Helpers.AdonisThemeBridge.Apply();
+                ApplyThemeLive();
+                Container.GetRequiredService<WolvenKit.Helpers.AdonisThemeBridge>().Apply();
             }
             catch (Exception ex)
             {
@@ -400,7 +400,7 @@ namespace WolvenKit
         /// their brushes with StaticResource, so the SfSkinManager theme is re-applied to rebuild them; this also
         /// registers the new accent. Same sequence as <see cref="UpdateTheme"/>, which is known to work.
         /// </summary>
-        public static void ApplyThemeLive(ISettingsManager settingsManager, IThemeService themeService, ILoggerService logger = null)
+        private void ApplyThemeLive()
         {
             var watch = System.Diagnostics.Stopwatch.StartNew();
             var window = Current.MainWindow;
@@ -417,24 +417,24 @@ namespace WolvenKit
             }
             catch (Exception ex)
             {
-                logger?.Warning($"Themes: could not save the layout before re-applying the skin: {ex.Message}");
+                _loggerService?.Warning($"Themes: could not save the layout before re-applying the skin: {ex.Message}");
             }
 
             // RegisterThemeSettings writes into Syncfusion dictionaries it sealed earlier (Common.xaml, Brushes.xaml)
-            using (themeService.BeginSkinUpdate())
+            using (_themeService.BeginSkinUpdate())
             {
                 Reapply();
             }
             var skinMs = watch.ElapsedMilliseconds;
 
-            themeService.Refresh();
-            logger?.Debug($"Themes: Syncfusion skin re-applied in {skinMs} ms, new dictionaries patched in {watch.ElapsedMilliseconds - skinMs} ms.");
+            _themeService.Refresh();
+            _loggerService?.Debug($"Themes: Syncfusion skin re-applied in {skinMs} ms, new dictionaries patched in {watch.ElapsedMilliseconds - skinMs} ms.");
 
             // Hiding and showing the window makes it rebuild its visuals with the new styles (as in UpdateTheme).
             // Both the layout pass before hiding and a short delay are needed: without them the window shows a
             // solid color instead of its content.
             window.InvalidateVisual();
-            TryUpdateLayout(window, logger, "before hiding the window");
+            TryUpdateLayout(window, "before hiding the window");
             window.Visibility = Visibility.Collapsed;
 
             var showTimer = new System.Windows.Threading.DispatcherTimer { Interval = s_showAfterHideDelay };
@@ -445,23 +445,31 @@ namespace WolvenKit
                 try
                 {
                     // Syncfusion may have merged new dictionaries while re-applying; patch them before showing
-                    themeService.Refresh();
+                    _themeService.Refresh();
                 }
                 catch (Exception ex)
                 {
-                    logger?.Error($"Themes: could not patch the dictionaries loaded while switching: {ex.Message}");
+                    _loggerService?.Error($"Themes: could not patch the dictionaries loaded while switching: {ex.Message}");
                 }
                 finally
                 {
                     // Always shown again: an exception above used to leave WolvenKit running without its window.
-                    window.InvalidateVisual();
-                    TryUpdateLayout(window, logger, "before showing the window");
-                    window.Visibility = Visibility.Visible;
+                    try
+                    {
+                        window.InvalidateVisual();
+                        TryUpdateLayout(window, "before showing the window");
+                    }
+                    finally
+                    {
+                        window.Visibility = Visibility.Visible;
+                        window.InvalidateMeasure();
+                        window.InvalidateVisual();
+                    }
                 }
 
                 // Property grids keep the colors they were templated with (e.g. the Export/Import tool settings)
                 window.Dispatcher.BeginInvoke(
-                    () => WolvenKit.Helpers.SyncfusionFreshStyles.RefreshPropertyGrids(logger),
+                    () => WolvenKit.Helpers.SyncfusionFreshStyles.RefreshPropertyGrids(_loggerService),
                     System.Windows.Threading.DispatcherPriority.ApplicationIdle);
 
                 if (dockState is not null)
@@ -472,7 +480,7 @@ namespace WolvenKit
                 }
 
                 window.Dispatcher.BeginInvoke(
-                    () => logger?.Debug($"Themes: switch done in {s_themeSwitchWatch.ElapsedMilliseconds} ms (until the UI is idle)."),
+                    () => _loggerService?.Debug($"Themes: switch done in {s_themeSwitchWatch.ElapsedMilliseconds} ms (until the UI is idle)."),
                     System.Windows.Threading.DispatcherPriority.ContextIdle);
             };
             showTimer.Start();
@@ -481,7 +489,7 @@ namespace WolvenKit
             // skin (NullReferenceException in VirtualizingStackPanel.InsertContainer, inside WPF). The window is
             // hidden and shown again right after, which measures it anew, so the switch goes on instead of
             // stopping half-done.
-            static void TryUpdateLayout(Window window, ILoggerService logger, string step)
+            void TryUpdateLayout(Window window, string step)
             {
                 try
                 {
@@ -489,7 +497,7 @@ namespace WolvenKit
                 }
                 catch (NullReferenceException ex) when (ex.StackTrace?.Contains("VirtualizingStackPanel") == true)
                 {
-                    logger?.Debug($"Themes: a list could not be measured {step}, it is measured again later.");
+                    _loggerService?.Debug($"Themes: a list could not be measured {step}, it is measured again later.");
                 }
             }
 
@@ -508,7 +516,7 @@ namespace WolvenKit
                         theme.ThemeName = "";
                     }
                 }
-                SfSkinManager.RegisterThemeSettings("MaterialDark", BuildTheme(settingsManager, themeService));
+                SfSkinManager.RegisterThemeSettings("MaterialDark", BuildTheme());
                 SfSkinManager.ApplyStylesOnApplication = true;
                 SfSkinManager.SetTheme(window, new Theme("MaterialDark"));
                 foreach (var other in others)

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Windows;
 using System.Windows.Media;
 
@@ -20,15 +19,9 @@ public interface IThemeService
 
     public static readonly Color DefaultAccent = Color.FromRgb(0xDF, 0x29, 0x35);
 
-    public static string GetUserThemesDir()
-    {
-        var dir = Path.Combine(ISettingsManager.GetAppData(), "Themes");
-        if (!Directory.Exists(dir))
-        {
-            Directory.CreateDirectory(dir);
-        }
-        return dir;
-    }
+    IReadOnlyList<(string Group, IReadOnlyList<ThemeDto> Themes)> GetThemeGroups();
+
+    (Color Background, Color Accent) GetSwatchColors(ThemeDto theme);
 
     ThemeKeyCatalog Catalog { get; }
 

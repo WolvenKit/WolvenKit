@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using System.Reflection;
 using System.Windows;
@@ -11,7 +12,7 @@ namespace WolvenKit.Helpers
     /// MahApps toggle switch (off state). This copies the current theme colors into the application resources
     /// under the library keys; call it after a theme was applied.
     /// </summary>
-    public static class AdonisThemeBridge
+    public sealed class AdonisThemeBridge
     {
         private static readonly string[] s_toggleOffKeys =
         [
@@ -24,9 +25,9 @@ namespace WolvenKit.Helpers
         ];
 
         /// <summary>The library colors, merged last into the application resources and replaced as a whole.</summary>
-        private static ResourceDictionary s_dictionary;
+        private ResourceDictionary? _dictionary;
 
-        public static void Apply()
+        public void Apply()
         {
             if (Application.Current is not { } app)
             {
@@ -41,9 +42,7 @@ namespace WolvenKit.Helpers
             {
                 foreach (var key in s_toggleOffKeys)
                 {
-                    var brush = new SolidColorBrush(toggleOff.Color);
-                    brush.Freeze();
-                    resources[key] = brush;
+                    resources[key] = ThemeListHelper.CreateFrozenBrush(toggleOff.Color);
                 }
             }
 
@@ -64,13 +63,11 @@ namespace WolvenKit.Helpers
                     continue;
                 }
 
-                var brush = new SolidColorBrush(source.Color);
-                brush.Freeze();
-                resources[key] = brush;
+                resources[key] = ThemeListHelper.CreateFrozenBrush(source.Color);
             }
 
             var merged = app.Resources.MergedDictionaries;
-            var index = s_dictionary is null ? -1 : merged.IndexOf(s_dictionary);
+            var index = _dictionary is null ? -1 : merged.IndexOf(_dictionary);
             if (index >= 0)
             {
                 merged[index] = resources;
@@ -80,11 +77,11 @@ namespace WolvenKit.Helpers
                 // after the AdonisUI and MahApps dictionaries, so these values win
                 merged.Add(resources);
             }
-            s_dictionary = resources;
+            _dictionary = resources;
         }
 
         /// <summary>WolvenKit theme key for an AdonisUI brush (by its field name), or null to keep the AdonisUI color.</summary>
-        private static string GetThemeKey(string name)
+        private static string? GetThemeKey(string name)
         {
             if (name.Contains("Foreground", StringComparison.Ordinal))
             {

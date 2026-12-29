@@ -14,7 +14,7 @@ using Syncfusion.Windows.PropertyGrid;
 using WolvenKit.App.Services.Themes;
 using WolvenKit.Helpers;
 
-namespace WolvenKit.Converters
+namespace WolvenKit.Views.HomePage.Pages
 {
     /// <summary>
     /// Settings page editor for <c>ActiveTheme</c>: theme dropdown plus edit / duplicate / delete / import buttons.
@@ -158,7 +158,7 @@ namespace WolvenKit.Converters
         {
             // grouped like the View → Theme menu: dark, light, the user's own; with a color swatch per theme
             var items = new List<ComboBoxItem>();
-            foreach (var (group, themes) in ThemeListHelper.Group(_themeService))
+            foreach (var (group, themes) in _themeService.GetThemeGroups())
             {
                 items.Add(new ComboBoxItem
                 {

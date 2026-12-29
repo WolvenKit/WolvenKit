@@ -299,6 +299,37 @@ public class ThemeServiceTests
 
     #region repository
 
+    [Theory]
+    [InlineData("a/b", "a_b.json")]
+    [InlineData("a:b", "a_b.json")]
+    [InlineData("a?b", "a_b.json")]
+    [InlineData("CON", "_CON.json")]
+    [InlineData("com1.test", "_com1.test.json")]
+    public void Repository_UsesSafeWindowsNames(string name, string expected)
+    {
+        using var f = new Fixture();
+        var repository = new ThemeRepository(new Mock<ILoggerService>().Object, f.Directory);
+        Assert.Equal(Path.Combine(f.Directory, expected), repository.Save(new ThemeDto { Name = name }));
+    }
+
+    [Fact]
+    public void Repository_AllowsMissingOptionalFields()
+    {
+        using var f = new Fixture();
+        var repository = new ThemeRepository(new Mock<ILoggerService>().Object, f.Directory);
+        var path = Path.Combine(f.Directory, "Minimal.json");
+        File.WriteAllText(path, """{"name":"Minimal"}""");
+        var theme = repository.Read(path);
+        Assert.Null(theme.Author);
+        Assert.Null(theme.Description);
+        Assert.Null(theme.BasedOn);
+        Assert.Null(theme.Accent);
+        Assert.Null(theme.AccentForeground);
+        repository.Write(theme, path);
+        using var saved = JsonDocument.Parse(File.ReadAllText(path));
+        Assert.False(saved.RootElement.TryGetProperty("accent", out _));
+    }
+
     [Fact]
     public void Repository_SaveThenRead_RoundTrips_AndSanitizesFileName()
     {
