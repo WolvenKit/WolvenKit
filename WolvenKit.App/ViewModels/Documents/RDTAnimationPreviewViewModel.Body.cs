@@ -401,6 +401,16 @@ public partial class RDTAnimationPreviewViewModel
             return;
         }
 
+        // Nibbles lives under mechanical, so match its rig before the generic prop lookup.
+        const string cat = @"base\mechanical\ambient\amb_004__cyber_cat\amb_004__cyber_cat";
+        if (string.Equals(rigPath?.Replace('/', '\\'), cat + "_skeleton.rig", StringComparison.OrdinalIgnoreCase))
+        {
+            // The transparent eye wetness layer would cover the eyes in the opaque preview.
+            BodyLabel = "Model";
+            ApplyPresets([new BodyPreset("Cat (Nibbles)", [cat + ".mesh", cat + "_eyes.mesh"])]);
+            return;
+        }
+
         // All four iguana entities use the same skinned parts, including the photo mode variant.
         const string iguana = @"base\characters\common\base_bodies\animals\iguana\";
         if (string.Equals(rigPath?.Replace('/', '\\'), iguana + "skeleton.rig", StringComparison.OrdinalIgnoreCase))
@@ -682,6 +692,7 @@ public partial class RDTAnimationPreviewViewModel
         var parents = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var locals = new Dictionary<string, (NMatrix Unscaled, NMatrix Scaled)>(StringComparer.OrdinalIgnoreCase);
         var result = new DeformationRig(parents, locals);
+        ShowDeformationRig = _hasBodySkeleton || _deformationRigPicked;
         if (string.IsNullOrEmpty(_rigPath))
         {
             return result;
@@ -706,6 +717,11 @@ public partial class RDTAnimationPreviewViewModel
                     }
                 }
             }
+        }
+
+        if (UsedDeformationRigs.Count > 0)
+        {
+            ShowDeformationRig = true;
         }
 
         // not picked: the box shows the body type's own deformation rig, so it can be seen and changed
@@ -768,6 +784,7 @@ public partial class RDTAnimationPreviewViewModel
     /// </summary>
     [ObservableProperty] private string _deformationRigPath = "";
 
+    [ObservableProperty] private bool _showDeformationRig;
     private bool _deformationRigPicked;
     private bool _settingDeformationRigPath;
 

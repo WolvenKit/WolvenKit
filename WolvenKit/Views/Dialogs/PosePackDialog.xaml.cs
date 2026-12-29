@@ -317,7 +317,15 @@ public partial class PosePackDialog : Window
                 var parser = Locator.Current.GetService<Red4ParserService>();
                 var archive = _project.ModDirectory;
                 SetCurrentValue(IsEnabledProperty, false);
-                source = await Task.Run(() => PoseSource.Read(Path.Combine(archive, row.Path), archive, parser));
+                var raw = _project.RawDirectory;
+                source = await Task.Run(() =>
+                {
+                    var file = Path.Combine(archive, row.Path);
+                    var loaded = PoseSource.Read(file, archive, parser);
+                    WolvenKit.App.Helpers.CaptureItems.Apply(
+                        WolvenKit.App.Helpers.CaptureItems.MetadataPath(raw, loaded.DepotPath), file, loaded);
+                    return loaded;
+                });
                 if (!IsVisible)
                 {
                     return;
@@ -344,6 +352,26 @@ public partial class PosePackDialog : Window
 
     private void SelectAllClips(object sender, RoutedEventArgs e) => SetSelection(true);
     private void SelectNone(object sender, RoutedEventArgs e) => SetSelection(false);
+
+    private void ApplyPropToAll(object sender, RoutedEventArgs e)
+    {
+        if (Files.SelectedItem is not AnimationRow { Source: PoseSource source } || !CommitEdits()) return;
+        var value = BulkProp.Text.Trim();
+        if (!PoseClip.IsValidProp(value))
+        {
+            MessageBox.Show(this, "Choose or enter a POSE_* configuration or Items.* ID.", Title);
+            BulkProp.Focus();
+            return;
+        }
+
+        if (MessageBox.Show(this,
+                $"Set Prop / config to {value} for all {source.Clips.Count} poses in {source.FileName}?\n" +
+                "This includes unchecked rows. Item slots will stay unchanged.",
+                "Apply to all", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+            return;
+
+        source.ApplyPropToAll(value);
+    }
 
     private void FormatLabels(object sender, RoutedEventArgs e)
     {

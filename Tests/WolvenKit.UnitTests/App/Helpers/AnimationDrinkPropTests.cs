@@ -7,6 +7,28 @@ namespace WolvenKit.UnitTests.App.Helpers;
 
 public class AnimationDrinkPropTests
 {
+    [Theory]
+    [InlineData("WeaponLeft", "WeaponRight")]
+    [InlineData("WeaponRight", "WeaponLeft")]
+    [InlineData("WeaponRight", "WeaponRight")]
+    public void AssignedDrinkPreventsAnExtraEstimatedBottle(string assigned, string estimated)
+    {
+        // A scene may attach a beer to the left hand while audio suggests a right-hand bottle.
+        var hint = new AnimationDrinkProp(estimated, "Items.bottle_m_whiskey_no_cap", [(0, 19.2)]);
+        Assert.Empty(AnimationDrinkProp.Unclaimed([hint], bone => bone == assigned));
+        Assert.Single(AnimationDrinkProp.Unclaimed([hint], _ => false));
+    }
+
+    [Fact]
+    public void TwoAssignedHandsSuppressEstimatesWithoutChangingTheAssignments()
+    {
+        var hands = new HashSet<string> { "WeaponLeft", "WeaponRight" };
+        var hints = AnimationDrinkProp.Infer("sit__rh_glass__01", 3, []).ToArray();
+        Assert.Single(hints);
+        Assert.Empty(AnimationDrinkProp.Unclaimed(hints, hands.Contains));
+        Assert.Equal(2, hands.Count);
+    }
+
     [Fact]
     public void OnlyCarriedWeaponsInTheInferredSlotConflict()
     {

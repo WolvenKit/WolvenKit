@@ -1,5 +1,13 @@
 ﻿using System;
 using System.ComponentModel;
+using System.IO;
+using Splat;
+using WolvenKit.App.ViewModels.Shell;
+using CaptureItems = WolvenKit.App.Helpers.CaptureItems;
+using CapturedPose = WolvenKit.App.Helpers.CapturedPose;
+using Conflict = WolvenKit.App.Helpers.CapturedPose.Conflict;
+using WolvenKit.App.Services;
+using WolvenKit.App.Helpers.PosePacks;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -60,6 +68,175 @@ namespace WolvenKit.Views.Documents
                     FocusViewportIfFilterFocused();
                 }
             };
+        }
+
+        private Conflict ResolveCapture(string name, string suggestion)
+        {
+            var panel = new StackPanel { Margin = new Thickness(14) };
+            var dialog = new Window
+            {
+                Owner = Window.GetWindow(this), Title = "Animation already exists",
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                SizeToContent = SizeToContent.WidthAndHeight, Content = panel,
+                ResizeMode = ResizeMode.NoResize, Background = SystemColors.WindowBrush
+            };
+            panel.Children.Add(new TextBlock
+            {
+                Text = $"“{name}” already exists. Rename keeps both as “{name}” and “{suggestion}”.",
+                MaxWidth = 420, TextWrapping = TextWrapping.Wrap, Foreground = SystemColors.WindowTextBrush
+            });
+            var buttons = new WrapPanel();
+            panel.Children.Add(buttons);
+            var result = Conflict.Cancel;
+            foreach (var choice in new[] { Conflict.Skip, Conflict.Rename, Conflict.Replace, Conflict.Cancel })
+            {
+                var button = new Button
+                {
+                    Content = choice.ToString(), Margin = new Thickness(0, 10, 6, 0),
+                    Padding = new Thickness(8, 4, 8, 4), IsCancel = choice == Conflict.Cancel
+                };
+                button.Click += (_, _) => { result = choice; dialog.Close(); };
+                buttons.Children.Add(button);
+            }
+            dialog.ShowDialog();
+            return result;
+        }
+
+        // Share the last successful destination across animation tabs in this session.
+        private static readonly System.Collections.Generic.Dictionary<string, string> s_capturePaths =
+            new(StringComparer.OrdinalIgnoreCase);
+
+        private static void RestoreCapturePath(Microsoft.Win32.FileDialog dialog, string archive)
+        {
+            if (!s_capturePaths.TryGetValue(archive, out var path) || !File.Exists(path)) return;
+            dialog.InitialDirectory = System.IO.Path.GetDirectoryName(path);
+            dialog.FileName = System.IO.Path.GetFileName(path);
+        }
+
+        private void ScrollToCapture(object sender, SelectionChangedEventArgs e)
+        {
+            if (sender is ListBox { SelectedItem: { } item } list) list.ScrollIntoView(item);
+        }
+
+        private void RenameCaptureOnDoubleClick(object sender, MouseButtonEventArgs e)
+        {
+            if (e.OriginalSource is DependencyObject source &&
+                ItemsControl.ContainerFromElement(CapturedList, source) is ListBoxItem)
+            {
+                e.Handled = true;
+                _viewModel?.RenameCaptureCommand.Execute(null);
+            }
+        }
+
+        private void PreviewCaptures(object sender, RoutedEventArgs e)
+        {
+            if (_viewModel is not { } vm) return;
+            try
+            {
+                using var preview = vm.CreateOutputPreview();
+                var view = new RDTAnimationPreviewView { DataContext = preview };
+                var window = new Window
+                {
+                    Owner = Window.GetWindow(this), Content = view, Title = "Captured poses · " + vm.OutputRigLabel,
+                    Width = Math.Min(1200, SystemParameters.WorkArea.Width),
+                    Height = Math.Min(850, SystemParameters.WorkArea.Height),
+                    WindowStartupLocation = WindowStartupLocation.CenterOwner
+                };
+                window.Loaded += (_, _) => preview.Load();
+                window.ShowDialog();
+                view.DataContext = null;
+            }
+            catch (Exception ex)
+            {
+                vm.CaptureStatus = ex.Message;
+            }
+        }
+
+        private void AddCaptures(object sender, RoutedEventArgs e)
+        {
+            if (_viewModel is not { } vm) return;
+            try
+            {
+                var project = Locator.Current.GetService<IProjectManager>()?.ActiveProject
+                    ?? throw new InvalidOperationException("Open a project to add captured poses.");
+                var captures = vm.EncodeCaptures();
+                var dialog = new Microsoft.Win32.OpenFileDialog
+                {
+                    InitialDirectory = project.ModDirectory, Filter = "Animation sets (*.anims)|*.anims",
+                    Title = "Add captured poses to an existing animation set"
+                };
+                RestoreCapturePath(dialog, project.ModDirectory + "|" + vm.OutputRigLabel);
+                if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
+                var path = PoseSource.ArchiveAnimationPath(project.ModDirectory, dialog.FileName);
+                if (path.Length == 0)
+                    throw new IOException("Choose an .anims file inside the project archive.");
+                if (Locator.Current.GetService<AppViewModel>()?.DockedViews.OfType<RedDocumentViewModel>()
+                    .Any(d => string.Equals(d.ContentId, dialog.FileName, StringComparison.OrdinalIgnoreCase)) == true)
+                    throw new IOException("Save and close the target animation set before adding poses.");
+
+                var original = File.ReadAllBytes(dialog.FileName);
+                var metadata = CaptureItems.MetadataPath(project.RawDirectory, path);
+                var bindings = CaptureItems.Read(metadata, original);
+                var merged = CaptureItems.Merge(original, captures, vm.CapturedPoses, bindings, ResolveCapture);
+                if (merged == null)
+                {
+                    vm.CaptureStatus = "All poses skipped. File unchanged.";
+                    return;
+                }
+                if (!original.AsSpan().SequenceEqual(File.ReadAllBytes(dialog.FileName)))
+                    throw new IOException("The target file changed. Please try again.");
+                CaptureItems.Save(dialog.FileName, merged, true, metadata, bindings);
+                s_capturePaths[project.ModDirectory + "|" + vm.OutputRigLabel] = dialog.FileName;
+                vm.CaptureStatus = $"Updated {path}.";
+            }
+            catch (OperationCanceledException)
+            {
+                vm.CaptureStatus = "Cancelled. File unchanged.";
+            }
+            catch (Exception ex)
+            {
+                vm.CaptureStatus = ex.Message;
+            }
+        }
+
+        private void SaveCaptures(object sender, RoutedEventArgs e)
+        {
+            if (_viewModel is not { } vm) return;
+            try
+            {
+                var project = Locator.Current.GetService<IProjectManager>()?.ActiveProject
+                    ?? throw new InvalidOperationException("Open a project to save captured poses.");
+                var bytes = vm.EncodeCaptures();
+                var dialog = new Microsoft.Win32.SaveFileDialog
+                {
+                    InitialDirectory = project.ModDirectory, Filter = "Animation sets (*.anims)|*.anims",
+                    DefaultExt = ".anims", FileName = vm.CanRetarget ? $"captured_poses_{System.IO.Path.GetFileNameWithoutExtension(vm.OutputRigLabel)}.anims" : "captured_poses.anims", OverwritePrompt = false,
+                    Title = "Save captured poses in the project archive"
+                };
+                RestoreCapturePath(dialog, project.ModDirectory + "|" + vm.OutputRigLabel);
+                if (dialog.ShowDialog(Window.GetWindow(this)) != true) return;
+                var path = PoseSource.ArchiveAnimationPath(project.ModDirectory, dialog.FileName);
+                if (path.Length == 0)
+                    throw new IOException("Choose an .anims file inside the project archive.");
+                var replace = File.Exists(dialog.FileName);
+                if (replace && System.Windows.MessageBox.Show(Window.GetWindow(this),
+                    $"Replace {path} with the {vm.CapturedPoses.Count} captured pose(s) ({vm.OutputRigLabel})?\n" +
+                    "All animations currently in this file will be removed.",
+                    "Replace animation set", MessageBoxButton.YesNo, MessageBoxImage.Warning,
+                    MessageBoxResult.No) != MessageBoxResult.Yes)
+                    return;
+
+                var bindings = new CaptureItems("", new());
+                foreach (var pose in vm.CapturedPoses) bindings.Set(pose.Name, pose);
+                CaptureItems.Save(dialog.FileName, bytes, replace,
+                    CaptureItems.MetadataPath(project.RawDirectory, path), bindings);
+                s_capturePaths[project.ModDirectory + "|" + vm.OutputRigLabel] = dialog.FileName;
+                vm.CaptureStatus = $"Saved {path}. Select it in Pose Pack Generator.";
+            }
+            catch (Exception ex)
+            {
+                vm.CaptureStatus = ex.Message;
+            }
         }
 
         private void Attach(RDTAnimationPreviewViewModel viewModel)
@@ -281,6 +458,18 @@ namespace WolvenKit.Views.Documents
             var modifiers = Keyboard.Modifiers;
             if (_viewModel is null || e.OriginalSource is TextBoxBase || (modifiers & ~ModifierKeys.Shift) != ModifierKeys.None)
             {
+                return;
+            }
+
+            if (CapturedList.IsKeyboardFocusWithin && modifiers == ModifierKeys.None &&
+                e.Key is Key.F2 or Key.Delete)
+            {
+                e.Handled = true;
+                if (!e.IsRepeat && _viewModel.SelectedCapture is { } pose)
+                {
+                    if (e.Key == Key.F2) _viewModel.RenameCaptureCommand.Execute(null);
+                    else _viewModel.RemoveCaptureCommand.Execute(pose);
+                }
                 return;
             }
 

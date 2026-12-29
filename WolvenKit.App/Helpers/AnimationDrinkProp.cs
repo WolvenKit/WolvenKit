@@ -4,13 +4,13 @@ using System.Linq;
 
 namespace WolvenKit.App.Helpers;
 
-// Audio cues describe contact, not equipment. Use these estimates only for unclaimed preview slots.
+// Audio cues describe contact, not equipment. Use estimates only when neither hand has an assigned prop.
 internal sealed record AnimationDrinkProp(string Bone, string Record, List<(double From, double To)> Windows)
 {
     // Infer already separates overlapping objects. Snapshot authoritative claims before
     // adding estimates so a glass cannot reserve its hand for the entire clip.
     internal static AnimationDrinkProp[] Unclaimed(IEnumerable<AnimationDrinkProp> hints, Func<string, bool> claimed) =>
-        hints.Where(h => !claimed(h.Bone)).ToArray();
+        claimed("WeaponLeft") || claimed("WeaponRight") ? [] : hints.ToArray();
 
     internal bool ConflictsWithCarriedItem(string bone, string record, string? itemType) =>
         string.Equals(Bone, bone, StringComparison.OrdinalIgnoreCase) &&

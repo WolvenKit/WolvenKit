@@ -308,7 +308,8 @@ public partial class RDTAnimationPreviewViewModel : RedDocumentTabViewModel, IDi
 
         try
         {
-            var rigPath = _animSet.Rig.DepotPath;
+            var sourceRig = _animSet.Rig;
+            var rigPath = sourceRig.DepotPath;
             var rigFile = Parent.GetFileFromDepotPathOrCache(rigPath);
 
             // opened while the game's archives are still loading: the lookup failed (and the document cached the
@@ -335,7 +336,7 @@ public partial class RDTAnimationPreviewViewModel : RedDocumentTabViewModel, IDi
                 return;
             }
 
-            var animsFile = Parent.Cr2wFile;
+            var animsFile = _outputPreview ?? Parent.Cr2wFile;
             var fileName = FileNameForLog();
             var rootMotion = _decodedRootMotion;
 
@@ -357,6 +358,7 @@ public partial class RDTAnimationPreviewViewModel : RedDocumentTabViewModel, IDi
                 return;
             }
 
+            SetCaptureRig(sourceRig);
             LoadRigGraph(rigPath.GetResolvedText());
             _trackNames = ((animRig)rigFile.RootChunk).TrackNames.Select(n => n.GetResolvedText() ?? "").ToArray();
             _isFacial = IsHeadRig(rigPath.GetResolvedText());
@@ -391,12 +393,12 @@ public partial class RDTAnimationPreviewViewModel : RedDocumentTabViewModel, IDi
             ApplyFilter();
             UpdatePose();
             SetDefaultBody(rigPath.GetResolvedText());
-            _ = FindWorkspotPropsAsync();
+            if (IsSourcePreview) _ = FindWorkspotPropsAsync();
 
             Status = $"{Clips.Count} animations · {System.IO.Path.GetFileName(rigPath.GetResolvedText())}";
             StatusDetails = $"{Clips.Count} animations · {_joints.Length} bones ({_helpers.Count(h => h)} helpers) · rig {rigPath.GetResolvedText()}";
 
-            SelectedClip = Clips.FirstOrDefault(c => c.Name == keepClip) ?? FilteredClips.FirstOrDefault();
+            SelectedClip = Clips.FirstOrDefault(c => c.Name == (keepClip ?? _preferredCapture)) ?? FilteredClips.FirstOrDefault();
             if (SelectedClip is not null && SelectedClip.Name == keepClip)
             {
                 Time = Math.Min(keepTime, Duration);
@@ -437,6 +439,7 @@ public partial class RDTAnimationPreviewViewModel : RedDocumentTabViewModel, IDi
 
         _joints = Enumerable.Range(0, skin.JointsCount).Select(i => skin.GetJoint(i).Joint).ToArray();
 
+        ConfigurePropControls();
         var indices = new Dictionary<GltfNode, int>();
         for (var i = 0; i < _joints.Length; i++)
         {
@@ -805,13 +808,8 @@ public partial class RDTAnimationPreviewViewModel : RedDocumentTabViewModel, IDi
     private static readonly string[] s_helperPrefixes = ["Torso_", "arms_", "arm_", "leg_", "legs_", "weapon_target"];
 
     // parents first; the rig usually lists them first, but nothing relies on it
-    private NMatrix World(int index, float time, NMatrix[] world, bool[] done)
+    private NMatrix SampleLocal(int index, float time)
     {
-        if (done[index])
-        {
-            return world[index];
-        }
-
         var local = _samplers.Length != _joints.Length
             ? _joints[index].LocalMatrix
             : _baseClip is { } baseClip
@@ -824,8 +822,18 @@ public partial class RDTAnimationPreviewViewModel : RedDocumentTabViewModel, IDi
             local = faceLocal;
         }
 
+        return ApplyHandPose(index, local);
+    }
+
+    private NMatrix World(int index, float time, NMatrix[] world, bool[] done)
+    {
+        if (done[index])
+        {
+            return world[index];
+        }
+
+        var local = SampleLocal(index, time);
         var parent = _parents[index];
-        local = ApplyHandPose(index, local);
         world[index] = parent >= 0 ? local * World(parent, time, world, done) : local * _outerParents[index];
         done[index] = true;
         return world[index];

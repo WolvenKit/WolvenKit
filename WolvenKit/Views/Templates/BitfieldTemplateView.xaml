@@ -14,7 +14,8 @@
         <syncfusion:ComboBoxAdv
             Name="comboboxadv"
             Padding="{DynamicResource WolvenKitMarginTiny}"
-            Background="{DynamicResource WolvenKitGray25}"
+            Background="{DynamicResource ContentBackgroundAlt2}"
+            Foreground="{DynamicResource ContentForeground}"
             BorderThickness="0"
             AllowMultiSelect="True"
             DataContext="{Binding Mode=OneWay,

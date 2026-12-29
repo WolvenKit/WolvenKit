@@ -20,7 +20,8 @@
             Name="comboboxadv"
             MinHeight="{DynamicResource WolvenKitTreeRowHeight}"
             Padding="{DynamicResource WolvenKitMarginTiny}"
-            Background="{DynamicResource WolvenKitGray25}"
+            Background="{DynamicResource ContentBackgroundAlt2}"
+            Foreground="{DynamicResource ContentForeground}"
             FontSize="{DynamicResource WolvenKitFontSubTitle}"
             AllowMultiSelect="True"
             ItemsSource="{Binding BindingCollection,

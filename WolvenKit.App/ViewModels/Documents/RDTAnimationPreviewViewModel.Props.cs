@@ -36,6 +36,7 @@ public partial class RDTAnimationPreviewViewModel
 
     partial void OnPropMeshesChanged(string value)
     {
+        RefreshCaptureBake();
         // an entered prop takes the found ones' place on its bone
         UpdatePropsSource();
         _ = BuildBodyAsync();

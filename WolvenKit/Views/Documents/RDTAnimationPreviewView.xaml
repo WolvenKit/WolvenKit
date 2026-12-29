@@ -152,12 +152,86 @@
                                         ToolTip="The body's meshes, from the project or the game, separated by ';': any meshes skinned to this rig (a vehicle's, an animal's, a mod's body...). Press Enter or leave the box to apply; empty it to go back to the rig's body." />
                                 </StackPanel>
                             </Expander>
-                            <Expander Margin="0,5,0,0" IsExpanded="True">
+                            <Expander Margin="0,5,0,0" Header="Capture Pose" Visibility="{Binding IsSourcePreview, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <StackPanel Margin="4">
+                                    <WrapPanel>
+                                        <TextBlock Text="Pose name (optional)" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                        <CheckBox Content="Auto increment" IsChecked="{Binding AutoIncrement}"
+                                                  ToolTip="Keep the prefix and add _01, _02, … using the first available number." />
+                                    </WrapPanel>
+                                    <TextBox Text="{Binding CaptureName, UpdateSourceTrigger=PropertyChanged}" />
+                                    <WrapPanel Margin="0,4,0,0">
+                                        <Button Content="Detect held items" Command="{Binding DetectHeldItemsCommand}"
+                                                Padding="8,4" Margin="0,2,6,2"
+                                                ToolTip="Pause and find Photo Mode items compatible with the current hand slots." />
+                                        <Button Content="Clear item" Padding="8,4" Margin="0,2,0,2"
+                                                Command="{Binding ClearCaptureItemCommand}" />
+                                    </WrapPanel>
+                                    <ComboBox ItemsSource="{Binding CaptureOptions}" DisplayMemberPath="Label"
+                                              SelectedItem="{Binding CaptureSelection, Mode=TwoWay}"
+                                              ToolTip="Optional Photo Mode item for the next pose" />
+                                    <TextBlock Text="{Binding CaptureSource}" TextWrapping="Wrap" />
+                                    <WrapPanel>
+                                        <CheckBox Content="Include held item" IsChecked="{Binding IncludeHeldItem}"
+                                                  IsEnabled="{Binding HasCaptureItem}" Margin="0,2,10,2"
+                                                  ToolTip="Automatic passes the Photo Mode configuration to Pose Pack Generator. A specific item passes its record and hand." />
+                                        <CheckBox Content="Bake attachment transform" IsChecked="{Binding BakeAttachment}"
+                                                  IsEnabled="{Binding CanBakeAttachment}" Margin="0,2,0,2"
+                                                  ToolTipService.ShowOnDisabled="True"
+                                                  ToolTip="Adjust the primary Photo Mode prop and detect it. Bake its position and rotation into the captured attachment bone." />
+                                    </WrapPanel>
+                                    <CheckBox Content="Credit CD PROJEKT RED in YAML" Margin="0,2,0,2"
+                                              IsChecked="{Binding CreditCdpr}" IsEnabled="{Binding CanEditCredit}"
+                                              ToolTipService.ShowOnDisabled="True"
+                                              ToolTip="Game archives are credited automatically. For extracted game animations, enable this before capturing." />
+                                    <TextBlock Text="{Binding CapturedPoses.Count, StringFormat='Captured poses ({0})'}" Margin="0,5,0,0" />
+                                    <ListBox x:Name="CapturedList" ItemsSource="{Binding CapturedPoses}"
+                                             SelectedItem="{Binding SelectedCapture, Mode=TwoWay}"
+                                             MouseDoubleClick="RenameCaptureOnDoubleClick" SelectionChanged="ScrollToCapture"
+                                             ToolTip="Double-click or press F2 to rename. Delete removes the selected pose."
+                                             DisplayMemberPath="Label" MaxHeight="130" Margin="0,4,0,0" />
+                                    <WrapPanel Margin="0,5,0,0">
+                                        <Button Content="Capture Pose" Margin="0,2,6,2" Padding="8,4" Command="{Binding CapturePoseCommand}"
+                                                ToolTip="Capture the body pose and optional item binding for Pose Pack Generator." />
+                                        <Button Content="Remove" Margin="0,2,6,2" Padding="8,4" Command="{Binding RemoveCaptureCommand}"
+                                                CommandParameter="{Binding SelectedItem, ElementName=CapturedList}" />
+                                    </WrapPanel>
+                                    <TextBlock Text="{Binding SourceRigLabel}" Margin="0,5,0,2" />
+                                    <TextBlock Text="Target rig for all captured poses" />
+                                    <ComboBox ItemsSource="{Binding TargetRigs}" SelectedIndex="{Binding TargetRigIndex, Mode=TwoWay}"
+                                              IsEnabled="{Binding CanRetarget}" />
+                                    <WrapPanel Visibility="{Binding IsRetargeting, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                        <CheckBox Content="Preserve target bone lengths" IsChecked="{Binding PreserveLengths}" Margin="0,3,10,2"
+                                                  ToolTip="Use target rest positions and keep pelvis movement. Disable to copy source translations." />
+                                        <CheckBox Content="Preserve attachment transforms" IsChecked="{Binding PreserveAttachments}" Margin="0,3,0,2"
+                                                  ToolTip="Keep local WeaponLeft and WeaponRight transforms, including baked offsets. Disable to use target rest transforms." />
+                                    </WrapPanel>
+                                    <WrapPanel>
+                                        <Button Content="Preview output" Click="PreviewCaptures" Margin="0,2,6,2" Padding="8,4" />
+                                        <Button Content="Save .anims…" Click="SaveCaptures" Margin="0,2,6,2" Padding="8,4" />
+                                        <Button Content="Add to .anims…" Click="AddCaptures" Margin="0,2,0,2" Padding="8,4" />
+                                    </WrapPanel>
+                                    <WrapPanel IsEnabled="{Binding HasSelectedCapture}">
+                                        <Button Content="Rename" Command="{Binding RenameCaptureCommand}" Margin="0,2,6,2" Padding="8,4" />
+                                        <Button Content="Duplicate" Command="{Binding DuplicateCaptureCommand}" Margin="0,2,6,2" Padding="8,4" />
+                                        <Button Content="Move up" Command="{Binding MoveCaptureCommand}" CommandParameter="Up" Margin="0,2,6,2" Padding="8,4" />
+                                        <Button Content="Move down" Command="{Binding MoveCaptureCommand}" CommandParameter="Down" Margin="0,2,6,2" Padding="8,4" />
+                                    </WrapPanel>
+                                    <WrapPanel>
+                                        <Button Content="Go to source frame" Command="{Binding GoToSourceFrameCommand}" Margin="0,2,6,2" Padding="8,4" />
+                                        <Button Content="Clear all" Command="{Binding ClearCapturesCommand}" Margin="0,2,6,2" Padding="8,4" />
+                                    </WrapPanel>
+                                    <TextBlock Text="{Binding SelectedCapture.SourceFrame}" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding CaptureStatus}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                </StackPanel>
+                            </Expander>
+                            <Expander Margin="0,5,0,0" IsExpanded="True"
+                                      Visibility="{Binding ShowPropsPanel, Converter={StaticResource BooleanToVisibilityConverter}}">
                                 <Expander.Header>
                                     <TextBlock Text="Props" FontWeight="SemiBold" />
                                 </Expander.Header>
                                 <StackPanel Margin="5,3,3,5">
-                                    <CheckBox Content="Photo Mode props" IsChecked="{Binding UsePhotoMode}"
+                                    <CheckBox Content="Photo Mode props" Visibility="{Binding HasWeaponSlot, Converter={StaticResource BooleanToVisibilityConverter}}" IsChecked="{Binding UsePhotoMode}"
                                               ToolTip="Replace automatic scene and workspot props. Explicit mesh entries still take priority." />
                                     <StackPanel Visibility="{Binding UsePhotoMode, Converter={StaticResource BooleanToVisibilityConverter}}">
                                         <ComboBox Margin="0,5,0,0" ItemsSource="{Binding PhotoOptions}"
@@ -172,7 +246,7 @@
                                         </ComboBox>
                                         <WrapPanel Margin="0,4,0,0">
                                             <CheckBox Content="Left hand" Margin="0,3,10,3" VerticalAlignment="Center"
-                                                      IsChecked="{Binding PhotoLeft}"
+                                                      IsChecked="{Binding PhotoLeft}" Visibility="{Binding HasBothWeaponSlots, Converter={StaticResource BooleanToVisibilityConverter}}"
                                                       ToolTip="Preview slot for manual items and type filters. Fixed configs use their own slot." />
                                             <Button Content="Preview" Command="{Binding UsePhotoItemCommand}"
                                                     Margin="0,2,6,2" Padding="8,4" />
@@ -211,7 +285,7 @@
                                         <WrapPanel Margin="0,4,0,6">
                                             <Button Content="Reset" Command="{Binding ResetPhotoOffsetCommand}"
                                                     Margin="0,2,6,2" Padding="8,4" />
-                                            <Button Content="Apply to animation" Click="ApplyPhotoPose" Margin="0,2,0,2" Padding="8,4"
+                                            <Button Content="Apply to animation" IsEnabled="{Binding IsSourcePreview}" Click="ApplyPhotoPose" Margin="0,2,0,2" Padding="8,4"
                                                     ToolTip="Apply pasted bones and the static offset to this clip. Use Save or Save As to write the document." />
                                         </WrapPanel>
                                     </StackPanel>
@@ -221,16 +295,21 @@
                                         IsChecked="{Binding UseFoundProps}"
                                         Visibility="{Binding HasFoundProps, Converter={StaticResource BooleanToVisibilityConverter}}"
                                         ToolTip="Show the props found for the selected animation (its equip actions, the workspots and scenes that play it, or a guess), besides the ones entered below" />
-                                    <StackPanel Margin="12,0,0,3">
-                                        <StackPanel.Style>
-                                            <Style TargetType="StackPanel">
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding UsePhotoMode}" Value="True">
-                                                        <Setter Property="Visibility" Value="Collapsed" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </StackPanel.Style>
+                                    <Expander Header="Detected objects" IsExpanded="True"
+                                              IsEnabled="{Binding UseFoundProps}"
+                                              Visibility="{Binding HasFoundProps, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                        <ItemsControl ItemsSource="{Binding PropToggles}" Margin="5,2">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <CheckBox IsChecked="{Binding Visible, Mode=TwoWay}" ToolTip="{Binding Source}" Margin="0,2">
+                                                        <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+                                                    </CheckBox>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </Expander>
+                                    <StackPanel Margin="12,0,0,3"
+                                                Visibility="{Binding HasTimedProps, Converter={StaticResource BooleanToVisibilityConverter}}">
                                         <CheckBox Content="Show props before pickup" IsChecked="{Binding ShowPropsBeforePickup}"
                                                   ToolTip="Show timed props at their first pickup position until the hand reaches them." />
                                         <CheckBox Content="Keep released props visible" IsChecked="{Binding KeepReleasedPropsVisible}"
@@ -257,42 +336,32 @@
                                         ToolTip="Props held or carried in the animation (a weapon, a bottle, a phone...), separated by ';', each as 'path @ bone rot X Y Z pos X Y Z' (all but the path optional). The path is a mesh or a prop's .ent (its meshes where its components put them). The prop's root goes on the bone, as a scene attaches a prop to a performer's slot (WeaponRight / WeaponLeft); rot (degrees) and pos (meters) are an offset in the game's axes, like the scene's custom offset. Without a bone: where the animation's own equip actions put the item (their slot's bone and custom offset), else WeaponRight. Kept for the other animations of the tab. Press Enter or leave the box to apply." />
                                 </StackPanel>
                             </Expander>
-                            <Expander Margin="0,5,0,0" IsExpanded="False">
+                            <Expander Margin="0,5,0,0" IsExpanded="False" Visibility="{Binding HasFingerBones, Converter={StaticResource BooleanToVisibilityConverter}}">
                                 <Expander.Header>
                                     <TextBlock Text="Hand pose transfer" FontWeight="SemiBold" />
                                 </Expander.Header>
                                 <StackPanel Margin="5,3,3,5">
                                     <TextBlock TextWrapping="Wrap" Text="Copy the current frame. Paste onto the same side of a matching rig." />
                                     <WrapPanel Margin="0,6,0,0">
-                                        <CheckBox Content="Left hand" IsChecked="{Binding TransferLeft}" Margin="0,2,10,2"
+                                        <CheckBox Content="Left hand" IsChecked="{Binding TransferLeft}" Visibility="{Binding HasBothFingerSides, Converter={StaticResource BooleanToVisibilityConverter}}" Margin="0,2,10,2"
                                                   ToolTip="Unchecked copies the right hand." />
                                         <CheckBox Content="Fingers" IsChecked="{Binding TransferFingers}" Margin="0,2,10,2" />
                                         <CheckBox Content="Wrist" IsChecked="{Binding TransferWrist}" Margin="0,2,10,2" />
                                         <CheckBox Content="Forearm" IsChecked="{Binding TransferForearm}" Margin="0,2,10,2" />
-                                        <CheckBox Content="Attachment position" IsChecked="{Binding TransferPosition}" Margin="0,2,10,2" />
-                                        <CheckBox Content="Attachment rotation" IsChecked="{Binding TransferRotation}" Margin="0,2,10,2" />
+                                        <CheckBox Content="Attachment position" Visibility="{Binding HasWeaponSlot, Converter={StaticResource BooleanToVisibilityConverter}}" IsChecked="{Binding TransferPosition}" Margin="0,2,10,2" />
+                                        <CheckBox Content="Attachment rotation" Visibility="{Binding HasWeaponSlot, Converter={StaticResource BooleanToVisibilityConverter}}" IsChecked="{Binding TransferRotation}" Margin="0,2,10,2" />
                                     </WrapPanel>
                                     <WrapPanel Margin="0,5,0,0">
                                         <Button Content="Copy" Command="{Binding CopyHandPoseCommand}" Margin="0,2,6,2" Padding="8,4" />
                                         <Button Content="Paste" Command="{Binding PasteHandPoseCommand}" Margin="0,2,6,2" Padding="8,4" />
                                         <Button Content="Reset" Command="{Binding ResetHandPoseCommand}" Margin="0,2,6,2" Padding="8,4" />
-                                        <Button Content="Apply to animation" Click="ApplyPhotoPose" Margin="0,2,0,2" Padding="8,4"
+                                        <Button Content="Apply to animation" IsEnabled="{Binding IsSourcePreview}" Click="ApplyPhotoPose" Margin="0,2,0,2" Padding="8,4"
                                                 ToolTip="Apply static channels of the selected clip, including any active Photo Mode offset." />
                                     </WrapPanel>
                                     <TextBlock Text="{Binding HandStatus}" TextWrapping="Wrap" Margin="0,4,0,0" />
                                 </StackPanel>
                             </Expander>
-                            <!-- a vehicle has no deformation rig -->
-                            <StackPanel>
-                                <StackPanel.Style>
-                                    <Style TargetType="StackPanel">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsVehicle}" Value="True">
-                                                <Setter Property="Visibility" Value="Collapsed" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </StackPanel.Style>
+                            <StackPanel Visibility="{Binding ShowDeformationRig, Converter={StaticResource BooleanToVisibilityConverter}}">
                                 <TextBlock
                                     Margin="0,6,0,0"
                                     Text="Deformation rig"
