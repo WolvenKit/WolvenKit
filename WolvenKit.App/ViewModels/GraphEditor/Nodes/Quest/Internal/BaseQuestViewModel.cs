@@ -13,7 +13,9 @@ namespace WolvenKit.App.ViewModels.GraphEditor.Nodes.Quest;
 
 public abstract class BaseQuestViewModel : GraphEditor.NodeViewModel, IRefreshableDetails
 {
-    public override uint UniqueId { get; }
+    public override uint UniqueId => Data is questNodeDefinition questNode
+        ? questNode.Id
+        : (uint)Data.GetHashCode();
 
     public Brush Background { get; protected set; }
     public Brush ContentBackground { get; protected set; }
@@ -25,23 +27,13 @@ public abstract class BaseQuestViewModel : GraphEditor.NodeViewModel, IRefreshab
 
     protected BaseQuestViewModel(graphGraphNodeDefinition graphGraphNodeDefinition) : base(graphGraphNodeDefinition)
     {
-        // Use the actual quest node ID if available, otherwise fall back to hash code
-        if (graphGraphNodeDefinition is questNodeDefinition questNode)
-        {
-            UniqueId = questNode.Id;
-        }
-        else
-        {
-            UniqueId = (uint)graphGraphNodeDefinition.GetHashCode();
-        }
-        
         // Detect if this is a player node
         DetectPlayerNode(graphGraphNodeDefinition);
-        
+
         Title = FormatQuestNodeName(graphGraphNodeDefinition.GetType().Name);
         Background = GetBackgroundForNodeType(graphGraphNodeDefinition);
         ContentBackground = GetContentBackgroundForNodeType(graphGraphNodeDefinition);
-        
+
         // Check if this is a simple node type that should have uniform colors
         UpdateBackgroundsBasedOnNodeType(graphGraphNodeDefinition);
     }
@@ -66,7 +58,7 @@ public abstract class BaseQuestViewModel : GraphEditor.NodeViewModel, IRefreshab
                 IsPlayerNode = false;
                 return;
             }
-            
+
             // Check for player node patterns recursively with visited set to prevent infinite loops
             var visited = new HashSet<object>();
             IsPlayerNode = CheckForPlayerNodeRecursively(graphGraphNodeDefinition, visited);
@@ -84,7 +76,7 @@ public abstract class BaseQuestViewModel : GraphEditor.NodeViewModel, IRefreshab
     protected bool CheckForPlayerNodeRecursively(object obj, HashSet<object> visited)
     {
         if (obj == null) return false;
-        
+
         // Prevent infinite recursion by checking if we've already visited this object
         if (!visited.Add(obj)) return false;
 
@@ -99,13 +91,13 @@ public abstract class BaseQuestViewModel : GraphEditor.NodeViewModel, IRefreshab
         {
             // Check if reference contains player identifier
             var resolvedText = entityRef.Reference.GetResolvedText()!;
-            if (!string.IsNullOrEmpty(resolvedText) && 
+            if (!string.IsNullOrEmpty(resolvedText) &&
                 (resolvedText.Contains("player", StringComparison.OrdinalIgnoreCase) ||
                  resolvedText == "#player"))
             {
                 return true;
             }
-            
+
             // Check dynamic entity unique name for player
             var dynamicEntityName = entityRef.DynamicEntityUniqueName.GetResolvedText();
             if (!string.IsNullOrEmpty(dynamicEntityName) &&
@@ -171,7 +163,7 @@ public abstract class BaseQuestViewModel : GraphEditor.NodeViewModel, IRefreshab
                 if (pauseCondNode.Condition?.Chunk != null && CheckForPlayerNodeRecursively(pauseCondNode.Condition.Chunk, visited))
                     return true;
                 break;
-                
+
             case questConditionNodeDefinition condNode:
                 if (condNode.Condition?.Chunk != null && CheckForPlayerNodeRecursively(condNode.Condition.Chunk, visited))
                     return true;
@@ -189,14 +181,14 @@ public abstract class BaseQuestViewModel : GraphEditor.NodeViewModel, IRefreshab
     {
         var type = obj.GetType();
         var properties = type.GetProperties();
-        
+
         foreach (var prop in properties)
         {
             try
             {
                 // Skip properties that might cause issues
                 if (prop.Name == "Chunk" || prop.Name == "Parent") continue;
-                
+
                 var value = prop.GetValue(obj);
                 if (value != null)
                 {
@@ -209,7 +201,7 @@ public abstract class BaseQuestViewModel : GraphEditor.NodeViewModel, IRefreshab
                             return true;
                         }
                     }
-                    
+
                     // Recursively check the property value
                     if (CheckForPlayerNodeRecursively(value, visited))
                         return true;
@@ -221,7 +213,7 @@ public abstract class BaseQuestViewModel : GraphEditor.NodeViewModel, IRefreshab
                 continue;
             }
         }
-        
+
         return false;
     }
 
@@ -259,10 +251,10 @@ public abstract class BaseQuestViewModel : GraphEditor.NodeViewModel, IRefreshab
             {
                 return GraphNodeStyling.GetBackgroundForQuestNodeType(questNode);
             }
-            
+
             return new SolidColorBrush((Color)ColorConverter.ConvertFromString("#33666666"));
         }
-        
+
         return new SolidColorBrush((Color)ColorConverter.ConvertFromString("#33666666")); // Default darker gray tint
     }
 
@@ -274,10 +266,10 @@ public abstract class BaseQuestViewModel : GraphEditor.NodeViewModel, IRefreshab
             {
                 return GraphNodeStyling.GetContentBackgroundForQuestNodeType(questNode);
             }
-            
+
             return new SolidColorBrush((Color)ColorConverter.ConvertFromString("#11666666"));
         }
-        
+
         return new SolidColorBrush((Color)ColorConverter.ConvertFromString("#11666666")); // Very subtle default gray tint
     }
 
@@ -293,17 +285,17 @@ public abstract class BaseQuestViewModel : GraphEditor.NodeViewModel, IRefreshab
     {
         // Create a new Details dictionary to trigger UI updates
         var tempDetails = new Dictionary<string, string>();
-        
+
         // Repopulate details from the underlying quest node data
         PopulateDetailsInto(tempDetails);
-        
+
         // Replace the Details dictionary to trigger WPF binding updates
         Details = tempDetails;
-        
+
         // Also refresh the title in case it depends on the data
         UpdateTitle();
         OnPropertyChanged(nameof(Title));
-        
+
         // Re-detect player node status in case the data changed
         DetectPlayerNode((graphGraphNodeDefinition)Data);
         OnPropertyChanged(nameof(IsPlayerNode));
@@ -317,11 +309,11 @@ public abstract class BaseQuestViewModel : GraphEditor.NodeViewModel, IRefreshab
     {
         // Re-detect player node status in case the data changed
         DetectPlayerNode((graphGraphNodeDefinition)Data);
-        
+
         // Update title
         UpdateTitle();
         OnPropertyChanged(nameof(Title));
-        
+
         // Refresh details
         RefreshDetails();
     }
@@ -347,9 +339,9 @@ public abstract class BaseQuestViewModel : GraphEditor.NodeViewModel, IRefreshab
     /// </summary>
     protected override void UpdateTitle()
     {
-        // Format quest node titles properly  
+        // Format quest node titles properly
         Title = FormatQuestNodeName(Data.GetType().Name);
-        
+
         // Also notify about player node properties in case they changed
         OnPropertyChanged(nameof(IsPlayerNode));
     }
@@ -357,7 +349,7 @@ public abstract class BaseQuestViewModel : GraphEditor.NodeViewModel, IRefreshab
     private void UpdateBackgroundsBasedOnNodeType(graphGraphNodeDefinition node)
     {
         // Simple logical/control nodes that should have uniform colors
-        if (node is questLogicalAndNodeDefinition or questLogicalXorNodeDefinition or questLogicalHubNodeDefinition or 
+        if (node is questLogicalAndNodeDefinition or questLogicalXorNodeDefinition or questLogicalHubNodeDefinition or
             questDeletionMarkerNodeDefinition or questFlowControlNodeDefinition)
         {
             ContentBackground = Background;
