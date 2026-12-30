@@ -635,10 +635,32 @@ public abstract partial class StringHelper
             return "";
         }
 
-        var ret = "";
-        ret = $"{string.Join(", ", variantStates
+        var ret = $"{string.Join(", ", variantStates
             .Where(v => !string.IsNullOrEmpty(v.Name.GetResolvedText()))
             .Select(v => $"{v.Name.GetResolvedText()}: {Stringify(v.Show, true)}"))}";
+
+        return ret;
+    }
+
+    public static string Stringify(scnAnimationRid animRid)
+    {
+        if (animRid.Animation.Chunk is animAnimation anim && anim.Name.GetResolvedText() is string name &&
+            name != string.Empty)
+        {
+            return name;
+        }
+
+        return "";
+    }
+
+    public static string Stringify(CArray<scnAnimationRid> anims)
+    {
+        if (anims.Count == 0)
+        {
+            return "";
+        }
+
+        var ret = $"{string.Join(", ", anims.Select(Stringify).Where(v => !string.IsNullOrEmpty(v)))}";
 
         return ret;
     }

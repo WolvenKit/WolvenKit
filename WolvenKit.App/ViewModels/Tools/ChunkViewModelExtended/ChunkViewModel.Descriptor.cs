@@ -722,6 +722,12 @@ public partial class ChunkViewModel
             case scnSceneGraphNode sgn:
                 Descriptor = sgn.NodeId.Id.ToString();
                 return;
+            case scnRidTag tag:
+                Descriptor = tag.Signature.GetResolvedText();
+                return;
+            case scnAnimationRid animRid:
+                Descriptor = StringHelper.Stringify(animRid);
+                return;
             case Multilayer_Layer layer:
                 Descriptor = StringHelper.Stringify(layer.Material.DepotPath, true);
                 break;
