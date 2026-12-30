@@ -1,0 +1,6 @@
+changes:
+    - type: "fixed"
+      packages: ["App"]
+      pr-number: 3391
+      author: "manavortex"
+      description: "Project -> Clean up -> Remove unused voiceover map entries does exactly this, so that unused .wem files show up in Find Unused Files."
