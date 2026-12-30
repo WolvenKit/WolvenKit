@@ -1180,6 +1180,14 @@ public partial class ChunkViewModel
             case scnlocVariantId variantId:
                 Value = variantId.Ruid.ToString();
                 break;
+            case scnRidTag tag:
+                Value = tag.SerialNumber.SerialNumber.ToString();
+                IsValueExtrapolated = true;
+                return;
+            case CArray<scnAnimationRid> animArray:
+                Value = StringHelper.Stringify(animArray);
+                IsValueExtrapolated = true;
+                return;
             case CArray<CName> cNames:
                 Value = StringHelper.Stringify(cNames);
                 IsValueExtrapolated = cNames.Count != 0;

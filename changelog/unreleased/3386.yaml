@@ -1,0 +1,5 @@
+- type: "fixed"
+    packages: ["Modkit"]
+    pr-number: 3386
+    author: "kainotoa"
+    description: "fixed the simd bone count aligment for reading the simd animation buffers where extra joints are present in the buffer"
