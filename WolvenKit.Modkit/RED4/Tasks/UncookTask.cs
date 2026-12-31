@@ -146,8 +146,10 @@ public partial class ConsoleFunctions
             exportArgs.Get<MeshExportArgs>().LodFilter = true;
         }
 
-        exportArgs.Get<GeneralExportArgs>().MaterialRepositoryPath = string.IsNullOrEmpty(options.meshExportMaterialRepo) ? outDir.FullName : options.meshExportMaterialRepo;
-        exportArgs.Get<MeshExportArgs>().MaterialRepo = string.IsNullOrEmpty(options.meshExportMaterialRepo) ? outDir.FullName : options.meshExportMaterialRepo;
+        // IsUncooked compares the repo path with absolute file paths, so it must be absolute too
+        var materialRepo = string.IsNullOrEmpty(options.meshExportMaterialRepo) ? outDir.FullName : Path.GetFullPath(options.meshExportMaterialRepo);
+        exportArgs.Get<GeneralExportArgs>().MaterialRepositoryPath = materialRepo;
+        exportArgs.Get<MeshExportArgs>().MaterialRepo = materialRepo;
 
         exportArgs.Get<OpusExportArgs>().UseMod = true;
         exportArgs.Get<OpusExportArgs>().SelectedForExport = options.opusHashes ?? [];
