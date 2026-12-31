@@ -2,6 +2,7 @@
 using WolvenKit.App.Services;
 using WolvenKit.App.ViewModels.Documents;
 using WolvenKit.App.ViewModels.Shell;
+using WolvenKit.Common;
 using WolvenKit.Common.Interfaces;
 using WolvenKit.Common.Services;
 using WolvenKit.Core.Interfaces;
@@ -20,6 +21,7 @@ public class DocumentTabViewmodelFactory : IDocumentTabViewmodelFactory
     private readonly IModTools _modTools;
     private readonly GeometryCacheService _geometryCacheService;
     private readonly IModifierViewStateService _modifierSvc;
+    private readonly IArchiveManager _archiveManager;
 
     public DocumentTabViewmodelFactory(
         ILoggerService loggerService,
@@ -28,7 +30,8 @@ public class DocumentTabViewmodelFactory : IDocumentTabViewmodelFactory
         IGameControllerFactory gameController,
         IModTools modTools,
         GeometryCacheService geometryCacheService,
-        IModifierViewStateService modifierSvc)
+        IModifierViewStateService modifierSvc,
+        IArchiveManager archiveManager)
     {
         _loggerService = loggerService;
         _parserService = parserService;
@@ -37,6 +40,7 @@ public class DocumentTabViewmodelFactory : IDocumentTabViewmodelFactory
         _modTools = modTools;
         _geometryCacheService = geometryCacheService;
         _modifierSvc = modifierSvc;
+        _archiveManager = archiveManager;
     }
 
     public RDTInkTextureAtlasViewModel RDTInkTextureAtlasViewModel(inkTextureAtlas atlas, RedDocumentViewModel file) => new(atlas, file);
@@ -61,4 +65,7 @@ public class DocumentTabViewmodelFactory : IDocumentTabViewmodelFactory
 
     public RDTMeshViewModel RDTMeshViewModel(entEntityTemplate data, RedDocumentViewModel file)
         => new(data, file, _settingsManager, _gameController, _loggerService, _modTools, _geometryCacheService, _modifierSvc);
+
+    public RDTAnimationPreviewViewModel RDTAnimationPreviewViewModel(animAnimSet data, RedDocumentViewModel file)
+        => new(data, file, _loggerService, _modTools, _archiveManager);
 }
