@@ -12,6 +12,26 @@ namespace WolvenKit.UnitTests
         #region OperatingSystem Tests
 
         [DataTestMethod]
+        [DataRow("a/b", "a_b")]
+        [DataRow(@"a\b", "a_b")]
+        [DataRow("a:b?c", "a_b_c")]
+        [DataRow("CON", "_CON")]
+        [DataRow("com1.test", "_com1.test")]
+        [DataRow("LPT² .txt", "_LPT² .txt")]
+        [DataRow("...", "_")]
+        [DataRow("file . ", "file")]
+        [DataRow("normal.json", "normal.json")]
+        public void WindowsFileNameRules(string input, string expected)
+        {
+            var name = FilepathValidationTools.SanitizeOsFileName(input, windows: true, replacement: "_");
+            Assert.AreEqual(expected, name);
+            Assert.AreEqual(input == expected, FilepathValidationTools.IsOsFileNameValid(input, windows: true));
+            Assert.IsTrue(FilepathValidationTools.IsOsFileNameValid(name, windows: true));
+            Assert.AreEqual(FilepathValidationTools.SanitizeOsFileName(input),
+                FilepathValidationTools.SanitizeOsFileName(input, windows: false));
+        }
+
+        [DataTestMethod]
         [DataRow("valid/path/file.txt", true)]
         [DataRow("valid\\path\\file.txt", true)]
         [DataRow("invalid|path.txt", false)]

@@ -1,0 +1,6 @@
+changes:
+    - type: "added"
+      packages: ["Nuget Packages"]
+      pr-number: 3401
+      author: "Ametis81"
+      description: "WolvenKit.Core now lets developers validate and sanitize filenames using Windows rules on any platform, including checks for reserved device names and invalid characters."
