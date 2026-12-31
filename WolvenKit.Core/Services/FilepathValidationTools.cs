@@ -12,6 +12,29 @@ public static class FilepathValidationTools
 {
     #region OperatingSystem
 
+    private static readonly Regex InvalidWindowsName = new(@"[\x00-\x1f<>:""/\\|?*]");
+    private static readonly Regex WindowsDevice = new(@"^(CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³]) *(\.|$)",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    /// <summary>Use Windows leaf-name rules even when running on another platform.</summary>
+    public static bool IsOsFileNameValid(string filename, bool windows) =>
+        !windows ? IsOsFileNameValid(filename) :
+        !string.IsNullOrWhiteSpace(filename) && filename == filename.Trim().TrimEnd('.') &&
+        !InvalidWindowsName.IsMatch(filename) && !WindowsDevice.IsMatch(filename);
+
+    /// <summary>Windows mode treats the entire input as a single name, replacing separators in place.</summary>
+    public static string SanitizeOsFileName(string filename, bool windows, string replacement = "")
+    {
+        if (!windows) return SanitizeOsFileName(filename, replacement);
+        if (InvalidWindowsName.IsMatch(replacement))
+        {
+            throw new System.ArgumentException("Invalid Windows filename replacement.", nameof(replacement));
+        }
+
+        var name = InvalidWindowsName.Replace(filename, _ => replacement).Trim().TrimEnd('.', ' ');
+        return name.Length == 0 || WindowsDevice.IsMatch(name) ? "_" + name : name;
+    }
+
     /// <summary>
     /// A set of characters that are considered invalid in operating system file paths.
     /// </summary>
