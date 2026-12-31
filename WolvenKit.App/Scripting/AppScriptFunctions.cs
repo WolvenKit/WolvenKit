@@ -383,10 +383,8 @@ public class AppScriptFunctions : ScriptFunctions
                         resourcePath = entryStr;
                     }
 
-                    var fileEntry = _archiveManager.GetGameArchives()
-                        .SelectMany(x => x.Files.Values)
-                        .Cast<FileEntry>()
-                        .FirstOrDefault(x => x.NameHash64 == resourcePath);
+                    var lookup = _archiveManager.Lookup(resourcePath, ArchiveManagerScope.Basegame);
+                    var fileEntry = lookup.HasValue ? lookup.Value as FileEntry : null;
 
                     if (fileEntry is not { })
                     {
@@ -487,7 +485,7 @@ public class AppScriptFunctions : ScriptFunctions
             return;
         }
 
-        var fileDict = new Dictionary<FileInfo, GlobalExportArgs>();
+        var fileDict = new Dictionary<string, (FileInfo File, GlobalExportArgs Args)>(StringComparer.OrdinalIgnoreCase);
         foreach (var entry in fileList)
         {
             if (entry is IList settingsPair)
@@ -514,17 +512,45 @@ public class AppScriptFunctions : ScriptFunctions
             _loggerService.Warning($"\"{entry}\" is not a valid entry");
         }
 
-        Parallel.ForEach(fileDict, (kvp) =>
+        if (fileDict.Count == 0)
         {
-            if (kvp.Value.Get<MeshExportArgs>().MeshExporter == MeshExporterType.REDmod)
+            return;
+        }
+
+        var modDir = new DirectoryInfo(proj.ModDirectory);
+        var rawDir = new DirectoryInfo(proj.RawDirectory);
+        var parallelOptions = new ParallelOptions
+        {
+            MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount - 1, 1, 16)
+        };
+
+        _importExportHelper.ClearFileLookup();
+        try
+        {
+            Parallel.ForEach(fileDict.Values, parallelOptions, item =>
             {
-                Task.Run(() => _importExportHelper.Export(new DirectoryInfo(proj.ModDirectory), kvp.Key, new DirectoryInfo(proj.RawDirectory), kvp.Value.Get<MeshExportArgs>()));
-            }
-            else
-            {
-                Task.Run(() => _importExportHelper.Export(kvp.Key, kvp.Value, new DirectoryInfo(proj.ModDirectory), new DirectoryInfo(proj.RawDirectory)));
-            }
-        });
+                try
+                {
+                    if (item.Args.Get<MeshExportArgs>().MeshExporter == MeshExporterType.REDmod)
+                    {
+                        _importExportHelper.Export(modDir, item.File, rawDir, item.Args.Get<MeshExportArgs>()).GetAwaiter().GetResult();
+                    }
+                    else
+                    {
+                        _importExportHelper.Export(item.File, item.Args, modDir, rawDir).GetAwaiter().GetResult();
+                    }
+                }
+                catch (Exception ex)
+                {
+                    _loggerService.Error($"Failed to export \"{item.File.Name}\": {ex.Message}");
+                    _loggerService.Debug(ex.ToString());
+                }
+            });
+        }
+        finally
+        {
+            _importExportHelper.ClearFileLookup();
+        }
 
         void AddFile(string filePath, ScriptObject? settings = null)
         {
@@ -544,7 +570,7 @@ public class AppScriptFunctions : ScriptFunctions
             var globalExport = settings != null ? GetGlobalExportArgs(settings) : new GlobalExportArgs();
             _importExportHelper.Finalize(globalExport);
 
-            fileDict.Add(fileInfo, globalExport);
+            fileDict[fileInfo.FullName] = (fileInfo, globalExport);
         }
     }
 

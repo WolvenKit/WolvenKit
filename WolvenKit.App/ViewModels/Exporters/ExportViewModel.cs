@@ -107,29 +107,46 @@ public partial class ExportViewModel : AbstractImportExportViewModel
             .ToList();
         total = toBeExported.Count;
 
-        await Parallel.ForEachAsync(toBeExported, async (item, cancellationToken) =>
+        // Save any open dirty files once on the UI thread instead of marshaling per worker iteration
+        await Application.Current.Dispatcher.InvokeAsync(() =>
         {
-            await Application.Current.Dispatcher.InvokeAsync(() => _appViewModel.SaveFile(item.BaseFile));
-
-            if (await ExportSingleAsync(item, projectArchive))
+            foreach (var item in toBeExported)
             {
-                Interlocked.Increment(ref successful);
+                _appViewModel.SaveFile(item.BaseFile);
             }
-            else
-            {
-                lock (failedItems)
-                {
-                    failedItems.Add(item.BaseFile);
-                }
-            }
-
-            Interlocked.Increment(ref progress);
-            _progressService.Report(progress / (float)total);
         });
 
-        IsProcessing = false;
+        var parallelOptions = new ParallelOptions
+        {
+            MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount - 1, 1, 16)
+        };
 
-        _progressService.IsIndeterminate = false;
+        try
+        {
+            await Parallel.ForEachAsync(toBeExported, parallelOptions, async (item, cancellationToken) =>
+            {
+                if (await ExportSingleAsync(item, projectArchive))
+                {
+                    Interlocked.Increment(ref successful);
+                }
+                else
+                {
+                    lock (failedItems)
+                    {
+                        failedItems.Add(item.BaseFile);
+                    }
+                }
+
+                Interlocked.Increment(ref progress);
+                _progressService.Report(progress / (float)total);
+            });
+        }
+        finally
+        {
+            _importExportHelper.ClearFileLookup();
+            IsProcessing = false;
+            _progressService.IsIndeterminate = false;
+        }
 
         if (successful > 0)
         {
@@ -179,7 +196,9 @@ public partial class ExportViewModel : AbstractImportExportViewModel
             return;
         }
 
-        var files = Directory.GetFiles(_projectManager.ActiveProject.ModDirectory, "*", SearchOption.AllDirectories).Where(ImportExportHelper.CanExportFilepath);
+        var files = Directory.GetFiles(_projectManager.ActiveProject.ModDirectory, "*", SearchOption.AllDirectories)
+            .Where(ImportExportHelper.CanExportFilepath)
+            .ToList();
 
         // do not refresh if the files are the same
         if (Enumerable.SequenceEqual(Items.Select(x => x.BaseFile), files))
@@ -189,14 +208,24 @@ public partial class ExportViewModel : AbstractImportExportViewModel
 
         _progressService.IsIndeterminate = true;
 
-        Items.Clear();
-        foreach (var filePath in files)
+        var viewModels = await Task.Run(() =>
         {
-            if (!Items.Any(x => x.BaseFile.Equals(filePath)))
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var list = new List<ExportableItemViewModel>(files.Count);
+            foreach (var filePath in files)
             {
-                var vm = await Task.Run(() => new ExportableItemViewModel(filePath));
-                Items.Add(vm);
+                if (seen.Add(filePath))
+                {
+                    list.Add(new ExportableItemViewModel(filePath));
+                }
             }
+            return list;
+        });
+
+        Items.Clear();
+        foreach (var vm in viewModels)
+        {
+            Items.Add(vm);
         }
 
         ProcessAllCommand.NotifyCanExecuteChanged();

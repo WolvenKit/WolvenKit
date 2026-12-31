@@ -70,7 +70,7 @@ public partial class ConsoleFunctions
         {
             case DirectoryInfo directory:
                 var result = await _modTools.ImportFolder(directory, settings, outDirectory);
-                return result ? ERROR_GENERAL_ERROR : 0;
+                return result ? 0 : ERROR_GENERAL_ERROR;
             case FileInfo file:
                 var rawRelative = new RedRelativePath(file.Directory.NotNull(), file.GetRelativePath(file.Directory));
                 // check if the file can be directly imported
