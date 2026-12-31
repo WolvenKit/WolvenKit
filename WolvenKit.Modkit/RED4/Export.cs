@@ -50,15 +50,12 @@ namespace WolvenKit.Modkit.RED4
 
                 var ext = Path.GetExtension(cr2wFile.FullName).TrimStart('.');
 
-                // read file
-                using var fs = new FileStream(cr2wFile.FullName, FileMode.Open, FileAccess.Read);
-                using var br = new BinaryReader(fs);
-
-                args.Get<WemExportArgs>().FileName = cr2wFile.FullName;
-
                 var relPath = cr2wFile.FullName.RelativePath(basedir);
 
-                return UncookBuffers(fs, relPath, args, rawOutDir, forceBuffers);
+                // read file
+                using var fs = new FileStream(cr2wFile.FullName, FileMode.Open, FileAccess.Read);
+
+                return UncookBuffers(fs, relPath, args, rawOutDir, forceBuffers, cr2wFile.FullName);
             }
             catch(System.Exception e)
             {

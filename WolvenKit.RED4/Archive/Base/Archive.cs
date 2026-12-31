@@ -7,6 +7,9 @@ namespace WolvenKit.RED4.Archive;
 
 public class Archive : ICyberGameArchive, IDisposable
 {
+    private static readonly HashSet<string> s_cookedFormats = new(Enum.GetNames<ECookedFileFormat>(), StringComparer.OrdinalIgnoreCase);
+
+    private readonly object _mmfLock = new();
     private MemoryMappedFile? _mmf;
 
     private bool _disposed;
@@ -48,32 +51,41 @@ public class Archive : ICyberGameArchive, IDisposable
 
     #region methods
 
-    public MemoryMappedViewStream GetViewStream(ulong offset, uint size)
+    private MemoryMappedFile GetOrCreateMemoryMappedFile()
     {
-        _mmf ??= MemoryMappedFile.CreateFromFile(ArchiveAbsolutePath, FileMode.Open, null, 0, MemoryMappedFileAccess.Read);
-        return _mmf.CreateViewStream((long)offset, size, MemoryMappedFileAccess.Read);
-    }
-
-    public void ReleaseFileHandle()
-    {
-        if (_mmf != null)
+        var mmf = _mmf;
+        if (mmf != null)
         {
-            _mmf.Dispose();
-            _mmf = null;
+            return mmf;
+        }
+
+        lock (_mmfLock)
+        {
+            _mmf ??= MemoryMappedFile.CreateFromFile(ArchiveAbsolutePath, FileMode.Open, null, 0, MemoryMappedFileAccess.Read);
+            return _mmf;
         }
     }
 
-    public void ExtractFile(IGameFile gameFile, Stream output)
+    public MemoryMappedViewStream GetViewStream(ulong offset, uint size) =>
+        GetOrCreateMemoryMappedFile().CreateViewStream((long)offset, size, MemoryMappedFileAccess.Read);
+
+    public void ReleaseFileHandle()
     {
-        _mmf ??= MemoryMappedFile.CreateFromFile(ArchiveAbsolutePath, FileMode.Open, null, 0, MemoryMappedFileAccess.Read);
-        CopyFileToStream(output, gameFile.Key, false, _mmf);
+        lock (_mmfLock)
+        {
+            if (_mmf != null)
+            {
+                _mmf.Dispose();
+                _mmf = null;
+            }
+        }
     }
 
-    public Task ExtractFileAsync(IGameFile gameFile, Stream output)
-    {
-        _mmf ??= MemoryMappedFile.CreateFromFile(ArchiveAbsolutePath, FileMode.Open, null, 0, MemoryMappedFileAccess.Read);
-        return CopyFileToStreamAsync(output, gameFile.Key, false, _mmf);
-    }
+    public void ExtractFile(IGameFile gameFile, Stream output) =>
+        CopyFileToStream(output, gameFile.Key, false, GetOrCreateMemoryMappedFile());
+
+    public Task ExtractFileAsync(IGameFile gameFile, Stream output) =>
+        CopyFileToStreamAsync(output, gameFile.Key, false, GetOrCreateMemoryMappedFile());
 
     /// <summary>
     ///
@@ -88,10 +100,7 @@ public class Archive : ICyberGameArchive, IDisposable
         }
 
         var hasBuffers = (archiveItem.SegmentsEnd - archiveItem.SegmentsStart) > 1;
-
-        var values = Enum.GetNames(typeof(ECookedFileFormat));
-        var b = values.Any(e => e == archiveItem.Extension[1..]) || hasBuffers;
-        return b;
+        return hasBuffers || (archiveItem.Extension.Length > 1 && s_cookedFormats.Contains(archiveItem.Extension[1..]));
     }
 
     /// <summary>
@@ -100,11 +109,8 @@ public class Archive : ICyberGameArchive, IDisposable
     /// <param name="stream"></param>
     /// <param name="hash"></param>
     /// <param name="decompressBuffers"></param>
-    public void CopyFileToStream(Stream stream, ulong hash, bool decompressBuffers)
-    {
-        using var mmf = MemoryMappedFile.CreateFromFile(ArchiveAbsolutePath, FileMode.Open, null, 0, MemoryMappedFileAccess.Read);
-        CopyFileToStream(stream, hash, decompressBuffers, mmf);
-    }
+    public void CopyFileToStream(Stream stream, ulong hash, bool decompressBuffers) =>
+        CopyFileToStream(stream, hash, decompressBuffers, GetOrCreateMemoryMappedFile());
 
     /// <summary>
     ///
@@ -139,11 +145,8 @@ public class Archive : ICyberGameArchive, IDisposable
     /// <param name="stream"></param>
     /// <param name="hash"></param>
     /// <param name="decompressBuffers"></param>
-    public async Task CopyFileToStreamAsync(Stream stream, ulong hash, bool decompressBuffers)
-    {
-        using var mmf = MemoryMappedFile.CreateFromFile(ArchiveAbsolutePath, FileMode.Open, null, 0, MemoryMappedFileAccess.Read);
-        await CopyFileToStreamAsync(stream, hash, decompressBuffers, mmf);
-    }
+    public Task CopyFileToStreamAsync(Stream stream, ulong hash, bool decompressBuffers) =>
+        CopyFileToStreamAsync(stream, hash, decompressBuffers, GetOrCreateMemoryMappedFile());
 
     /// <summary>
     ///
@@ -194,7 +197,6 @@ public class Archive : ICyberGameArchive, IDisposable
             var size = offsetEntry.Size;
             vs.DecompressAndCopySegment(outStream, zSize, size);
         }
-        vs.Dispose();
     }
 
     /// <summary>
@@ -217,7 +219,6 @@ public class Archive : ICyberGameArchive, IDisposable
             var size = offsetEntry.Size;
             await vs.DecompressAndCopySegmentAsync(outStream, zSize, size);
         }
-        await vs.DisposeAsync();
     }
 
     #region IDisposable

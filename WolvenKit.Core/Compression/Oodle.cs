@@ -1,4 +1,5 @@
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -300,34 +301,39 @@ public static class Oodle
                 var headerSize = stream.ReadStruct<uint>();
                 if (headerSize != size)
                 {
-                    // don't throw but use the KARK header size
-                    //throw new DecompressionException($"Buffer size doesn't match size in info table. {headerSize} vs {size}");
                     size = headerSize;
                 }
 
-                //const int SPAN_LEN = 5333;//32768;
                 var length = (int)zSize - 8;
+                var outLength = (int)size;
 
-                var inputBuffer = new byte[length];
-                var read = stream.Read(inputBuffer);
-                var outBuffer = new byte[size];
-                var unpackedSize = Oodle.Decompress(inputBuffer, outBuffer);
-
-                //var inputBufferSpan = length <= SPAN_LEN
-                //    ? stackalloc byte[length]
-                //    : new byte[length];
-                //var outputBufferSpan = size <= SPAN_LEN ? stackalloc byte[(int)size] : new byte[size];
-
-                //stream.Read(inputBufferSpan);
-
-                //var unpackedSize = Oodle.Decompress(inputBufferSpan, outputBufferSpan);
-                if (unpackedSize != size)
+                var inputBuffer = ArrayPool<byte>.Shared.Rent(length);
+                var outBuffer = ArrayPool<byte>.Shared.Rent(outLength);
+                try
                 {
-                    throw new DecompressionException($"Unpacked size {unpackedSize} doesn't match real size {size}.");
-                }
+                    stream.ReadExactly(inputBuffer, 0, length);
+                    long unpackedSize;
+                    unsafe
+                    {
+                        fixed (byte* pIn = inputBuffer)
+                        fixed (byte* pOut = outBuffer)
+                        {
+                            unpackedSize = Oodle.Decompress(pIn, length, pOut, outLength);
+                        }
+                    }
 
-                //outStream.Write(outputBufferSpan);
-                outStream.Write(outBuffer);
+                    if (unpackedSize != size)
+                    {
+                        throw new DecompressionException($"Unpacked size {unpackedSize} doesn't match real size {size}.");
+                    }
+
+                    outStream.Write(outBuffer, 0, outLength);
+                }
+                finally
+                {
+                    ArrayPool<byte>.Shared.Return(inputBuffer);
+                    ArrayPool<byte>.Shared.Return(outBuffer);
+                }
             }
             else
             {
@@ -360,24 +366,39 @@ public static class Oodle
                 var headerSize = stream.ReadStruct<uint>();
                 if (headerSize != size)
                 {
-                    // don't throw but use the KARK header size
-                    // throw new DecompressionException($"Buffer size doesn't match size in info table. {headerSize} vs {size}");
                     size = headerSize;
                 }
 
-                var inputBuffer = new byte[(int)zSize - 8];
+                var length = (int)zSize - 8;
+                var outLength = (int)size;
 
-                var read = stream.Read(inputBuffer);
-                var outputBuffer = new byte[size];
-
-                var unpackedSize = await Task.Run(() => Oodle.Decompress(inputBuffer, outputBuffer));
-
-                if (unpackedSize != size)
+                var inputBuffer = ArrayPool<byte>.Shared.Rent(length);
+                var outputBuffer = ArrayPool<byte>.Shared.Rent(outLength);
+                try
                 {
-                    throw new DecompressionException($"Unpacked size {unpackedSize} doesn't match real size {size}.");
-                }
+                    await stream.ReadExactlyAsync(inputBuffer.AsMemory(0, length));
+                    long unpackedSize;
+                    unsafe
+                    {
+                        fixed (byte* pIn = inputBuffer)
+                        fixed (byte* pOut = outputBuffer)
+                        {
+                            unpackedSize = Oodle.Decompress(pIn, length, pOut, outLength);
+                        }
+                    }
 
-                outStream.Write(outputBuffer);
+                    if (unpackedSize != size)
+                    {
+                        throw new DecompressionException($"Unpacked size {unpackedSize} doesn't match real size {size}.");
+                    }
+
+                    await outStream.WriteAsync(outputBuffer.AsMemory(0, outLength));
+                }
+                finally
+                {
+                    ArrayPool<byte>.Shared.Return(inputBuffer);
+                    ArrayPool<byte>.Shared.Return(outputBuffer);
+                }
             }
             else
             {

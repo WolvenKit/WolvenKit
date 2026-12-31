@@ -652,8 +652,10 @@ namespace WolvenKit.RED4.CR2W.Archive
 
         public IGameFile? GetGameFile(ResourcePath path, bool includeMods = true, bool includeProject = true)
         {
+            var hash = (ulong)path;
+
             // check if the file is in the project archive
-            if (includeProject && ProjectArchive != null && ProjectArchive.Files.TryGetValue(path, out var projectFile))
+            if (includeProject && ProjectArchive != null && ProjectArchive.Files.TryGetValue(hash, out var projectFile))
             {
                 projectFile.Scope = ArchiveManagerScope.LocalProject;
                 return projectFile;
@@ -662,33 +664,27 @@ namespace WolvenKit.RED4.CR2W.Archive
             // check if the file is in a mod archive
             if (includeMods)
             {
-                var modFile = GetModArchives()
-                    .Select(x => x.Files)
-                    .Where(x => x.ContainsKey(path))
-                    .Select(x => x[path])
-                    .FirstOrDefault();
-
-                if (modFile != null)
+                foreach (var archive in GetModArchives())
                 {
-                    modFile.Scope = ArchiveManagerScope.Mods;
-                    return modFile;
+                    if (archive.Files.TryGetValue(hash, out var modFile))
+                    {
+                        modFile.Scope = ArchiveManagerScope.Mods;
+                        return modFile;
+                    }
                 }
             }
 
             // check if the file is in a base archive
-            var baseFile = GetGameArchives()
-                .Select(x => x.Files)
-                .Where(x => x.ContainsKey(path))
-                .Select(x => x[path])
-                .FirstOrDefault();
-
-
-            if (baseFile != null)
+            foreach (var archive in GetGameArchives())
             {
-                baseFile.Scope = ArchiveManagerScope.Basegame;
+                if (archive.Files.TryGetValue(hash, out var baseFile))
+                {
+                    baseFile.Scope = ArchiveManagerScope.Basegame;
+                    return baseFile;
+                }
             }
 
-            return baseFile; // this can be null
+            return null;
         }
 
         public CR2WFile? GetCR2WFile(ResourcePath path, bool includeMods = true, bool includeProject = true)

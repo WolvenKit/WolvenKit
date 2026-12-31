@@ -103,10 +103,9 @@ public partial class CR2WReader
             return EFileReadErrorCodes.Malformed;
         }
 
-        file = new CR2WFile() { Info = info };
-
         if (result == EFileReadErrorCodes.UnsupportedVersion)
         {
+            file = new CR2WFile() { Info = info };
             return result;
         }
 

@@ -63,16 +63,13 @@ namespace WolvenKit.Modkit.RED4
 
             var progress = 0;
 
-            // check hashes before parallel unbundling
-            for (var i = 0; i < finalMatchesList.Count; i++)
-            {
-                var item = finalMatchesList[i];
-                _hashService.Contains(item.Key);
-            }
-
             var archive = ar as Archive;
+            var parallelOptions = new ParallelOptions
+            {
+                MaxDegreeOfParallelism = System.Math.Clamp(System.Environment.ProcessorCount - 1, 1, 16)
+            };
 
-            Parallel.ForEach(finalMatchesList, info =>
+            Parallel.ForEach(finalMatchesList, parallelOptions, info =>
             {
                 var extracted = ExtractSingle(ar, info.NameHash64, outDir, decompressBuffers);
 
