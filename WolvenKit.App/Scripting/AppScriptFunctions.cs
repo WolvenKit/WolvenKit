@@ -399,6 +399,26 @@ public class AppScriptFunctions : ScriptFunctions
 
                 prop.SetValue(exportArgs, lst);
             }
+            else if (prop.PropertyType == typeof(List<uint>))
+            {
+                if (scriptSettingsObject[name] is not IList rawValues)
+                {
+                    throw new WolvenKitException(0x2000, $"Setting \"{name}\" needs to be an array of unsigned integers");
+                }
+
+                var values = new List<uint>();
+                foreach (var value in rawValues)
+                {
+                    if (value is null)
+                    {
+                        throw new WolvenKitException(0x2000, $"Setting \"{name}\" needs to be an array of unsigned integers");
+                    }
+
+                    values.Add(Convert.ToUInt32(value, System.Globalization.CultureInfo.InvariantCulture));
+                }
+
+                prop.SetValue(exportArgs, values);
+            }
             else
             {
                 prop.SetValue(exportArgs, scriptSettingsObject[name]);
