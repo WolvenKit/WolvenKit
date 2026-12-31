@@ -55,6 +55,19 @@ public static class TypeGlobal
             }
         }
 
+        if (e is InvalidRTTIEventArgs { ExpectedType: "shadowsShadowCastingMode", ActualType: "Bool" } e3)
+        {
+            // Files cooked for game 1.x store castShadows/castLocalShadows as a Bool; since 2.0 it is
+            // shadowsShadowCastingMode. true -> Always, false -> Never.
+            var orgBool = (bool)(CBool)e3.Value!;
+
+            e3.Value = (CEnum<Enums.shadowsShadowCastingMode>)(orgBool ? Enums.shadowsShadowCastingMode.Always : Enums.shadowsShadowCastingMode.Never);
+
+            Logger?.Warning($"Invalid in wolven rtti for \"{e3.PropertyName}\": [Expected: \"{e3.ExpectedType}\" | Got: \"{e3.ActualType}\"], converted {orgBool} to {(orgBool ? "Always" : "Never")}");
+
+            return true;
+        }
+
         if (e is InvalidEnumValueEventArgs e2)
         {
             if (System.Activator.CreateInstance(e2.EnumType) is not Enum value)
