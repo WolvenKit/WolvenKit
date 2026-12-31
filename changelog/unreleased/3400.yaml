@@ -1,0 +1,6 @@
+changes:
+    - type: "fixed"
+      packages: ["App"]
+      pr-number: 3400
+      author: "Ametis81"
+      description: "WolvenKit now warns you if it cannot check for script or template updates at startup and keeps your installed copies if an update fails."
