@@ -507,6 +507,10 @@ public static class YamlHelper
                     itemName = itemName.Replace($"$({iKey})", $"{i[iKey]}");
                 }
 
+                if (itemName == itemKey || ret[itemKey].Contains(itemName))
+                {
+                    continue;
+                }
                 ret[itemKey].Add(itemName);
             }
         }

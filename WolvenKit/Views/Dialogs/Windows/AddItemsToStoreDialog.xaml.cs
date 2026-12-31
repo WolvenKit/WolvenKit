@@ -1,6 +1,6 @@
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Linq;
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
 using System.Windows;
@@ -23,16 +23,14 @@ namespace WolvenKit.Views.Dialogs.Windows
         private static bool s_selfUpdating = true;
 
 
-        public AddItemsToStoreDialog(Cp77Project project, ISettingsManager settings, List<string> itemCodes)
+        public AddItemsToStoreDialog(Cp77Project project, ISettingsManager settings,
+            Func<List<string>> generateItemCodes)
         {
             InitializeComponent();
 
-            if (itemCodes.Count == 0)
-            {
-                itemCodes.AddRange(s_lastItemCodes);
-            }
-            ViewModel = new AddItemsToStoreDialogViewModel(project, settings, itemCodes, s_rememberValues, s_lastYamlFile,
-                s_lastRedsFile, s_selfUpdating);
+            // s_lastItemCodes is empty unless the user ticked "Remember values"
+            ViewModel = new AddItemsToStoreDialogViewModel(project, settings, [.. s_lastItemCodes], generateItemCodes,
+                s_rememberValues, s_lastYamlFile, s_lastRedsFile, s_selfUpdating);
 
             DataContext = ViewModel;
 
@@ -159,5 +157,7 @@ namespace WolvenKit.Views.Dialogs.Windows
             CloseDialogue(false);
         }
 
+        private void GenerateFromModButton_Click(object sender, RoutedEventArgs e) =>
+            ViewModel?.AddGeneratedItemCodes();
     }
 }

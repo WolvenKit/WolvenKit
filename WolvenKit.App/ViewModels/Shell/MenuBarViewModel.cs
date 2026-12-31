@@ -83,7 +83,12 @@ public partial class MenuBarViewModel : ObservableObject
 
         foreach (var file in files)
         {
-            allItems.AddRange(YamlHelper.GetItemRecordsFromYaml(Path.Join(project.ResourcesDirectory, file)));
+            var itemsFromFile = YamlHelper.GetItemRecordsFromYaml(Path.Join(project.ResourcesDirectory, file));
+            itemsFromFile.Keys.ToList().ForEach(key =>
+            {
+                allItems.TryAdd(key, []);
+                allItems[key].AddRange(itemsFromFile[key]);
+            });
         }
 
         return allItems.Where(x => x.Value.Count > 0).ToDictionary(x => x.Key, x => x.Value);

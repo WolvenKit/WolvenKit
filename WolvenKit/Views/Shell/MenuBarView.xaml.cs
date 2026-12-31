@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using System.Reactive.Disposables;
 using System.Windows;
@@ -308,11 +309,13 @@ public partial class MenuBarView : ReactiveUserControl<MenuBarViewModel>
             return;
         }
 
-        var itemCodes = vm.GenerateItemCodesFromYaml().SelectMany((k) => k.Value)
-            .Where(k => !string.IsNullOrWhiteSpace(k)).ToList();
-        var dialogVm = Interactions.AddItemsToStore((project, _mainViewModel.SettingsManager, itemCodes));
+        var dialogVm = Interactions.AddItemsToStore((project, _mainViewModel.SettingsManager, GenerateItemCodes));
 
         vm.AddItemCodesToFiles(dialogVm);
+        return;
+
+        List<string> GenerateItemCodes() => vm.GenerateItemCodesFromYaml().SelectMany((k) => k.Value)
+            .Where(k => !string.IsNullOrWhiteSpace(k)).ToList();
     }
 
 
