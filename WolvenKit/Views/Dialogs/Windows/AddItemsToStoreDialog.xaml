@@ -11,6 +11,7 @@
     Width="{DynamicResource WolvenKitDialogWidthMedium}"
     MinWidth="{DynamicResource WolvenKitDialogWidthSmall}"
     MinHeight="{DynamicResource WolvenKitDialogHeightSmall}"
+    MaxHeight="{DynamicResource WolvenKitDialogHeightMedium}"
     Background="{DynamicResource BackgroundColor_Control}"
     SizeToContent="WidthAndHeight"
     DataContext="{Binding RelativeSource={RelativeSource Self},
@@ -65,7 +66,7 @@
                     <RowDefinition Height="5" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="5" />
-                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
                     <RowDefinition Height="5" />
                 </Grid.RowDefinitions>
 
