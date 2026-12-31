@@ -158,7 +158,8 @@ public partial class AppViewModel : ObservableObject /*, IAppViewModel*/
         ScriptService.SuppressLogOutput = true;
         var redExtensions = Enum.GetNames<ERedExtension>().ToList();
         var code = await File.ReadAllTextAsync(_fileValidationScript.Path);
-
+        var lastActiveDocument = ActiveDocument;
+        
         foreach (var file in filesToValidate)
         {
             var fileExtension = file.Extension.TrimStart('.').ToLower();
@@ -173,6 +174,9 @@ public partial class AppViewModel : ObservableObject /*, IAppViewModel*/
                 continue;
             }
 
+            lastActiveDocument = ActiveDocument;
+            ActiveDocument = fileViewModel;
+
             _loggerService.Info($"Scanning {ActiveProject.GetRelativePath(file.FileName)}");
             try
             {
@@ -182,7 +186,11 @@ public partial class AppViewModel : ObservableObject /*, IAppViewModel*/
             {
                 _loggerService.Error(err.Message);
             }
+
+            ActiveDocument = lastActiveDocument;
         }
+
+        ActiveDocument = lastActiveDocument;
 
         foreach (var file in resourceFilesToValidate)
         {
