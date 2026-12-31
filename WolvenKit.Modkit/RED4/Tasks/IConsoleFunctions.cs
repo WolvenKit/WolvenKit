@@ -14,7 +14,7 @@ namespace CP77Tools.Tasks
             string regex, ETextConvertFormat format, bool print);
 
         public int ExportTask(FileSystemInfo[] path, ExportTaskOptions options);
-        public Task<int> ImportTask(FileSystemInfo[] path, DirectoryInfo outDir, bool keep);
+        public Task<int> ImportTask(FileSystemInfo[] path, DirectoryInfo outDir, bool keep, string? gamepath = null);
         public int ConflictsTask(DirectoryInfo path, bool structured);
         public int OodleTask(FileInfo path, FileInfo outpath, bool decompress, bool compress);
         public int PackTask(DirectoryInfo[] path, DirectoryInfo outpath);
