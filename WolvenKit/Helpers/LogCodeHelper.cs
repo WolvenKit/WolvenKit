@@ -31,12 +31,15 @@ public static class LogCodeHelper
         s_mapping.Add(0x3001,
             "https://wiki.redmodding.org/cyberpunk-2077-modding/for-mod-creators/core-mods-explained/archivexl/archivexl-resource-patching");
         s_mapping.Add(0x3002,
-            "https://wiki.redmodding.org/wolvenkit/wolvenkit-app/error-codes##id-0x3002-resources-plugin");
+            "https://wiki.redmodding.org/wolvenkit/wolvenkit-app/error-codes#id-0x3002-resources-plugin");
 
         // 4: project stuff
         s_mapping.Add(0x4001, "https://wiki.redmodding.org/wolvenkit/wolvenkit-app/settings#additional-mod-directory");
         s_mapping.Add(0x4002, "https://wiki.redmodding.org/wolvenkit/wolvenkit-app/settings#game-executable-.exe-path");
         s_mapping.Add(0x4003, "https://wiki.redmodding.org/wolvenkit/wolvenkit-app/usage/wolvenkit-projects");
+
+        // System resource updates
+        s_mapping.Add(0x5003, "https://github.com/WolvenKit/Wolvenkit-Resources");
 
         // 5: everything else
         s_mapping.Add(0x5000, "https://wiki.redmodding.org/wolvenkit/wolvenkit-app/error-codes#id-0x5000-invalid-settings");
