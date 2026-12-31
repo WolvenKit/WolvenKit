@@ -335,7 +335,15 @@ public partial class MaterialExtractor
                         // If we ran into an exception when parsing a key/value pair, fall back to default values
                         if (Enum.TryParse<MaterialResourcePathKey>(key, out var enumValue))
                         {
-                            ExtractResource(DefaultMaterials.GetResourceReference(enumValue), "");
+                            // the default resource can fail to extract too; that must not abort the whole material export
+                            try
+                            {
+                                ExtractResource(DefaultMaterials.GetResourceReference(enumValue), "");
+                            }
+                            catch (Exception ex)
+                            {
+                                _loggerService.Warning($"Could not extract the default resource for material parameter {key}: {ex.Message}");
+                            }
                             mergedMaterial.Data![key] = DefaultMaterials.FilePaths[enumValue];
                         }
                         else

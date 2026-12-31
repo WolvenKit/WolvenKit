@@ -1068,10 +1068,10 @@ namespace WolvenKit.Modkit.RED4
                 {
                     ParseMaterials(cr2w, outfile, meshExportArgs.MaterialRepo, meshesinfo, eUncookExtension);
                 }
-                catch
+                catch (Exception e)
                 {
                     _loggerService.Error(
-                        $"Failed to export materials from {cr2w.MetaData.FileName}. You can disable this in the settings.");
+                        $"Failed to export materials from {cr2w.MetaData.FileName}. You can disable this in the settings. ({e.GetType().Name}: {e.Message})");
                 }
             }
 
