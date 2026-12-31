@@ -452,6 +452,13 @@ namespace WolvenKit.RED4.CR2W.Archive
 
             _progressService.Completed();
 
+            // set relative paths, as LoadAdditionalModArchives does (the conflicts command names archives by them)
+            var gameRoot = di.Parent.Parent.FullName;
+            foreach (var archive in GetModArchives())
+            {
+                archive.ArchiveRelativePath ??= Path.GetRelativePath(gameRoot, archive.ArchiveAbsolutePath);
+            }
+
             IsManagerLoading = false;
             IsManagerLoaded = true;
         }
