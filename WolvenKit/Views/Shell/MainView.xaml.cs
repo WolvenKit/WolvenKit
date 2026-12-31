@@ -262,7 +262,7 @@ namespace WolvenKit.Views.Shell
 
                 Interactions.AddItemsToStore = (args) =>
                 {
-                    var dialog = new AddItemsToStoreDialog(args.project, args.settings, args.itemCodes);
+                    var dialog = new AddItemsToStoreDialog(args.project, args.settings, args.generateItemCodes);
                     if (dialog.ShowDialog() != true)
                     {
                         return null;

@@ -336,10 +336,12 @@ public static class Interactions
         project => throw new NotImplementedException();
 
     /// <summary>
-    /// Shows dialogue to add item codes to .reds store and vendor yaml
+    /// Shows dialogue to add item codes to .reds store and vendor yaml.
+    /// <c>generateItemCodes</c> reads the item codes from the mod's yaml files.
     /// </summary>
     public static
-        Func<(Cp77Project project, ISettingsManager settings, List<string> itemCodes), AddItemsToStoreDialogViewModel>
+        Func<(Cp77Project project, ISettingsManager settings, Func<List<string>> generateItemCodes),
+            AddItemsToStoreDialogViewModel>
         AddItemsToStore
     {
         get;

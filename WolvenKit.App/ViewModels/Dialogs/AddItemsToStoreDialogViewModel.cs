@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -12,6 +13,7 @@ namespace WolvenKit.App.ViewModels.Dialogs;
 public partial class AddItemsToStoreDialogViewModel : ObservableObject
 {
     private readonly ISettingsManager _settings;
+    private readonly Func<List<string>> _generateItemCodes;
 
     [ObservableProperty] private List<string> _itemCodes = [];
 
@@ -36,9 +38,10 @@ public partial class AddItemsToStoreDialogViewModel : ObservableObject
     public string YamlDropdownLabel => UseSelfUpdatingAtelierStore ? "Add to .yaml file" : "Vendor's .yaml file";
 
     public AddItemsToStoreDialogViewModel(Cp77Project project, ISettingsManager settings, List<string> itemCodes,
-        bool rememberValues, string prevYamlPath, string prevRedsPath, bool selfUpdating)
+        Func<List<string>> generateItemCodes, bool rememberValues, string prevYamlPath, string prevRedsPath, bool selfUpdating)
     {
         _settings = settings;
+        _generateItemCodes = generateItemCodes;
         _atelierRecord = settings.ModderCustomAtelierRecord ?? string.Empty;
 
         RememberValues = rememberValues;
@@ -92,6 +95,11 @@ public partial class AddItemsToStoreDialogViewModel : ObservableObject
         Validate();
         base.OnPropertyChanged(e);
     }
+
+    /// <summary>
+    /// Adds the item codes from the mod's yaml files to the current ones, without duplicates.
+    /// </summary>
+    public void AddGeneratedItemCodes() => ItemCodes = ItemCodes.Union(_generateItemCodes()).ToList();
 
     // turns out that pasting into a syncfusion textbox doesn't trigger the update event -.-
     public void Validate() => IsFinishEnabled = CanSave();

@@ -11,6 +11,7 @@
     Width="{DynamicResource WolvenKitDialogWidthMedium}"
     MinWidth="{DynamicResource WolvenKitDialogWidthSmall}"
     MinHeight="{DynamicResource WolvenKitDialogHeightSmall}"
+    MaxHeight="{DynamicResource WolvenKitDialogHeightMedium}"
     Background="{DynamicResource BackgroundColor_Control}"
     SizeToContent="WidthAndHeight"
     DataContext="{Binding RelativeSource={RelativeSource Self},
@@ -65,7 +66,7 @@
                     <RowDefinition Height="5" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="5" />
-                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
                     <RowDefinition Height="5" />
                 </Grid.RowDefinitions>
 
@@ -160,6 +161,16 @@
                     Foreground="{DynamicResource ContentForeground}"
                     FontSize="{DynamicResource WolvenKitFontSubTitle}"
                     Content="Item Codes (separate with , or new line)" />
+
+                <Button
+                    x:Name="GenerateFromModButton"
+                    Grid.Row="10"
+                    Grid.Column="0"
+                    Grid.ColumnSpan="2"
+                    HorizontalAlignment="Right"
+                    Content="Generate from mod"
+                    ToolTip="Add the item codes from the .yaml files in this mod"
+                    Click="GenerateFromModButton_Click" />
 
                 <controls:TextboxAsList
                     x:Name="ItemCodesTextBox"

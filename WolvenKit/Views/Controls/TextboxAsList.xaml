@@ -35,6 +35,7 @@
                        RelativeSource={RelativeSource AncestorType={x:Type controls:TextboxAsList}},
                        Mode=TwoWay,
                        UpdateSourceTrigger=PropertyChanged}"
+        VerticalScrollBarVisibility="Auto"
         TextWrapping="{Binding TextWrapping,
                                RelativeSource={RelativeSource AncestorType={x:Type controls:TextboxAsList}}}"
         Watermark="{Binding Watermark,
