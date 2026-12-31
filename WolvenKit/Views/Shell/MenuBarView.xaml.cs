@@ -350,7 +350,7 @@ public partial class MenuBarView : ReactiveUserControl<MenuBarViewModel>
                 var item = new MenuItem
                 {
                     Header = theme.DisplayName,
-                    Icon = ThemeListHelper.CreateSwatch(themeService, theme),
+                    Icon = themeService.CreateSwatch(theme),
                     FontWeight = ReferenceEquals(theme, current) ? FontWeights.SemiBold : FontWeights.Normal,
                     ToolTip = string.IsNullOrEmpty(theme.Description) ? null : theme.Description
                 };

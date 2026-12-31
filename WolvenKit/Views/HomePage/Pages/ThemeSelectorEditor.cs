@@ -170,7 +170,7 @@ namespace WolvenKit.Views.HomePage.Pages
 
                 items.AddRange(themes.Select(t =>
                 {
-                    var (background, accent) = ThemeListHelper.GetSwatchBrushes(_themeService, t);
+                    var (background, accent) = _themeService.GetSwatchBrushes(t);
                     return new ComboBoxItem
                     {
                         Content = new ThemeItem(t.Name, t.DisplayName, background, accent),

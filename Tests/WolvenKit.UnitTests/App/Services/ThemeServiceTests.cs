@@ -297,6 +297,19 @@ public class ThemeServiceTests
 
     #endregion
 
+    [Fact]
+    public void SwatchBrushesAreFrozenAndMatchResolvedColors()
+    {
+        using var f = new Fixture();
+        var theme = f.Get(NightCity);
+        var colors = f.Service.GetSwatchColors(theme);
+        var (background, accent) = f.Service.GetSwatchBrushes(theme);
+        Assert.True(background.IsFrozen);
+        Assert.True(accent.IsFrozen);
+        Assert.Equal(colors.Background, Assert.IsType<SolidColorBrush>(background).Color);
+        Assert.Equal(colors.Accent, Assert.IsType<SolidColorBrush>(accent).Color);
+    }
+
     #region repository
 
     [Theory]

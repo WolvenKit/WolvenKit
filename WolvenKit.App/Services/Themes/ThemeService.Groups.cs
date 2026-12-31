@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 
 namespace WolvenKit.App.Services.Themes;
@@ -44,6 +46,43 @@ public sealed partial class ThemeService
 
     public (Color Background, Color Accent) GetSwatchColors(ThemeDto theme) =>
         (GetBackground(theme), ResolveAccent(theme));
+
+    public (Brush Background, Brush Accent) GetSwatchBrushes(ThemeDto theme)
+    {
+        var (background, accent) = GetSwatchColors(theme);
+        return (CreateFrozenBrush(background), CreateFrozenBrush(accent));
+    }
+
+    /// <summary>A small square in the theme's background color with a strip of its accent.</summary>
+    public FrameworkElement CreateSwatch(ThemeDto theme)
+    {
+        var (background, accentBrush) = GetSwatchBrushes(theme);
+        var accent = new Border
+        {
+            Height = 4,
+            VerticalAlignment = VerticalAlignment.Bottom,
+            Background = accentBrush
+        };
+
+        var swatch = new Border
+        {
+            Width = 16,
+            Height = 16,
+            BorderThickness = new Thickness(1),
+            Background = background,
+            Child = accent,
+            SnapsToDevicePixels = true
+        };
+        swatch.SetResourceReference(Border.BorderBrushProperty, "ForegroundColor_Grey_Dark");
+        return swatch;
+    }
+
+    public static SolidColorBrush CreateFrozenBrush(Color color)
+    {
+        var brush = new SolidColorBrush(color);
+        brush.Freeze();
+        return brush;
+    }
 
     private Color GetBackground(ThemeDto theme) =>
         ResolveEffectiveColors(theme).TryGetValue("ContentBackground", out var color)

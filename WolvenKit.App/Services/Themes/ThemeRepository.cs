@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using WolvenKit.Core.Interfaces;
 using WolvenKit.Core.Services;
 
@@ -116,7 +117,7 @@ public sealed class ThemeRepository : IThemeRepository
     /// </summary>
     private string GetFreePath(string name, string? currentPath)
     {
-        var baseName = FilepathValidationTools.SanitizeWindowsFileStem(name);
+        var baseName = GetThemeFileStem(name);
         for (var i = 1; ; i++)
         {
             var path = Path.Combine(UserThemesDirectory, (i == 1 ? baseName : $"{baseName} ({i})") + ".json");
@@ -129,6 +130,20 @@ public sealed class ThemeRepository : IThemeRepository
                 return path;
             }
         }
+    }
+
+    /// <summary>Keep a display name in one Windows filename, including text before any separators.</summary>
+    private static string GetThemeFileStem(string name)
+    {
+        // Invalid path characters alone do not cover drive separators, wildcards or device names.
+        var stem = FilepathValidationTools.SanitizeOsFileName(Regex.Replace(name, @"[\x00-\x1f<>:""/\\|?*]", "_"), "_");
+        if (stem.Length == 0)
+        {
+            return "_";
+        }
+
+        return Regex.IsMatch(stem, @"^(CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³]) *(\.|$)",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant) ? "_" + stem : stem;
     }
 
     public void Write(ThemeDto theme, string path) =>

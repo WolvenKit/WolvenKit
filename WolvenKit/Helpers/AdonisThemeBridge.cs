@@ -3,6 +3,7 @@ using System;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Media;
+using WolvenKit.App.Services.Themes;
 
 namespace WolvenKit.Helpers
 {
@@ -42,7 +43,7 @@ namespace WolvenKit.Helpers
             {
                 foreach (var key in s_toggleOffKeys)
                 {
-                    resources[key] = ThemeListHelper.CreateFrozenBrush(toggleOff.Color);
+                    resources[key] = ThemeService.CreateFrozenBrush(toggleOff.Color);
                 }
             }
 
@@ -63,7 +64,7 @@ namespace WolvenKit.Helpers
                     continue;
                 }
 
-                resources[key] = ThemeListHelper.CreateFrozenBrush(source.Color);
+                resources[key] = ThemeService.CreateFrozenBrush(source.Color);
             }
 
             var merged = app.Resources.MergedDictionaries;

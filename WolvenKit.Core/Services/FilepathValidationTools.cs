@@ -12,20 +12,6 @@ public static class FilepathValidationTools
 {
     #region OperatingSystem
 
-    /// <summary>Keep a display name in one Windows filename, including text before any separators.</summary>
-    public static string SanitizeWindowsFileStem(string name)
-    {
-        // Invalid path characters alone do not cover drive separators, wildcards or device names.
-        var stem = SanitizeOsFileName(Regex.Replace(name, @"[\x00-\x1f<>:""/\\|?*]", "_"), "_");
-        if (stem.Length == 0)
-        {
-            return "_";
-        }
-
-        return Regex.IsMatch(stem, @"^(CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³]) *(\.|$)",
-            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant) ? "_" + stem : stem;
-    }
-
     /// <summary>
     /// A set of characters that are considered invalid in operating system file paths.
     /// </summary>

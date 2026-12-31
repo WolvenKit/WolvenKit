@@ -22,6 +22,8 @@ public interface IThemeService
     IReadOnlyList<(string Group, IReadOnlyList<ThemeDto> Themes)> GetThemeGroups();
 
     (Color Background, Color Accent) GetSwatchColors(ThemeDto theme);
+    (Brush Background, Brush Accent) GetSwatchBrushes(ThemeDto theme);
+    FrameworkElement CreateSwatch(ThemeDto theme);
 
     ThemeKeyCatalog Catalog { get; }
 

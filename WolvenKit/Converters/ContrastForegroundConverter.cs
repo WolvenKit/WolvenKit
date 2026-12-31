@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Windows.Data;
 using System.Windows.Media;
+using WolvenKit.App.Services.Themes;
 using WolvenKit.App.ViewModels.Dialogs;
 
 namespace WolvenKit.Converters;
@@ -13,8 +14,8 @@ namespace WolvenKit.Converters;
 /// </summary>
 public class ContrastForegroundConverter : IValueConverter
 {
-    private static readonly Brush s_dark = Helpers.ThemeListHelper.CreateFrozenBrush(Colors.Black);
-    private static readonly Brush s_light = Helpers.ThemeListHelper.CreateFrozenBrush(Colors.White);
+    private static readonly Brush s_dark = ThemeService.CreateFrozenBrush(Colors.Black);
+    private static readonly Brush s_light = ThemeService.CreateFrozenBrush(Colors.White);
 
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {

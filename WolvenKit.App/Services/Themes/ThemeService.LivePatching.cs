@@ -185,9 +185,7 @@ public sealed partial class ThemeService
             return;
         }
 
-        var brush = new SolidColorBrush(color);
-        brush.Freeze();
-        element.Resources[key] = brush;
+        element.Resources[key] = CreateFrozenBrush(color);
     }
 
     /// <summary>

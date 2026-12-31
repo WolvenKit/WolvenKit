@@ -1,4 +1,5 @@
 using System.Windows.Threading;
+using System.Windows.Media;
 using WolvenKit.App.Services.Themes;
 using System.Reactive.Disposables;
 using System.Windows;
@@ -50,6 +51,41 @@ namespace WolvenKit.Views.HomePage
             QueueThemeRefresh();
         }
 
+        // Inactive tab content is detached from the selected content presenter.
+        // Measure it once it is attached again, including the skinned child controls.
+        private static void RefreshWhenLoaded(FrameworkElement page)
+        {
+            page.Loaded -= OnPageLoaded;
+            if (page.IsLoaded)
+            {
+                InvalidatePage(page);
+            }
+            else
+            {
+                page.Loaded += OnPageLoaded;
+            }
+        }
+
+        private static void OnPageLoaded(object sender, RoutedEventArgs e)
+        {
+            var page = (FrameworkElement)sender;
+            page.Loaded -= OnPageLoaded;
+            InvalidatePage(page);
+        }
+
+        private static void InvalidatePage(DependencyObject node)
+        {
+            if (node is UIElement element)
+            {
+                element.InvalidateMeasure();
+                element.InvalidateVisual();
+            }
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
+            {
+                InvalidatePage(VisualTreeHelper.GetChild(node, i));
+            }
+        }
+
         private void QueueThemeRefresh()
         {
             if (!_themePending || _themeQueued || !IsVisible) return;
@@ -66,6 +102,11 @@ namespace WolvenKit.Views.HomePage
                     WelcomeHost.Child = new Pages.WelcomePageView(welcome.ViewModel);
                 if (PluginsHost.Child is Pages.PluginsToolView plugins)
                     PluginsHost.Child = new Pages.PluginsToolView(plugins.ViewModel);
+
+                foreach (TabItem tab in HomeTabs.Items)
+                {
+                    if (tab.Content is FrameworkElement page) RefreshWhenLoaded(page);
+                }
             }));
         }
 
