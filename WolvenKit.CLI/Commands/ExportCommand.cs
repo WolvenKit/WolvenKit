@@ -1,6 +1,8 @@
+using System;
 using System.CommandLine;
 using System.CommandLine.NamingConventionBinder;
 using System.IO;
+using System.Linq;
 using CP77Tools.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -46,7 +48,8 @@ internal class ExportCommand : CommandBase
         }
 
         var meshExportArgs = serviceProvider.GetService<IOptions<MeshExportArgs>>();
-        if (meshExportArgs?.Value is { withMaterials: true } && gamepath == null)
+        // withMaterials defaults to true, so only ask for --gamepath when a mesh can actually be exported
+        if (meshExportArgs?.Value is { withMaterials: true } && gamepath == null && path.Any(MayContainMeshes))
         {
             logger.Error("Exporting mesh files with materials requires \"--gamepath\" to be set");
             return ConsoleFunctions.ERROR_BAD_ARGUMENTS;
@@ -61,4 +64,11 @@ internal class ExportCommand : CommandBase
             forcebuffers = forcebuffers
         });
     }
+
+    private static bool MayContainMeshes(FileSystemInfo info) => info switch
+    {
+        FileInfo f => f.Extension.Equals(".mesh", StringComparison.OrdinalIgnoreCase),
+        DirectoryInfo d => d.Exists && d.EnumerateFiles("*.mesh", SearchOption.AllDirectories).Any(),
+        _ => false
+    };
 }
