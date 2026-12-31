@@ -26,10 +26,12 @@ internal class ImportCommand : CommandBase
 
         AddOption(new Option<bool>(new[] { "--keep", "-k" }, "Keep existing CR2W files intact and only append the buffer."));
 
-        SetInternalHandler(CommandHandler.Create<FileSystemInfo[], string, bool, IHost>(Action));
+        AddOption(new Option<string>(new[] { "--gamepath", "-gp" }, "Path to the Cyberpunk 2077 directory. Needed to import .anims (the rig is read from the game archives)."));
+
+        SetInternalHandler(CommandHandler.Create<FileSystemInfo[], string, bool, string, IHost>(Action));
     }
 
-    private Task<int> Action(FileSystemInfo[] path, string outpath, bool keep, IHost host)
+    private Task<int> Action(FileSystemInfo[] path, string outpath, bool keep, string gamepath, IHost host)
     {
         var serviceProvider = host.Services;
         var logger = serviceProvider.GetRequiredService<ILoggerService>();
@@ -41,6 +43,6 @@ internal class ImportCommand : CommandBase
         }
 
         var consoleFunctions = serviceProvider.GetRequiredService<ConsoleFunctions>();
-        return consoleFunctions.ImportTask(path, string.IsNullOrEmpty(outpath) ? null : new DirectoryInfo(outpath), keep);
+        return consoleFunctions.ImportTask(path, string.IsNullOrEmpty(outpath) ? null : new DirectoryInfo(outpath), keep, gamepath);
     }
 }

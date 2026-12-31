@@ -19,12 +19,24 @@ public partial class ConsoleFunctions
     /// <param name="path">Files or folders to import</param>
     /// <param name="outDir">Outdirectory to create redengine files in</param>
     /// <param name="keep">use existing redengine files in outdirectory</param>
-    public async Task<int> ImportTask(FileSystemInfo[] path, DirectoryInfo outDir, bool keep)
+    public async Task<int> ImportTask(FileSystemInfo[] path, DirectoryInfo outDir, bool keep, string? gamepath = null)
     {
         if (path == null || path.Length < 1)
         {
             _loggerService.Error("Please fill in an input path.");
             return ERROR_BAD_ARGUMENTS;
+        }
+
+        // .anims import looks the rig up in the loaded game archives, which `import` never loaded
+        if (!string.IsNullOrEmpty(gamepath))
+        {
+            var exePath = new FileInfo(Path.Combine(gamepath, "bin", "x64", "Cyberpunk2077.exe"));
+            if (!exePath.Exists)
+            {
+                _loggerService.Error($"Cyberpunk2077.exe not found under {gamepath}");
+                return ERROR_BAD_ARGUMENTS;
+            }
+            _archiveManager.LoadGameArchives(exePath);
         }
 
         var result = 0;
