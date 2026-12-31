@@ -16,6 +16,7 @@ public partial class ConsoleFunctions
         List<ConflictEntry> Losing
     );
 
+    // Winning: ModIndex is the archive this one beats. Losing: ModIndex is the archive that wins.
     public record class ConflictEntry(ulong Hash, int ModIndex);
 
     public record class ResolvedConflicts(
@@ -23,7 +24,7 @@ public partial class ConsoleFunctions
         List<ResolvedConflictEntry> Losing
     );
 
-    public record class ResolvedConflictEntry(string? FileName, string ModName);
+    public record class ResolvedConflictEntry(string Hash, string? FileName, string ModName);
 
     public int ConflictsTask(DirectoryInfo path, bool structured)
     {
@@ -51,90 +52,80 @@ public partial class ConsoleFunctions
         }
 
         var legacyModsDir = new DirectoryInfo(Path.Combine(path.FullName, "archive", "pc", "mod"));
-        if (!legacyModsDir.Exists)
+        var redModsDir = new DirectoryInfo(Path.Combine(path.FullName, "mods"));
+        if (!legacyModsDir.Exists && !redModsDir.Exists)
         {
-            _loggerService.Info("No legacy mods loaded");
+            _loggerService.Info("No mods loaded");
             return 0;
         }
 
         #endregion
 
         _archiveManager.LoadModArchives(gameExe, false);
-        var mods = _archiveManager.GetModArchives().ToList();
+        var mods = GetArchiveLoadOrder(legacyModsDir, redModsDir, _archiveManager.GetModArchives().ToList());
 
-        // TODO get correct redmod load order
+        string NameOf(IGameArchive archive) =>
+            archive.ArchiveRelativePath ?? Path.GetRelativePath(path.FullName, archive.ArchiveAbsolutePath);
 
-        var conflictsDict = new Dictionary<IGameArchive, Conflicts>();
-        foreach (var mod in mods)
+        // The game uses the FIRST archive in load order that contains a file; every later copy is ignored.
+        var owners = new Dictionary<ulong, List<int>>();
+        for (var i = 0; i < mods.Count; i++)
         {
-            conflictsDict.Add(mod, new Conflicts(new(), new()));
+            foreach (var hash in mods[i].Files.Keys)
+            {
+                if (!owners.TryGetValue(hash, out var list))
+                {
+                    list = new List<int>();
+                    owners.Add(hash, list);
+                }
+                list.Add(i);
+            }
         }
 
-        for (var i = 1; i < mods.Count; i++)
+        var conflicts = mods.Select(_ => new Conflicts(new(), new())).ToList();
+        var conflictingFiles = 0;
+        foreach (var (hash, indices) in owners)
         {
-            var mod = mods[i];
-            var modFiles = mod.Files.Keys.ToList();
-
-            // check previous mods
-            for (var j = 0; j < i; j++)
+            if (indices.Count < 2)
             {
-                var previousMod = mods[j];
-                var previousModFiles = previousMod.Files.Keys.ToList();
-
-                // this mod is winning these conflicts against the previous mod
-                // the previous mod is losing the same conflicts against this mod
-                var winning = modFiles.Intersect(previousModFiles).ToList();
-
-                foreach (var key in winning)
-                {
-                    // add losing conflicts to previous mod
-                    if (!conflictsDict[previousMod].Losing.Contains(new(key, i)))
-                    {
-                        conflictsDict[previousMod].Losing.Add(new(key, i));
-                    }
-
-                    // add winning conflicts to current mod
-                    if (!conflictsDict[previousMod].Losing.Contains(new(key, j)))
-                    {
-                        conflictsDict[mod].Winning.Add(new(key, j));
-                    }
-                }
+                continue;
             }
+
+            conflictingFiles++;
+            var winner = indices[0];
+            foreach (var loser in indices.Skip(1))
+            {
+                conflicts[winner].Winning.Add(new(hash, loser));
+                conflicts[loser].Losing.Add(new(hash, winner));
+            }
+        }
+
+        var resolved = new List<(IGameArchive Archive, ResolvedConflicts Conflicts)>();
+        for (var i = 0; i < mods.Count; i++)
+        {
+            if (conflicts[i].Winning.Count + conflicts[i].Losing.Count == 0)
+            {
+                continue;
+            }
+
+            ResolvedConflictEntry Resolve(ConflictEntry entry) =>
+                new($"0x{entry.Hash:x16}", _hashService.Get(entry.Hash), NameOf(mods[entry.ModIndex]));
+
+            var winning = conflicts[i].Winning.Select(Resolve)
+                .OrderBy(x => x.FileName ?? x.Hash, StringComparer.Ordinal).ThenBy(x => x.ModName, StringComparer.Ordinal).ToList();
+            var losing = conflicts[i].Losing.Select(Resolve)
+                .OrderBy(x => x.FileName ?? x.Hash, StringComparer.Ordinal).ToList();
+            resolved.Add((mods[i], new ResolvedConflicts(winning, losing)));
         }
 
         // print
         if (structured)
         {
-            // json
+            // json, archives in load order
             var outDict = new Dictionary<string, ResolvedConflicts>();
-            foreach (var (archive, conflicts) in conflictsDict)
+            foreach (var (archive, archiveConflicts) in resolved)
             {
-                if (conflicts.Winning.Count + conflicts.Losing.Count == 0)
-                {
-                    continue;
-                }
-
-                outDict.Add(archive.ArchiveRelativePath, new ResolvedConflicts(new(), new()));
-
-                if (conflicts.Losing.Count > 0)
-                {
-                    foreach (var (hash, modIdx) in conflicts.Losing)
-                    {
-                        var resolvedHash = _hashService.Get(hash);
-                        var resolvedMod = mods[modIdx].ArchiveRelativePath;
-                        outDict[archive.ArchiveRelativePath].Losing.Add(new(resolvedHash, resolvedMod));
-                    }
-                }
-
-                if (conflicts.Winning.Count > 0)
-                {
-                    foreach (var (hash, modIdx) in conflicts.Winning)
-                    {
-                        var resolvedHash = _hashService.Get(hash);
-                        var resolvedMod = mods[modIdx].ArchiveRelativePath;
-                        outDict[archive.ArchiveRelativePath].Losing.Add(new(resolvedHash, resolvedMod));
-                    }
-                }
+                outDict.Add(NameOf(archive), archiveConflicts);
             }
 
             Console.WriteLine(JsonSerializer.Serialize(outDict, new JsonSerializerOptions()
@@ -145,80 +136,80 @@ public partial class ConsoleFunctions
         }
         else
         {
-            // pretty print
-            foreach (var (archive, conflicts) in conflictsDict)
+            // pretty print, archives in load order
+            Console.WriteLine($"Found {conflictingFiles} conflicting files across {resolved.Count} archives (first archive in load order wins)\n");
+
+            foreach (var (archive, archiveConflicts) in resolved)
             {
-                if (conflicts.Winning.Count + conflicts.Losing.Count == 0)
-                {
-                    continue;
-                }
+                var title = $"{NameOf(archive)}  (w: {archiveConflicts.Winning.Count}, l: {archiveConflicts.Losing.Count})";
+                Console.WriteLine(title);
+                Console.WriteLine(new string('-', title.Length));
+                Console.WriteLine();
 
-                Console.WriteLine(archive.ArchiveRelativePath);
-                for (var i = 0; i < archive.ArchiveRelativePath.Length; i++)
-                {
-                    Console.Write("-");
-                }
-                Console.WriteLine("\n");
-
-                if (conflicts.Losing.Count > 0)
-                {
-                    Console.WriteLine("\tLosing Conflicts:");
-
-                    var losing = new List<ResolvedConflictEntry>();
-                    var max1 = 0;
-                    var max2 = 0;
-
-                    foreach (var (hash, modIdx) in conflicts.Losing)
-                    {
-                        var resolvedHash = _hashService.Get(hash) ?? "";
-                        var resolvedMod = mods[modIdx].ArchiveRelativePath;
-                        losing.Add(new(resolvedHash, resolvedMod));
-
-                        max1 = Math.Max(max1, resolvedHash.Length);
-                        max2 = Math.Max(max2, resolvedMod.Length);
-                    }
-
-                    Console.ForegroundColor = ConsoleColor.Red;
-                    foreach (var (fileName, modName) in losing)
-                    {
-                        var formatted = string.Format($"\t{{0,-{max1}}}\t{{1,-{max2}}}", fileName, modName);
-                        Console.WriteLine(formatted);
-                    }
-                    Console.ResetColor();
-                    Console.WriteLine("\n");
-                }
-
-                if (conflicts.Winning.Count > 0)
-                {
-                    Console.WriteLine("\tWinning Conflicts:");
-
-                    var winning = new List<ResolvedConflictEntry>();
-                    var max1 = 0;
-                    var max2 = 0;
-
-                    foreach (var (hash, modIdx) in conflicts.Winning)
-                    {
-                        var resolvedHash = _hashService.Get(hash) ?? "";
-                        var resolvedMod = mods[modIdx].ArchiveRelativePath;
-                        winning.Add(new(resolvedHash, resolvedMod));
-
-                        max1 = Math.Max(max1, resolvedHash.Length);
-                        max2 = Math.Max(max2, resolvedMod.Length);
-                    }
-
-                    Console.ForegroundColor = ConsoleColor.Green;
-                    foreach (var (fileName, modName) in winning)
-                    {
-                        var formatted = string.Format($"\t{{0,-{max1}}}\t{{1,-{max2}}}", fileName, modName);
-                        Console.WriteLine(formatted);
-                    }
-                    Console.ResetColor();
-                    Console.WriteLine("\n");
-                }
+                PrintEntries("Losing Conflicts (file, winning archive):", archiveConflicts.Losing, ConsoleColor.Red);
+                PrintEntries("Winning Conflicts (file, archive it beats):", archiveConflicts.Winning, ConsoleColor.Green);
             }
         }
 
         return 0;
     }
-}
 
+    private static void PrintEntries(string header, List<ResolvedConflictEntry> entries, ConsoleColor color)
+    {
+        if (entries.Count == 0)
+        {
+            return;
+        }
+
+        Console.WriteLine($"\t{header}");
+
+        var max1 = entries.Max(x => (x.FileName ?? x.Hash).Length);
+        var max2 = entries.Max(x => x.ModName.Length);
+
+        Console.ForegroundColor = color;
+        foreach (var entry in entries)
+        {
+            var formatted = string.Format($"\t{{0,-{max1}}}\t{{1,-{max2}}}", entry.FileName ?? entry.Hash, entry.ModName);
+            Console.WriteLine(formatted);
+        }
+        Console.ResetColor();
+        Console.WriteLine("\n");
+    }
+
+    /// <summary>
+    /// Archives in the order the game loads them, first one winning a file: archive/pc/mod first (names listed in
+    /// archive/pc/mod/modlist.txt in that order, the others by ordinal file name), then REDmod archives by mod folder
+    /// name and file path (ordinal). A custom REDmod load order (redMod deploy -mod=...) is not applied.
+    /// </summary>
+    private static List<IGameArchive> GetArchiveLoadOrder(DirectoryInfo legacyModsDir, DirectoryInfo redModsDir, List<IGameArchive> modArchives)
+    {
+        var legacyDir = Path.GetFullPath(legacyModsDir.FullName);
+        var legacy = modArchives
+            .Where(x => string.Equals(Path.GetDirectoryName(Path.GetFullPath(x.ArchiveAbsolutePath)), legacyDir, StringComparison.Ordinal))
+            .ToList();
+        var others = modArchives.Except(legacy).ToList();
+
+        var ordered = new List<IGameArchive>();
+        var modlistTxt = Path.Combine(legacyDir, "modlist.txt");
+        if (File.Exists(modlistTxt))
+        {
+            var byName = legacy.GroupBy(x => Path.GetFileName(x.ArchiveAbsolutePath)).ToDictionary(g => g.Key, g => g.First());
+            foreach (var line in File.ReadAllLines(modlistTxt))
+            {
+                if (byName.TryGetValue(line.Trim(), out var archive) && !ordered.Contains(archive))
+                {
+                    ordered.Add(archive);
+                }
+            }
+        }
+
+        ordered.AddRange(legacy
+            .Where(x => !ordered.Contains(x))
+            .OrderBy(x => Path.GetFileName(x.ArchiveAbsolutePath), StringComparer.Ordinal));
+
+        var redModRoot = Path.GetFullPath(redModsDir.FullName);
+        ordered.AddRange(others.OrderBy(x => Path.GetRelativePath(redModRoot, Path.GetFullPath(x.ArchiveAbsolutePath)).Replace('\\', '/'), StringComparer.Ordinal));
+
+        return ordered;
+    }
+}
