@@ -83,6 +83,7 @@ public partial class SettingsManager : ObservableObject, ISettingsManager
             // Interface
             nameof(UiScale),
             nameof(ShowFilePreview),
+            nameof(ProjectExplorerSortOrder),
             nameof(ShowAdvancedOptions),
             nameof(RefactoringCheckboxDefaultValue),
             nameof(ShowRedmodInRibbon),
@@ -372,6 +373,10 @@ public partial class SettingsManager : ObservableObject, ISettingsManager
     [Display(Name = "Show File Preview", GroupName = "Interface")]
     [ObservableProperty]
     private bool _showFilePreview = true;
+
+    [Display(Name = "Project Explorer: sort order", Description = "FoldersOnTop: folders above files. Alphabetical: folders and files together, by name.", GroupName = "Interface")]
+    [ObservableProperty]
+    private ProjectExplorerSortOrder _projectExplorerSortOrder;
 
     [Display(Name = "Import/Export: Show advanced Options", GroupName = "Interface")]
     [ObservableProperty]

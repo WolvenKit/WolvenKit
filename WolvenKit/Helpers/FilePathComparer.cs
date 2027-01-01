@@ -10,12 +10,15 @@ namespace WolvenKit.Helpers;
 public static class FileComparer
 {
     /// <summary>
-    /// Sorts the "Name" column of the project explorer grids. Files always sort above directories,
-    /// deliberately independent of <see cref="SortDirection"/> - flipping the sort direction only
-    /// reverses the name order inside each of the two groups.
+    /// Sorts the "Name" column of the project explorer grids. With <see cref="FoldersOnTop"/> (the Project Explorer
+    /// sort order setting) directories sort above files, independent of <see cref="SortDirection"/>: flipping the
+    /// sort direction only reverses the name order inside each of the two groups. Without it, both go by name.
     /// </summary>
     public sealed class Nodes : IComparer<object>, ISortDirection
     {
+        /// <summary>Directories above files (ProjectExplorerSortOrder.FoldersOnTop); set by the Project Explorer.</summary>
+        public static bool FoldersOnTop { get; set; } = true;
+
         public int Compare(object x, object y)
         {
             if (x is not FileSystemModel item1)
@@ -28,8 +31,8 @@ public static class FileComparer
                 return -1;
             }
 
-            // Group before direction is applied, so files stay on top in both directions.
-            if (item1.IsDirectory != item2.IsDirectory)
+            // Group before direction is applied, so folders stay on top in both directions.
+            if (FoldersOnTop && item1.IsDirectory != item2.IsDirectory)
             {
                 return item1.IsDirectory ? -1 : 1;
             }
