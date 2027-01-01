@@ -52,10 +52,12 @@ public class ArchiveXLWeaponData : ArchiveXlItem
 
     internal string EntityFactoryName => $"{Identifier}_weapon_root";
     internal string AppearanceFactoryName => $"{Identifier}_weapon_appearance";
+    internal string ProjectileFactoryName => $"{Identifier}_projectile";
 
     internal string WeaponRecord => $"Items.{Identifier}";
     internal string BlueprintRecord => $"{WeaponRecord}_blueprint";
     internal string IconicModRecord => $"{WeaponRecord}_iconic_mod";
+    internal string ThrowAttackRecord => $"Attacks.{Identifier}_projectile";
 
     internal string GetVariantRecord(string appearance) => $"{WeaponRecord}_{appearance}";
 
@@ -72,6 +74,14 @@ public class ArchiveXLWeaponData : ArchiveXlItem
     /// </summary>
     internal string EntitySource { get; set; } = string.Empty;
     internal string AppearanceSource { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Null if the weapon can't be thrown
+    /// </summary>
+    internal ArchiveXLWeaponProjectile? Projectile { get; set; }
+
+    internal string ProjectileEntityPath => Path.Combine(FilesRelPath, "projectile.ent").ToArchiveFilePath();
+    internal string ProjectileAppPath => Path.Combine(FilesRelPath, "projectile.app").ToArchiveFilePath();
 
     internal YamlMappingNode Blueprint { get; set; } = [];
     internal List<ArchiveXLWeaponPart> Parts { get; } = [];
@@ -111,6 +121,13 @@ internal sealed record ArchiveXLWeaponPart(
 
 internal sealed record ArchiveXLWeaponAbility(string? Source, string Record);
 
+/// <summary>
+/// The entity that replaces a weapon in flight after the player throws it.
+/// </summary>
+/// <param name="EntitySource">Base game projectile entity</param>
+/// <param name="AttackSource">Base game attack that spawns the projectile, if the weapon has one</param>
+internal sealed record ArchiveXLWeaponProjectile(string EntitySource, string? AttackSource);
+
 public partial class ArchiveXlItemService
 {
     private static readonly string[] s_weaponFactories =
@@ -130,6 +147,8 @@ public partial class ArchiveXlItemService
         @"ep1\gameplay\factories\items\weapons\parts_appearances.csv",
         @"base\gameplay\factories\items\weapons\parts_appearances.csv"
     ];
+
+    private static readonly string[] s_projectileFactories = [@"base\gameplay\factories\items\projectiles.csv"];
 
     /// <summary>
     /// Weapon parts that get their own item and .app file, and the suffix for their names
@@ -194,6 +213,8 @@ public partial class ArchiveXlItemService
 
         AddAppFile(weaponData, activeProject);
 
+        AddProjectileFiles(weaponData, activeProject);
+
         CreateYamlEntry(weaponData, activeProject);
 
         RegisterInTranslationFile(weaponData, activeProject);
@@ -251,6 +272,7 @@ public partial class ArchiveXlItemService
             FindWeaponFactoryPath(s_weaponFactories, GetWeaponFlatName(weaponData.WeaponBase, "entityName"));
         weaponData.AppearanceSource = FindWeaponFactoryPath(s_weaponAppearanceFactories,
             GetWeaponFlatName(weaponData.WeaponBase, "appearanceResourceName"));
+        weaponData.Projectile = ReadProjectile(weaponData.WeaponBase);
 
         CollectWeaponParts(weaponData);
         CollectIconicAbilities(weaponData);
@@ -474,6 +496,7 @@ public partial class ArchiveXlItemService
         [
             weaponData.BlueprintRecord,
             weaponData.IconicModRecord,
+            weaponData.ThrowAttackRecord,
             .. weaponData.Parts.Select(part => part.ItemName),
             .. weaponData.IconicAbilities.Select(ability => ability.Record)
         ];
@@ -750,6 +773,201 @@ public partial class ArchiveXlItemService
 
     #endregion
 
+    #region projectile
+
+    /// <summary>
+    /// Finds the base weapon's projectile. Returns null if the weapon can't be thrown.
+    /// </summary>
+    private ArchiveXLWeaponProjectile? ReadProjectile(string weaponBase)
+    {
+        if (TweakDBService.GetFlat((TweakDBID)$"{weaponBase}.tags") is not CArray<CName> tags ||
+            tags.All(tag => tag.GetResolvedText() != "Throwable") ||
+            GetProjectileName(weaponBase) is not { } projectileName)
+        {
+            return null;
+        }
+
+        var attacks = TweakDBService.GetFlat((TweakDBID)$"{weaponBase}.attacks") as CArray<TweakDBID> ?? [];
+
+        return new ArchiveXLWeaponProjectile(
+            FindWeaponFactoryPath(s_projectileFactories, projectileName),
+            attacks.Select(attack => attack.GetResolvedText())
+                .FirstOrDefault(attack => attack is not null && GetProjectileName(attack) == projectileName));
+    }
+
+    private static string? GetProjectileName(string record) =>
+        TweakDBService.GetFlat((TweakDBID)$"{record}.projectileTemplateName") is CName value &&
+        value.GetResolvedText() is { Length: > 0 } name && name != "None"
+            ? name
+            : null;
+
+    /// <summary>
+    /// Creates the projectile's root entity and .app file, with one appearance for each appearance in the weapon's
+    /// .app file. The game looks up the projectile's appearance by the name of the weapon's appearance.
+    /// Will not change appearances that already exist in the project.
+    /// </summary>
+    private void AddProjectileFiles(ArchiveXLWeaponData weaponData, Cp77Project activeProject)
+    {
+        if (weaponData.Projectile is null)
+        {
+            return;
+        }
+
+        var (entityFile, entity) = ReadGameFile<entEntityTemplate>(weaponData.Projectile.EntitySource);
+        var meshComponents = TakeProjectileMeshes(entity, weaponData.Projectile.EntitySource);
+
+        var weaponApp = ReadProjectFile<appearanceAppearanceResource>(activeProject, weaponData.AppFilePath).RootChunk;
+        var appearances = weaponApp.Appearances.Select(handle => handle.Chunk)
+            .OfType<appearanceAppearanceDefinition>().ToList();
+
+        AddProjectileApp(weaponData, activeProject, appearances, meshComponents);
+
+        if (File.Exists(Path.Combine(activeProject.ModDirectory, weaponData.ProjectileEntityPath)))
+        {
+            (entityFile, entity) = ReadProjectFile<entEntityTemplate>(activeProject, weaponData.ProjectileEntityPath);
+        }
+        else
+        {
+            entity.Appearances = [];
+            entity.DefaultAppearance = FindDefaultAppearance(weaponApp)?.Chunk?.Name ?? "default";
+        }
+
+        var newAppearances = appearances.Where(appearance => entity.Appearances.All(a => a.Name != appearance.Name))
+            .ToList();
+        foreach (var appearance in newAppearances)
+        {
+            entity.Appearances.Add(new entTemplateAppearance
+            {
+                Name = appearance.Name,
+                AppearanceName = appearance.Name,
+                AppearanceResource =
+                    new CResourceAsyncReference<appearanceAppearanceResource>(weaponData.ProjectileAppPath)
+            });
+        }
+
+        if (newAppearances.Count > 0)
+        {
+            WriteWeaponCr2W(entityFile, Path.Combine(activeProject.ModDirectory, weaponData.ProjectileEntityPath));
+        }
+    }
+
+    /// <summary>
+    /// Returns the projectile's mesh components. Some projectiles have them in the entity, others in an .app file.
+    /// Removes them from the entity, because the generated projectile always has an .app file.
+    /// </summary>
+    private List<entIComponent> TakeProjectileMeshes(entEntityTemplate entity, string entityPath)
+    {
+        var meshComponents = entity.Components.Where(component => component is IRedMeshComponent).ToList();
+        if (meshComponents.Count > 0)
+        {
+            entity.Components = [.. entity.Components.Except(meshComponents).ToList()];
+            entity.ResolvedDependencies = [];
+            return meshComponents;
+        }
+
+        var appPath = entity.Appearances.Select(a => a.AppearanceResource.DepotPath.GetResolvedText())
+            .FirstOrDefault(path => !string.IsNullOrEmpty(path));
+        if (appPath is not null)
+        {
+            meshComponents = ReadGameFile<appearanceAppearanceResource>(appPath).RootChunk.Appearances
+                .Select(handle => handle.Chunk?.Components.Where(component => component is IRedMeshComponent).ToList())
+                .FirstOrDefault(components => components is { Count: > 0 }) ?? [];
+        }
+
+        return meshComponents.Count > 0
+            ? meshComponents
+            : throw new InvalidOperationException($"Projectile {entityPath} has no mesh.");
+    }
+
+    private void AddProjectileApp(ArchiveXLWeaponData weaponData, Cp77Project activeProject,
+        List<appearanceAppearanceDefinition> weaponAppearances, List<entIComponent> meshComponents)
+    {
+        var appAbsPath = Path.Combine(activeProject.ModDirectory, weaponData.ProjectileAppPath);
+
+        var app = new appearanceAppearanceResource();
+        var file = new CR2WFile { RootChunk = app };
+        if (File.Exists(appAbsPath))
+        {
+            (file, app) = ReadProjectFile<appearanceAppearanceResource>(activeProject, weaponData.ProjectileAppPath);
+        }
+
+        var newAppearances = weaponAppearances
+            .Where(appearance => app.Appearances.All(handle => handle.Chunk?.Name != appearance.Name)).ToList();
+        foreach (var appearance in newAppearances)
+        {
+            var components = CreateProjectileMeshes(weaponData, appearance, meshComponents);
+            app.Appearances.Add(new CHandle<appearanceAppearanceDefinition>(new appearanceAppearanceDefinition
+            {
+                Name = appearance.Name,
+                Components = [.. components],
+                ResolvedDependencies =
+                [
+                    .. components.OfType<IRedMeshComponent>().Select(component => component.Mesh.DepotPath).Distinct()
+                        .Select(path => new CResourceAsyncReference<CResource>(path)).ToList()
+                ]
+            }));
+        }
+
+        if (newAppearances.Count > 0)
+        {
+            WriteWeaponCr2W(file, appAbsPath);
+        }
+    }
+
+    /// <summary>
+    /// Copies the projectile's mesh components and points them to the meshes that the weapon uses.
+    /// If the projectile and the weapon have no mesh in common, the projectile shows the weapon's main mesh.
+    /// </summary>
+    private static List<entIComponent> CreateProjectileMeshes(ArchiveXLWeaponData weaponData,
+        appearanceAppearanceDefinition weaponAppearance, List<entIComponent> meshComponents)
+    {
+        var weaponMeshes = (weaponAppearance.Components ?? []).OfType<IRedMeshComponent>()
+            .Where(component => component.Mesh.DepotPath != ResourcePath.Empty).ToList();
+
+        var result = new List<entIComponent>();
+        foreach (var component in meshComponents)
+        {
+            var source = ((IRedMeshComponent)component).Mesh.DepotPath.GetResolvedText() ?? "";
+            var target = Path.Combine(weaponData.FilesRelPath, "meshes", Path.GetFileName(source)).ToArchiveFilePath();
+
+            // An earlier weapon resource can have the same file name as an unrelated projectile mesh
+            if (weaponData.ResourceSources.TryGetValue(target, out var weaponSource) &&
+                string.Equals(weaponSource, source, StringComparison.OrdinalIgnoreCase) &&
+                weaponMeshes.FirstOrDefault(mesh => mesh.Mesh.DepotPath == (ResourcePath)target) is { } match)
+            {
+                result.Add(CopyWithMesh(component, match));
+            }
+        }
+
+        if (result.Count > 0)
+        {
+            return result;
+        }
+
+        var mainMesh = weaponMeshes.FirstOrDefault(mesh => mesh is entSkinnedMeshComponent) ??
+                       weaponMeshes.FirstOrDefault() ??
+                       throw new InvalidOperationException(
+                           $"Weapon appearance {weaponAppearance.Name.GetResolvedText()} has no mesh.");
+        return [CopyWithMesh(meshComponents[0], mainMesh)];
+
+        static entIComponent CopyWithMesh(entIComponent component, IRedMeshComponent weaponMesh)
+        {
+            var copy = (entIComponent)component.DeepCopy();
+            var mesh = (IRedMeshComponent)copy;
+            mesh.Mesh = new CResourceAsyncReference<CMesh>(weaponMesh.Mesh.DepotPath, mesh.Mesh.Flags);
+            mesh.MeshAppearance = weaponMesh.MeshAppearance;
+            return copy;
+        }
+    }
+
+    private (CR2WFile File, T RootChunk) ReadProjectFile<T>(Cp77Project activeProject, string relativePath)
+        where T : RedBaseClass =>
+        _cr2WTools.ReadCr2W(Path.Combine(activeProject.ModDirectory, relativePath)) is { RootChunk: T rootChunk } file
+            ? (file, rootChunk)
+            : throw new InvalidOperationException($"{relativePath} is not a valid {typeof(T).Name}.");
+
+    #endregion
+
     private void RegisterInFactory(ArchiveXLWeaponData weaponData, Cp77Project activeProject)
     {
         List<CArray<CString>> entries =
@@ -761,6 +979,11 @@ public partial class ArchiveXlItemService
         foreach (var part in weaponData.Parts)
         {
             entries.Add([part.AppearanceName, part.AppearancePath, "false"]);
+        }
+
+        if (weaponData.Projectile is not null)
+        {
+            entries.Add([weaponData.ProjectileFactoryName, weaponData.ProjectileEntityPath, "false"]);
         }
 
         if (!RegisterInFactory(weaponData, activeProject, entries))
@@ -794,7 +1017,7 @@ public partial class ArchiveXlItemService
     #region yaml
 
     /// <summary>
-    /// Generates yaml entries for the weapon, its variants, blueprint, iconic mod and parts
+    /// Generates yaml entries for the weapon, its variants, blueprint, iconic mod, parts and projectile
     /// </summary>
     private void CreateYamlEntry(ArchiveXLWeaponData weaponData, Cp77Project activeProject) =>
         WriteYamlRecords(weaponData, activeProject,
@@ -807,7 +1030,10 @@ public partial class ArchiveXlItemService
             .. weaponData.Parts.Select(part => new ArchiveXlYamlRecord(part.ItemName, new YamlMappingNode
             {
                 { "$base", part.OriginalItem }, { "appearanceResourceName", part.AppearanceName }
-            }))
+            })),
+            .. weaponData.Projectile is { } projectile
+                ? [CreateThrowAttackRecord(weaponData, projectile.AttackSource)]
+                : Array.Empty<ArchiveXlYamlRecord>()
         ]);
 
     private static ArchiveXlYamlRecord CreateWeaponRecord(ArchiveXLWeaponData weaponData)
@@ -851,6 +1077,11 @@ public partial class ArchiveXlItemService
                     .Select(element => new YamlScalarNode(element) { Tag = "!remove" }),
                 .. listedParts.Select(CreatePartListElement)
             ]));
+        }
+
+        if (weaponData.Projectile is not null)
+        {
+            AddProjectileProperties(weaponData, record);
         }
 
         return new ArchiveXlYamlRecord(weaponData.WeaponRecord, record,
@@ -927,6 +1158,21 @@ public partial class ArchiveXlItemService
                 }
             }
         });
+
+    private static ArchiveXlYamlRecord CreateThrowAttackRecord(ArchiveXLWeaponData weaponData, string? attackSource) =>
+        new(weaponData.ThrowAttackRecord, new YamlMappingNode
+        {
+            { attackSource is null ? "$type" : "$base", attackSource ?? "Attack_Projectile" },
+            { "projectileTemplateName", weaponData.ProjectileFactoryName }
+        });
+
+    private static void AddProjectileProperties(ArchiveXLWeaponData weaponData, YamlMappingNode weaponRecord)
+    {
+        weaponRecord.Add("projectileTemplateName", weaponData.ProjectileFactoryName);
+        weaponRecord.Add("useProjectileAppearance", "true");
+        weaponRecord.Add("attacks",
+            new YamlSequenceNode(new YamlScalarNode(weaponData.ThrowAttackRecord) { Tag = "!append-once" }));
+    }
 
     #endregion
 }

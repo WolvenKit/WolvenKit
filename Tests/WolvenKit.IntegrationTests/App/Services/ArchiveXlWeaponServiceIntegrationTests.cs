@@ -797,6 +797,118 @@ public class ArchiveXlWeaponServiceIntegrationTests : IDisposable
         Assert.Equal(3, partLists.Children.OfType<YamlMappingNode>().Count());
     }
 
+    /// <summary>
+    /// A thrown weapon must look like the generated weapon. The game asks the projectile for the appearance
+    /// that the weapon's .app file uses, so both files need the same appearance names.
+    /// </summary>
+    [Theory]
+    [InlineData("Items.Preset_Knife_Default", "KnifeAttacks.KnifeThrowAttackProjectile")]
+    [InlineData("Items.Preset_Knife_Stinger", "KnifeAttacks.KnifeThrowAttackProjectile")]
+    [InlineData("Items.Preset_Knife_Kurtz_1", "KnifeAttacks.KurtKnifeThrowAttackProjectile")]
+    [InlineData("Items.Preset_Butchers_Knife_Default", "KnifeAttacks.KnifeThrowAttackProjectile")]
+    [InlineData("Items.Preset_Chefs_Knife_Default", "KnifeAttacks.ChefKnifeThrowAttackProjectile")]
+    [InlineData("Items.Preset_Tanto_Saburo", "KnifeAttacks.TantoThrowAttackProjectile")]
+    [InlineData("Items.Preset_Neurotoxin_Knife_Default", "KnifeAttacks.NeurotoxinKnifeThrowAttackProjectile")]
+    [InlineData("Items.Preset_Punk_Knife_Iconic", "KnifeAttacks.PunkKnifeThrowAttackProjectile")]
+    [InlineData("Items.Preset_Tomahawk_Default", "AxeAttacks.AxeThrowAttackProjectile")]
+    [InlineData("Items.Preset_Fanged_Axe_Neon", "AxeAttacks.FangedAxeThrowAttackProjectile")]
+    [InlineData("Items.Preset_VB_Axe", "AxeAttacks.VBAxeThrowAttackProjectile")]
+    public void ThrowableWeaponGetsMatchingProjectile(string weaponBase, string baseAttack)
+    {
+        var item = new ArchiveXLWeaponData
+        {
+            WeaponBase = weaponBase, ItemName = "Test Weapon", IsMelee = true, Appearances = ["default", "red"]
+        };
+        _fixture.ItemService.CreateEquipmentItem(item);
+        AssertProjectile();
+
+        var entityPath = Path.Combine(_project.ModDirectory, item.ProjectileEntityPath);
+        var appPath = Path.Combine(_project.ModDirectory, item.ProjectileAppPath);
+        var entityBytes = File.ReadAllBytes(entityPath);
+        var appBytes = File.ReadAllBytes(appPath);
+        _fixture.ItemService.CreateEquipmentItem(item);
+        Assert.Equal(entityBytes, File.ReadAllBytes(entityPath));
+        Assert.Equal(appBytes, File.ReadAllBytes(appPath));
+
+        item.Appearances.Add("blue");
+        _fixture.ItemService.CreateEquipmentItem(item);
+        AssertProjectile();
+        Assert.Empty(_prompts);
+
+        void AssertProjectile()
+        {
+            var weaponApp = Read<appearanceAppearanceResource>(item.AppFilePath);
+            var app = Read<appearanceAppearanceResource>(item.ProjectileAppPath);
+            var entity = Read<entEntityTemplate>(item.ProjectileEntityPath);
+
+            var names = weaponApp.Appearances.Select(handle => handle.Chunk!.Name.GetResolvedText()).ToList();
+            Assert.All(item.Appearances.Skip(1), name => Assert.Contains(names, n => n!.EndsWith($"_{name}")));
+            Assert.Equal(names, app.Appearances.Select(handle => handle.Chunk!.Name.GetResolvedText()));
+            Assert.Equal(names, entity.Appearances.Select(a => a.Name.GetResolvedText()));
+            Assert.Equal(names, entity.Appearances.Select(a => a.AppearanceName.GetResolvedText()));
+            Assert.All(entity.Appearances,
+                a => Assert.Equal(item.ProjectileAppPath, a.AppearanceResource.DepotPath.GetResolvedText()));
+            Assert.Contains(entity.DefaultAppearance.GetResolvedText(), names);
+
+            Assert.IsType<MeleeProjectile>(entity.Entity.Chunk);
+            Assert.Contains(entity.Components, component => component is gameprojectileComponent);
+            Assert.DoesNotContain(entity.Components, component => component is IRedMeshComponent);
+
+            foreach (var (weaponAppearance, appearance) in weaponApp.Appearances.Zip(app.Appearances))
+            {
+                var weaponMeshes = weaponAppearance.Chunk!.Components.OfType<IRedMeshComponent>()
+                    .Select(mesh => (mesh.Mesh.DepotPath.GetResolvedText(), mesh.MeshAppearance.GetResolvedText()))
+                    .ToList();
+                var meshes = appearance.Chunk!.Components.OfType<IRedMeshComponent>().ToList();
+                Assert.NotEmpty(meshes);
+                Assert.Equal(weaponAppearance.Chunk.Components.OfType<entSkinnedMeshComponent>().First().Mesh.DepotPath,
+                    meshes[0].Mesh.DepotPath);
+                foreach (var mesh in meshes)
+                {
+                    AssertMeshPath(mesh.Mesh.DepotPath.GetResolvedText()!);
+                    Assert.Contains((mesh.Mesh.DepotPath.GetResolvedText(), mesh.MeshAppearance.GetResolvedText()),
+                        weaponMeshes);
+                    Assert.NotNull(mesh.ParentTransform?.Chunk);
+                }
+            }
+
+            const string projectileName = "tester_test_weapon_projectile";
+            var factory = Read<C2dArray>(item.FactoryFilePath);
+            var row = Assert.Single(factory.CompiledData, entry => entry[0].GetString() == projectileName);
+            Assert.Equal(item.ProjectileEntityPath, row[1].GetString());
+
+            var yamlFile = Assert.Single(Directory.GetFiles(_project.ResourcesDirectory, "*.yaml", SearchOption.AllDirectories));
+            var records = YamlHelper.ReadYamlAsNodes(yamlFile)!.Children;
+            var weapon = Assert.IsType<YamlMappingNode>(records["Items.tester_test_weapon"]);
+            Assert.Equal(projectileName, weapon.Children["projectileTemplateName"].ToString());
+            Assert.Equal("true", weapon.Children["useProjectileAppearance"].ToString());
+            var attack = Assert.Single(Assert.IsType<YamlSequenceNode>(weapon.Children["attacks"]).Children);
+            Assert.Equal("!append-once", attack.Tag.ToString());
+            Assert.Equal("Attacks.tester_test_weapon_projectile", attack.ToString());
+            var attackRecord = Assert.IsType<YamlMappingNode>(records["Attacks.tester_test_weapon_projectile"]);
+            Assert.Equal(baseAttack, attackRecord.Children["$base"].ToString());
+            Assert.Equal(projectileName, attackRecord.Children["projectileTemplateName"].ToString());
+        }
+
+        T Read<T>(string path) where T : RedBaseClass =>
+            Assert.IsType<T>(_fixture.Cr2WTools.ReadCr2W(Path.Combine(_project.ModDirectory, path)).RootChunk);
+    }
+
+    [Fact]
+    public void OtherWeaponsGetNoProjectile()
+    {
+        var item = new ArchiveXLWeaponData
+        {
+            WeaponBase = "Items.Preset_Katana_Default", ItemName = "Test Weapon", IsMelee = true
+        };
+        _fixture.ItemService.CreateEquipmentItem(item);
+
+        Assert.False(File.Exists(Path.Combine(_project.ModDirectory, item.ProjectileEntityPath)));
+        Assert.False(File.Exists(Path.Combine(_project.ModDirectory, item.ProjectileAppPath)));
+        var yamlFile = Assert.Single(Directory.GetFiles(_project.ResourcesDirectory, "*.yaml", SearchOption.AllDirectories));
+        Assert.DoesNotContain("rojectile", File.ReadAllText(yamlFile));
+    }
+
     private static readonly string[] s_partSlots =
         ["AttachmentSlots.Receiver", "AttachmentSlots.Magazine", "AttachmentSlots.MagazineEmpty"];
 
