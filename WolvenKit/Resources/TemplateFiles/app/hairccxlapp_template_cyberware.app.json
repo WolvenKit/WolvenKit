@@ -1,0 +1,899 @@
+{
+  "Header": {
+    "WolvenKitVersion": "10.0.0-beta.2",
+    "WKitJsonVersion": "0.0.9",
+    "GameVersion": 2500,
+    "ExportedDateTime": "2026-11-24T08:25:54.2635346Z",
+    "DataType": "CR2W",
+    "ArchiveFileName": "C:\\Users\\johnwolvenkit\\wolvenkit\\projects\\yourfirsthairmod\\source\\archive\\your_modder_name_wa\\ccxl\\your_first_addition\\hairccxl_template_cyberware.app"
+  },
+  "Data": {
+    "Version": 195,
+    "BuildVersion": 0,
+    "RootChunk": {
+      "$type": "appearanceAppearanceResource",
+      "alternateAppearanceMapping": [],
+      "alternateAppearanceSettingName": {
+        "$type": "CName",
+        "$storage": "string",
+        "$value": "None"
+      },
+      "alternateAppearanceSuffixes": [],
+      "appearances": [
+        {
+          "HandleId": "0",
+          "Data": {
+            "$type": "appearanceAppearanceDefinition",
+            "censorFlags": 0,
+            "compiledData": {
+              "BufferId": "0",
+              "Flags": 0,
+              "Type": "WolvenKit.RED4.Archive.Buffer.RedPackage, WolvenKit.RED4, Version=10.0.0.0, Culture=neutral, PublicKeyToken=null",
+              "Data": {
+                "Version": 4,
+                "Sections": 7,
+                "CruidIndex": -1,
+                "CruidDict": {
+                  "0": "2956222210192085612",
+                  "1": "6403976687651318948",
+                  "2": "2563337655698870272"
+                },
+                "Chunks": [
+                  {
+                    "$type": "entAnimatedComponent",
+                    "animations": {
+                      "$type": "animAnimSetup",
+                      "cinematics": [],
+                      "gameplay": [],
+                      "hash": "1099511628211"
+                    },
+                    "animParameters": [],
+                    "animTags": {
+                      "$type": "redTagList",
+                      "tags": []
+                    },
+                    "audioAltName": {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "None"
+                    },
+                    "calculateAccelerationWs": 0,
+                    "clientForcedLod": -1,
+                    "clientForcedVisibility": 0,
+                    "controlBinding": {
+                      "HandleId": "1",
+                      "Data": {
+                        "$type": "entAnimationControlBinding",
+                        "bindName": {
+                          "$type": "CName",
+                          "$storage": "string",
+                          "$value": "root"
+                        },
+                        "enabled": 1,
+                        "enableMask": {
+                          "$type": "entTagMask",
+                          "excludedTags": {
+                            "$type": "redTagList",
+                            "tags": [
+                              {
+                                "$type": "CName",
+                                "$storage": "string",
+                                "$value": "NoBinding"
+                              }
+                            ]
+                          },
+                          "hardTags": {
+                            "$type": "redTagList",
+                            "tags": []
+                          },
+                          "softTags": {
+                            "$type": "redTagList",
+                            "tags": []
+                          }
+                        }
+                      }
+                    },
+                    "facialSetup": {
+                      "DepotPath": {
+                        "$type": "ResourcePath",
+                        "$storage": "uint64",
+                        "$value": "0"
+                      },
+                      "Flags": "Soft"
+                    },
+                    "graph": {
+                      "DepotPath": {
+                        "$type": "ResourcePath",
+                        "$storage": "string",
+                        "$value": "your_modder_name_wa\\ccxl\\your_first_addition\\meshes\\hh_your_first_hair_wa_dangle.animgraph"
+                      },
+                      "Flags": "Obligatory"
+                    },
+                    "id": "2956222210192085612",
+                    "isReplicable": 0,
+                    "localTransform": {
+                      "$type": "WorldTransform",
+                      "Orientation": {
+                        "$type": "Quaternion",
+                        "i": 0,
+                        "j": 0,
+                        "k": 0,
+                        "r": 1
+                      },
+                      "Position": {
+                        "$type": "WorldPosition",
+                        "x": {
+                          "$type": "FixedPoint",
+                          "Bits": 0
+                        },
+                        "y": {
+                          "$type": "FixedPoint",
+                          "Bits": 0
+                        },
+                        "z": {
+                          "$type": "FixedPoint",
+                          "Bits": 0
+                        }
+                      }
+                    },
+                    "name": {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "hair_dangle"
+                    },
+                    "parentTransform": {
+                      "HandleId": "2",
+                      "Data": {
+                        "$type": "entHardTransformBinding",
+                        "bindName": {
+                          "$type": "CName",
+                          "$storage": "string",
+                          "$value": "root"
+                        },
+                        "enabled": 1,
+                        "enableMask": {
+                          "$type": "entTagMask",
+                          "excludedTags": {
+                            "$type": "redTagList",
+                            "tags": [
+                              {
+                                "$type": "CName",
+                                "$storage": "string",
+                                "$value": "NoBinding"
+                              }
+                            ]
+                          },
+                          "hardTags": {
+                            "$type": "redTagList",
+                            "tags": []
+                          },
+                          "softTags": {
+                            "$type": "redTagList",
+                            "tags": []
+                          }
+                        },
+                        "slotName": {
+                          "$type": "CName",
+                          "$storage": "string",
+                          "$value": "None"
+                        }
+                      }
+                    },
+                    "rig": {
+                      "DepotPath": {
+                        "$type": "ResourcePath",
+                        "$storage": "string",
+                        "$value": "your_modder_name_wa\\ccxl\\your_first_addition\\meshes\\hh_your_first_hair_wa_dangle_skeleton.rig"
+                      },
+                      "Flags": "Obligatory"
+                    },
+                    "serverForcedLod": -1,
+                    "serverForcedVisibility": 0,
+                    "useLongRangeVisibility": 0
+                  },
+                  {
+                    "$type": "entSkinnedMeshComponent",
+                    "acceptDismemberment": 1,
+                    "autoHideDistance": 50,
+                    "boundingBoxLocalBoundsOverride": -1,
+                    "castLocalShadows": "Never",
+                    "castShadows": "Never",
+                    "chunkMask": "18446744073709551615",
+                    "forcedLodDistance": "Default",
+                    "forceLODLevel": 0,
+                    "id": "6403976687651318948",
+                    "isEnabled": 1,
+                    "isReplicable": 0,
+                    "localTransform": {
+                      "$type": "WorldTransform",
+                      "Orientation": {
+                        "$type": "Quaternion",
+                        "i": 0,
+                        "j": 0,
+                        "k": 0,
+                        "r": 1
+                      },
+                      "Position": {
+                        "$type": "WorldPosition",
+                        "x": {
+                          "$type": "FixedPoint",
+                          "Bits": 0
+                        },
+                        "y": {
+                          "$type": "FixedPoint",
+                          "Bits": 0
+                        },
+                        "z": {
+                          "$type": "FixedPoint",
+                          "Bits": 0
+                        }
+                      }
+                    },
+                    "LODMode": "AlwaysVisible",
+                    "mesh": {
+                      "DepotPath": {
+                        "$type": "ResourcePath",
+                        "$storage": "string",
+                        "$value": "your_modder_name_wa\\ccxl\\your_first_addition\\meshes\\hh_your_first_hair_wa_cyberware.mesh"
+                      },
+                      "Flags": "Default"
+                    },
+                    "meshAppearance": {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "blonde_platinum"
+                    },
+                    "name": {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "hh_your_first_hair_wa_cyberware"
+                    },
+                    "navigationImpact": {
+                      "$type": "NavGenNavigationSetting",
+                      "navmeshImpact": "Ignored"
+                    },
+                    "order": 0,
+                    "overrideMeshNavigationImpact": 1,
+                    "parentTransform": {
+                      "HandleId": "3",
+                      "Data": {
+                        "$type": "entHardTransformBinding",
+                        "bindName": {
+                          "$type": "CName",
+                          "$storage": "string",
+                          "$value": "hair_dangle"
+                        },
+                        "enabled": 1,
+                        "enableMask": {
+                          "$type": "entTagMask",
+                          "excludedTags": {
+                            "$type": "redTagList",
+                            "tags": [
+                              {
+                                "$type": "CName",
+                                "$storage": "string",
+                                "$value": "NoBinding"
+                              }
+                            ]
+                          },
+                          "hardTags": {
+                            "$type": "redTagList",
+                            "tags": []
+                          },
+                          "softTags": {
+                            "$type": "redTagList",
+                            "tags": []
+                          }
+                        },
+                        "slotName": {
+                          "$type": "CName",
+                          "$storage": "string",
+                          "$value": "None"
+                        }
+                      }
+                    },
+                    "renderingPlaneAnimationParam": {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "None"
+                    },
+                    "renderSceneLayerMask": "Default",
+                    "skinning": {
+                      "HandleId": "4",
+                      "Data": {
+                        "$type": "entSkinningBinding",
+                        "bindName": {
+                          "$type": "CName",
+                          "$storage": "string",
+                          "$value": "hair_dangle"
+                        },
+                        "enabled": 1,
+                        "enableMask": {
+                          "$type": "entTagMask",
+                          "excludedTags": {
+                            "$type": "redTagList",
+                            "tags": [
+                              {
+                                "$type": "CName",
+                                "$storage": "string",
+                                "$value": "NoBinding"
+                              }
+                            ]
+                          },
+                          "hardTags": {
+                            "$type": "redTagList",
+                            "tags": []
+                          },
+                          "softTags": {
+                            "$type": "redTagList",
+                            "tags": []
+                          }
+                        }
+                      }
+                    },
+                    "useProxyMeshAsShadowMesh": 0,
+                    "useSkinningLOD": 0,
+                    "version": 1,
+                    "visibilityAnimationParam": {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "None"
+                    }
+                  },
+                  {
+                    "$type": "entSkinnedMeshComponent",
+                    "acceptDismemberment": 1,
+                    "autoHideDistance": 21,
+                    "boundingBoxLocalBoundsOverride": -1,
+                    "castLocalShadows": "Always",
+                    "castShadows": "Always",
+                    "chunkMask": "18446744073709551615",
+                    "forcedLodDistance": "Default",
+                    "forceLODLevel": -1,
+                    "id": "2563337655698870272",
+                    "isEnabled": 1,
+                    "isReplicable": 0,
+                    "localTransform": {
+                      "$type": "WorldTransform",
+                      "Orientation": {
+                        "$type": "Quaternion",
+                        "i": 0,
+                        "j": 0,
+                        "k": 0,
+                        "r": 1
+                      },
+                      "Position": {
+                        "$type": "WorldPosition",
+                        "x": {
+                          "$type": "FixedPoint",
+                          "Bits": 0
+                        },
+                        "y": {
+                          "$type": "FixedPoint",
+                          "Bits": 0
+                        },
+                        "z": {
+                          "$type": "FixedPoint",
+                          "Bits": 0
+                        }
+                      }
+                    },
+                    "LODMode": "AlwaysVisible",
+                    "mesh": {
+                      "DepotPath": {
+                        "$type": "ResourcePath",
+                        "$storage": "string",
+                        "$value": "your_modder_name_wa\\ccxl\\your_first_addition\\meshes\\shadow_meshes\\hh_your_first_hair_wa_shadow.mesh"
+                      },
+                      "Flags": "Default"
+                    },
+                    "meshAppearance": {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "default"
+                    },
+                    "name": {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "hh_your_first_hair_wa_shadow"
+                    },
+                    "navigationImpact": {
+                      "$type": "NavGenNavigationSetting",
+                      "navmeshImpact": "Ignored"
+                    },
+                    "order": 0,
+                    "overrideMeshNavigationImpact": 1,
+                    "parentTransform": {
+                      "HandleId": "5",
+                      "Data": {
+                        "$type": "entHardTransformBinding",
+                        "bindName": {
+                          "$type": "CName",
+                          "$storage": "string",
+                          "$value": "root"
+                        },
+                        "enabled": 1,
+                        "enableMask": {
+                          "$type": "entTagMask",
+                          "excludedTags": {
+                            "$type": "redTagList",
+                            "tags": [
+                              {
+                                "$type": "CName",
+                                "$storage": "string",
+                                "$value": "NoBinding"
+                              }
+                            ]
+                          },
+                          "hardTags": {
+                            "$type": "redTagList",
+                            "tags": []
+                          },
+                          "softTags": {
+                            "$type": "redTagList",
+                            "tags": []
+                          }
+                        },
+                        "slotName": {
+                          "$type": "CName",
+                          "$storage": "string",
+                          "$value": "None"
+                        }
+                      }
+                    },
+                    "renderingPlaneAnimationParam": {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "None"
+                    },
+                    "renderSceneLayerMask": "Default",
+                    "skinning": {
+                      "HandleId": "6",
+                      "Data": {
+                        "$type": "entSkinningBinding",
+                        "bindName": {
+                          "$type": "CName",
+                          "$storage": "string",
+                          "$value": "root"
+                        },
+                        "enabled": 1,
+                        "enableMask": {
+                          "$type": "entTagMask",
+                          "excludedTags": {
+                            "$type": "redTagList",
+                            "tags": [
+                              {
+                                "$type": "CName",
+                                "$storage": "string",
+                                "$value": "NoBinding"
+                              }
+                            ]
+                          },
+                          "hardTags": {
+                            "$type": "redTagList",
+                            "tags": []
+                          },
+                          "softTags": {
+                            "$type": "redTagList",
+                            "tags": []
+                          }
+                        }
+                      }
+                    },
+                    "useProxyMeshAsShadowMesh": 0,
+                    "useSkinningLOD": 0,
+                    "version": 1,
+                    "visibilityAnimationParam": {
+                      "$type": "CName",
+                      "$storage": "string",
+                      "$value": "None"
+                    }
+                  }
+                ]
+              }
+            },
+            "components": [
+              {
+                "$type": "entAnimatedComponent",
+                "animations": {
+                  "$type": "animAnimSetup",
+                  "cinematics": [],
+                  "gameplay": [],
+                  "hash": "1099511628211"
+                },
+                "animParameters": [],
+                "animTags": {
+                  "$type": "redTagList",
+                  "tags": []
+                },
+                "audioAltName": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "None"
+                },
+                "calculateAccelerationWs": 0,
+                "clientForcedLod": -1,
+                "clientForcedVisibility": 0,
+                "controlBinding": {
+                  "HandleRefId": "1"
+                },
+                "facialSetup": {
+                  "DepotPath": {
+                    "$type": "ResourcePath",
+                    "$storage": "uint64",
+                    "$value": "0"
+                  },
+                  "Flags": "Soft"
+                },
+                "graph": {
+                  "DepotPath": {
+                    "$type": "ResourcePath",
+                    "$storage": "string",
+                    "$value": "your_modder_name_wa\\ccxl\\your_first_addition\\meshes\\hh_your_first_hair_wa_dangle.animgraph"
+                  },
+                  "Flags": "Obligatory"
+                },
+                "id": "2956222210192085612",
+                "isReplicable": 0,
+                "localTransform": {
+                  "$type": "WorldTransform",
+                  "Orientation": {
+                    "$type": "Quaternion",
+                    "i": 0,
+                    "j": 0,
+                    "k": 0,
+                    "r": 1
+                  },
+                  "Position": {
+                    "$type": "WorldPosition",
+                    "x": {
+                      "$type": "FixedPoint",
+                      "Bits": 0
+                    },
+                    "y": {
+                      "$type": "FixedPoint",
+                      "Bits": 0
+                    },
+                    "z": {
+                      "$type": "FixedPoint",
+                      "Bits": 0
+                    }
+                  }
+                },
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "hair_dangle"
+                },
+                "parentTransform": {
+                  "HandleRefId": "2"
+                },
+                "rig": {
+                  "DepotPath": {
+                    "$type": "ResourcePath",
+                    "$storage": "string",
+                    "$value": "your_modder_name_wa\\ccxl\\your_first_addition\\meshes\\hh_your_first_hair_wa_dangle_skeleton.rig"
+                  },
+                  "Flags": "Obligatory"
+                },
+                "serverForcedLod": -1,
+                "serverForcedVisibility": 0,
+                "useLongRangeVisibility": 0
+              },
+              {
+                "$type": "entSkinnedMeshComponent",
+                "acceptDismemberment": 1,
+                "autoHideDistance": 50,
+                "boundingBoxLocalBoundsOverride": -1,
+                "castLocalShadows": "Never",
+                "castShadows": "Never",
+                "chunkMask": "18446744073709551615",
+                "forcedLodDistance": "Default",
+                "forceLODLevel": 0,
+                "id": "6403976687651318948",
+                "isEnabled": 1,
+                "isReplicable": 0,
+                "localTransform": {
+                  "$type": "WorldTransform",
+                  "Orientation": {
+                    "$type": "Quaternion",
+                    "i": 0,
+                    "j": 0,
+                    "k": 0,
+                    "r": 1
+                  },
+                  "Position": {
+                    "$type": "WorldPosition",
+                    "x": {
+                      "$type": "FixedPoint",
+                      "Bits": 0
+                    },
+                    "y": {
+                      "$type": "FixedPoint",
+                      "Bits": 0
+                    },
+                    "z": {
+                      "$type": "FixedPoint",
+                      "Bits": 0
+                    }
+                  }
+                },
+                "LODMode": "AlwaysVisible",
+                "mesh": {
+                  "DepotPath": {
+                    "$type": "ResourcePath",
+                    "$storage": "string",
+                    "$value": "your_modder_name_wa\\ccxl\\your_first_addition\\meshes\\hh_your_first_hair_wa_cyberware.mesh"
+                  },
+                  "Flags": "Default"
+                },
+                "meshAppearance": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "blonde_platinum"
+                },
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "hh_your_first_hair_wa_cyberware"
+                },
+                "navigationImpact": {
+                  "$type": "NavGenNavigationSetting",
+                  "navmeshImpact": "Ignored"
+                },
+                "order": 0,
+                "overrideMeshNavigationImpact": 1,
+                "parentTransform": {
+                  "HandleRefId": "3"
+                },
+                "renderingPlaneAnimationParam": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "None"
+                },
+                "renderSceneLayerMask": "Default",
+                "skinning": {
+                  "HandleRefId": "4"
+                },
+                "useProxyMeshAsShadowMesh": 0,
+                "useSkinningLOD": 0,
+                "version": 1,
+                "visibilityAnimationParam": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "None"
+                }
+              },
+              {
+                "$type": "entSkinnedMeshComponent",
+                "acceptDismemberment": 1,
+                "autoHideDistance": 21,
+                "boundingBoxLocalBoundsOverride": -1,
+                "castLocalShadows": "Always",
+                "castShadows": "Always",
+                "chunkMask": "18446744073709551615",
+                "forcedLodDistance": "Default",
+                "forceLODLevel": -1,
+                "id": "2563337655698870272",
+                "isEnabled": 1,
+                "isReplicable": 0,
+                "localTransform": {
+                  "$type": "WorldTransform",
+                  "Orientation": {
+                    "$type": "Quaternion",
+                    "i": 0,
+                    "j": 0,
+                    "k": 0,
+                    "r": 1
+                  },
+                  "Position": {
+                    "$type": "WorldPosition",
+                    "x": {
+                      "$type": "FixedPoint",
+                      "Bits": 0
+                    },
+                    "y": {
+                      "$type": "FixedPoint",
+                      "Bits": 0
+                    },
+                    "z": {
+                      "$type": "FixedPoint",
+                      "Bits": 0
+                    }
+                  }
+                },
+                "LODMode": "AlwaysVisible",
+                "mesh": {
+                  "DepotPath": {
+                    "$type": "ResourcePath",
+                    "$storage": "string",
+                    "$value": "your_modder_name_wa\\ccxl\\your_first_addition\\meshes\\shadow_meshes\\hh_your_first_hair_wa_shadow.mesh"
+                  },
+                  "Flags": "Default"
+                },
+                "meshAppearance": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "default"
+                },
+                "name": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "hh_your_first_hair_wa_shadow"
+                },
+                "navigationImpact": {
+                  "$type": "NavGenNavigationSetting",
+                  "navmeshImpact": "Ignored"
+                },
+                "order": 0,
+                "overrideMeshNavigationImpact": 1,
+                "parentTransform": {
+                  "HandleRefId": "5"
+                },
+                "renderingPlaneAnimationParam": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "None"
+                },
+                "renderSceneLayerMask": "Default",
+                "skinning": {
+                  "HandleRefId": "6"
+                },
+                "useProxyMeshAsShadowMesh": 0,
+                "useSkinningLOD": 0,
+                "version": 1,
+                "visibilityAnimationParam": {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "None"
+                }
+              }
+            ],
+            "cookedDataPathOverride": {
+              "DepotPath": {
+                "$type": "ResourcePath",
+                "$storage": "uint64",
+                "$value": "0"
+              },
+              "Flags": "Soft"
+            },
+            "forcedLodDistance": 0,
+            "hitRepresentationOverrides": [],
+            "inheritedVisualTags": {
+              "$type": "redTagList",
+              "tags": []
+            },
+            "looseDependencies": [],
+            "name": {
+              "$type": "CName",
+              "$storage": "string",
+              "$value": "01_blonde_platinum"
+            },
+            "parametersBuffer": {
+              "$type": "entEntityParametersBuffer",
+              "parameterBuffers": []
+            },
+            "parentAppearance": {
+              "$type": "CName",
+              "$storage": "string",
+              "$value": "None"
+            },
+            "partsMasks": [],
+            "partsOverrides": [],
+            "partsValues": [],
+            "proxyMesh": {
+              "DepotPath": {
+                "$type": "ResourcePath",
+                "$storage": "uint64",
+                "$value": "0"
+              },
+              "Flags": "Soft"
+            },
+            "proxyMeshAppearance": {
+              "$type": "CName",
+              "$storage": "string",
+              "$value": "None"
+            },
+            "resolvedDependencies": [
+              {
+                "DepotPath": {
+                  "$type": "ResourcePath",
+                  "$storage": "string",
+                  "$value": "base\\characters\\common\\hair\\textures\\hair_profiles\\blonde_platinum__long.mi"
+                },
+                "Flags": "Soft"
+              },
+              {
+                "DepotPath": {
+                  "$type": "ResourcePath",
+                  "$storage": "string",
+                  "$value": "base\\characters\\common\\hair\\textures\\hair_profiles\\gray_gunmetal__long.mi"
+                },
+                "Flags": "Soft"
+              },
+              {
+                "DepotPath": {
+                  "$type": "ResourcePath",
+                  "$storage": "string",
+                  "$value": "your_modder_name\\ccxl\\your_first_addition\\meshes\\your_first_hair_wa.mesh"
+                },
+                "Flags": "Soft"
+              },
+              {
+                "DepotPath": {
+                  "$type": "ResourcePath",
+                  "$storage": "string",
+                  "$value": "your_modder_name\\ccxl\\your_first_addition\\meshes\\shadow_meshes\\your_first_hair_wa_shadow.mesh"
+                },
+                "Flags": "Soft"
+              }
+            ],
+            "visualTags": {
+              "$type": "redTagList",
+              "tags": [
+                {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "Female"
+                },
+                {
+                  "$type": "CName",
+                  "$storage": "string",
+                  "$value": "Long"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "baseEntity": {
+        "DepotPath": {
+          "$type": "ResourcePath",
+          "$storage": "uint64",
+          "$value": "0"
+        },
+        "Flags": "Soft"
+      },
+      "baseEntityType": {
+        "$type": "CName",
+        "$storage": "string",
+        "$value": "None"
+      },
+      "baseType": {
+        "$type": "CName",
+        "$storage": "string",
+        "$value": "None"
+      },
+      "censorshipMapping": [],
+      "commonCookData": {
+        "DepotPath": {
+          "$type": "ResourcePath",
+          "$storage": "uint64",
+          "$value": "0"
+        },
+        "Flags": "Soft"
+      },
+      "cookingPlatform": "PLATFORM_PC",
+      "DismEffects": [],
+      "DismWoundConfig": {
+        "$type": "entdismembermentWoundsConfigSet",
+        "Configs": []
+      },
+      "forceCompileProxy": 0,
+      "generatePlayerBlockingCollisionForProxy": 0,
+      "partType": {
+        "$type": "CName",
+        "$storage": "string",
+        "$value": "None"
+      },
+      "preset": {
+        "$type": "CName",
+        "$storage": "string",
+        "$value": "None"
+      },
+      "proxyPolyCount": 1400,
+      "Wounds": []
+    },
+    "EmbeddedFiles": []
+  }
+}
