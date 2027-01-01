@@ -190,6 +190,7 @@ public partial class ArchiveXlItemService
     private readonly ILoggerService _logger;
     private readonly INotificationService _notificationService;
     private readonly Cr2WTools _cr2WTools;
+    private readonly ImportExportHelper _importExportHelper;
 
     public ArchiveXlItemService(
         ISettingsManager settingsManager,
@@ -198,7 +199,8 @@ public partial class ArchiveXlItemService
         IAppArchiveManager archiveManager,
         ProjectResourceTools projectResourceTools,
         ILoggerService logger,
-        INotificationService notificationService
+        INotificationService notificationService,
+        ImportExportHelper importExportHelper
     )
     {
         _settingsManager = settingsManager;
@@ -208,6 +210,7 @@ public partial class ArchiveXlItemService
         _archiveManager = archiveManager;
         _projectResourceTools = projectResourceTools;
         _notificationService = notificationService;
+        _importExportHelper = importExportHelper;
     }
 
     /// gets modder name from project or settings
@@ -616,17 +619,23 @@ public partial class ArchiveXlItemService
             activeProject
         );
 
+        if (!_importExportHelper.ImportInkatlasTextures(
+                Path.GetDirectoryName(clothingItemData.InkatlasPath)!,
+                Path.GetFileName(clothingItemData.InkatlasPath)))
+        {
+            _logger.Warning("Failed to import the dummy inkatlas textures. Import the .png files via Import Tool.");
+            _notificationService.Warning("Failed to import the dummy inkatlas textures - see log for detail.");
+        }
 
         if (fileSuccessfullyWritten)
         {
-            _logger.Success(
-                "Successfully created dummy inkatlas. To make it work, import the .png files via Import Tool.");
-            _notificationService.Success("Successfully created dummy inkatlas, you can import the .png files now.");
+            _logger.Success("Successfully created dummy inkatlas.");
+            _notificationService.Success("Successfully created dummy inkatlas.");
         }
         else
         {
             _logger.Warning(
-                "Failed to overwrite dummy inkatlas (written to _new.inkatlas instead). Remember to import the .png files via Import Tool.");
+                "Failed to overwrite dummy inkatlas (written to _new.inkatlas instead).");
             _notificationService.Warning("Failed to overwrite dummy inkatlas - see log for detail.");
         }
     }

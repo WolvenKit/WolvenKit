@@ -31,7 +31,7 @@ public static class InkatlasImageGenerator
         var parts = CreateAtlasImages(pngFolder, relativeSourcePath, atlasFileName, activeProject, tileWidth,
             tileHeight);
 
-        var inkatlas = CreateInkatlas(relativeSourcePath, atlasFileName, parts);
+        var inkatlas = CreateInkatlas(relativeSourcePath, atlasFileName.Replace(".inkatlas", ""), parts);
 
         var absoluteSourcePath = Path.Combine(activeProject.ModDirectory, relativeSourcePath);
 
@@ -241,11 +241,11 @@ public static class InkatlasImageGenerator
         Directory.CreateDirectory(absoluteRawPath);
 
         // Save the combined image
-        var outputImagePath = Path.Combine(absoluteRawPath, $"{atlasFileName}.png");
+        var outputImagePath = Path.Combine(absoluteRawPath, $"{atlasFileName.Replace(".inkatlas", "")}.png");
         combinedImage.Save(outputImagePath, System.Drawing.Imaging.ImageFormat.Png);
 
         // Save the 1080 version (half size)
-        var outputImagePath1080 = Path.Combine(absoluteRawPath, $"{atlasFileName}_1080.png");
+        var outputImagePath1080 = Path.Combine(absoluteRawPath, $"{atlasFileName.Replace(".inkatlas", "")}_1080.png");
 
         // Ensure image dimensions are divisible by 2
         var paddedHalfWidth = (totalWidth / 2) + ((totalWidth / 2) % 2);
@@ -263,6 +263,19 @@ public static class InkatlasImageGenerator
         }
 
         return parts;
+    }
+
+    /// <summary>
+    /// The textures that <see cref="GenerateAtlas"/> writes, relative to the project's raw directory
+    /// </summary>
+    public static string[] GetRelativePngPaths(string relativeSourcePath, string atlasFileName)
+    {
+        var baseName = atlasFileName.Replace(".inkatlas", "");
+        return
+        [
+            Path.Combine(relativeSourcePath, $"{baseName}.png"),
+            Path.Combine(relativeSourcePath, $"{baseName}_1080.png")
+        ];
     }
 
     private static (int width, int height) CalculateScaledDimensions(int originalWidth, int originalHeight,
@@ -389,7 +402,7 @@ public static class InkatlasImageGenerator
 
         inkatlas.Slots[1].Texture =
             new CResourceAsyncReference<CBitmapTexture>(atlasXbm1080, InternalEnums.EImportFlags.Soft);
-        inkatlas.Slots[0].Parts = atlasParts;
+        inkatlas.Slots[1].Parts = atlasParts;
 
         return inkatlas;
     }

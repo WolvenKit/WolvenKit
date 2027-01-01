@@ -31,6 +31,35 @@ public class ArchiveXlItemServiceIntegrationTests : IDisposable
         _project = fixture.CreateTempProject(out _projectRoot);
     }
 
+    #region inkatlas
+
+    /// <summary>
+    /// Both texture slots of the placeholder inkatlas must point at an imported UI texture and list the same parts.
+    /// </summary>
+    [Fact]
+    public void PlaceholderInkatlas_TexturesAreImported()
+    {
+        _fixture.ItemService.CreateEquipmentItem(MakeItem("icon_item", forceHair: false));
+
+        var inkatlasPath = Assert.Single(
+            Directory.GetFiles(_project.ModDirectory, "*.inkatlas", SearchOption.AllDirectories));
+        var atlas = Assert.IsType<inkTextureAtlas>(_fixture.Cr2WTools.ReadCr2W(inkatlasPath).RootChunk);
+
+        for (var i = 0; i < 2; i++)
+        {
+            var slot = atlas.Slots[i];
+            Assert.NotEmpty(slot.Parts);
+
+            var texture = ReadTexture(slot.Texture.DepotPath.GetResolvedText()!);
+            Assert.Equal(Enums.GpuWrapApieTextureGroup.TEXG_Generic_UI, (Enums.GpuWrapApieTextureGroup)texture.Setup.Group);
+            Assert.False(texture.Setup.HasMipchain);
+        }
+
+        Assert.Equal(atlas.Slots[0].Parts.Count, atlas.Slots[1].Parts.Count);
+    }
+
+    #endregion
+
     #region force_Hair on the root entity
 
     /// <summary>
@@ -180,6 +209,10 @@ public class ArchiveXlItemServiceIntegrationTests : IDisposable
         Directory.GetFiles(_project.ModDirectory, "*_root_entity.ent", SearchOption.AllDirectories)
             .OrderBy(p => p, StringComparer.Ordinal)
             .ToList();
+
+    private CBitmapTexture ReadTexture(string relativePath) =>
+        Assert.IsType<CBitmapTexture>(
+            _fixture.Cr2WTools.ReadCr2W(Path.Combine(_project.ModDirectory, relativePath)).RootChunk);
 
     private List<string> FindAppFiles() =>
         Directory.GetFiles(_project.ModDirectory, "*.app", SearchOption.AllDirectories)

@@ -15,6 +15,8 @@ using WolvenKit.Helpers;
 using WolvenKit.Modkit.RED4;
 using WolvenKit.RED4.Archive;
 using WolvenKit.RED4.Archive.IO;
+using WolvenKit.RED4.CR2W;
+using WolvenKit.RED4.Types;
 using EFileReadErrorCodes = WolvenKit.RED4.Archive.IO.EFileReadErrorCodes;
 
 namespace WolvenKit.App.Helpers;
@@ -196,6 +198,45 @@ public partial class ImportExportHelper
 
         return await _modTools.Import(rawRelative, args, outDir, _settingsManager.ShowVerboseLogOutput);
         //_hookService.OnPostImport(ref cr2wFile, ref args);
+    }
+
+    /// <summary>
+    /// Imports the textures that <see cref="InkatlasImageGenerator.GenerateAtlas"/> writes, with the settings for UI
+    /// textures. Overwrites existing .xbm files.
+    /// </summary>
+    /// <returns>True if all textures were imported</returns>
+    public bool ImportInkatlasTextures(string relativeSourcePath, string atlasFileName)
+    {
+        if (_projectManager.ActiveProject is not { } project)
+        {
+            _loggerService.Error("No project loaded");
+            return false;
+        }
+
+        var success = true;
+        foreach (var pngPath in InkatlasImageGenerator.GetRelativePngPaths(relativeSourcePath, atlasFileName))
+        {
+            var xbmArgs = CommonFunctions.TextureSetupFromTextureGroup(Enums.GpuWrapApieTextureGroup.TEXG_Generic_UI);
+            xbmArgs.PremultiplyAlpha = true;
+
+            try
+            {
+                // Texture imports complete synchronously
+                success &= Import(
+                    new RedRelativePath(new DirectoryInfo(project.RawDirectory), pngPath),
+                    new GlobalImportArgs().Register(xbmArgs),
+                    new DirectoryInfo(project.ModDirectory)
+                ).GetAwaiter().GetResult();
+            }
+            catch (Exception e)
+            {
+                _loggerService.Error($"Could not import {pngPath}");
+                _loggerService.Error(e);
+                success = false;
+            }
+        }
+
+        return success;
     }
 
     public static bool CanExportFilepath(string filePath) => Enum.TryParse<ECookedFileFormat>(Path.GetExtension(filePath).TrimStart('.'), out var _);

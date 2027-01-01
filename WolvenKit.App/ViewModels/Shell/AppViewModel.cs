@@ -81,6 +81,7 @@ public partial class AppViewModel : ObservableObject/*, IAppViewModel*/
     private readonly AppScriptService _scriptService;
     private readonly DocumentTools _documentTools;
     private readonly Cr2WTools _cr2WTools;
+    private readonly ImportExportHelper _importExportHelper;
     public readonly TemplateFileTools TemplateFileTools;
     private readonly ArchiveXlItemService _archiveXlItemService;
     private readonly IUpdateService _updateService;
@@ -122,7 +123,8 @@ public partial class AppViewModel : ObservableObject/*, IAppViewModel*/
         IUpdateService updateService,
         RedTypeTemplateService redTypeTemplateService,
         IProjectEvents projectEvents,
-        IArchiveManagerLoader archiveManagerLoader
+        IArchiveManagerLoader archiveManagerLoader,
+        ImportExportHelper importExportHelper
     )
     {
         _documentViewmodelFactory = documentViewmodelFactory;
@@ -152,6 +154,7 @@ public partial class AppViewModel : ObservableObject/*, IAppViewModel*/
         _projectEvents.FilesMoved.Subscribe(msg => SafeRefreshOpenDocuments(() => RefreshOpenDocumentsAfterMoves(msg)));
         _projectEvents.FilesImported.Subscribe(msg => SafeRefreshOpenDocuments(() => RefreshOpenDocumentsAfterImports(msg)));
         _archiveManagerLoader = archiveManagerLoader;
+        _importExportHelper = importExportHelper;
 
         _fileValidationScript = _scriptService.GetScripts().ToList()
             .Where(s => s.Name == "run_FileValidation_on_active_tab")

@@ -239,14 +239,21 @@ public partial class AppViewModel : ObservableObject /*, IAppViewModel*/
                 activeProject
             );
 
+        if (!_importExportHelper.ImportInkatlasTextures(vm.RelativePath, vm.InkatlasFileName))
+        {
+            _loggerService.Warning("Couldn't import the inkatlas textures! Import the .png files via Import Tool.");
+        }
+
+        ReloadChangedFiles();
+
         if (fileSuccessfullyWritten)
         {
-            _loggerService.Success("Done! Now import the .png files via Import Tool.");
+            _loggerService.Success("Done! The inkatlas was created.");
         }
         else
         {
             _loggerService.Warning(
-                "Couldn't overwrite inkatlas file! Please rename _new.inkatlas and import the .png files via Import Tool.");
+                "Couldn't overwrite inkatlas file! Please rename _new.inkatlas.");
         }
     }
 
