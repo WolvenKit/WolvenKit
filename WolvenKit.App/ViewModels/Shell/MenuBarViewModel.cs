@@ -92,19 +92,8 @@ public partial class MenuBarViewModel : ObservableObject
             return GenerateItemCodesFromPickedFile();
         }
 
-        Dictionary<string, List<string>> allItems = [];
-
-        foreach (var file in files)
-        {
-            var itemsFromFile = YamlHelper.GetItemRecordsFromYaml(Path.Join(project.ResourcesDirectory, file));
-            itemsFromFile.Keys.ToList().ForEach(key =>
-            {
-                allItems.TryAdd(key, []);
-                allItems[key].AddRange(itemsFromFile[key]);
-            });
-        }
-
-        return allItems.Where(x => x.Value.Count > 0).ToDictionary(x => x.Key, x => x.Value);
+        return YamlHelper.GetItemRecordsFromYaml(
+            files.Select(file => Path.Join(project.ResourcesDirectory, file)).ToArray());
     }
 
     private Dictionary<string, List<string>> GenerateItemCodesFromPickedFile()
@@ -124,8 +113,7 @@ public partial class MenuBarViewModel : ObservableObject
             return [];
         }
 
-        var items = YamlHelper.GetItemRecordsFromYaml(dialog.FileName)
-            .Where(x => x.Value.Count > 0).ToDictionary(x => x.Key, x => x.Value);
+        var items = YamlHelper.GetItemRecordsFromYaml(dialog.FileName);
         if (items.Count == 0)
         {
             _loggerService.Warning($"No item codes found in {dialog.FileName}");

@@ -233,6 +233,42 @@ public class YamlHelperTests
         });
     }
 
+    [TestMethod]
+    public void LeavesOutItemsUsedAsBaseInAnyFile()
+    {
+        const string bases = "Items.Base:\n  $base: Items.GameItem\nItems.Single:\n  $base: Items.GameItem\n";
+        const string items = "Items.Shirt_$(color):\n  $base: Items.Base\n  $instances:\n    - { color: red }\n    - { color: blue }\n";
+        WithFile(bases, basePath => WithFile(items, itemPath =>
+        {
+            var records = YamlHelper.GetItemRecordsFromYaml(basePath, itemPath);
+
+            CollectionAssert.AreEquivalent(new[] { "Items.Single", "Items.Shirt_$(color)" }, records.Keys);
+            CollectionAssert.AreEqual(new[] { "" }, records["Items.Single"]);
+            CollectionAssert.AreEqual(new[] { "Items.Shirt_red", "Items.Shirt_blue" }, records["Items.Shirt_$(color)"]);
+        }));
+    }
+
+    [TestMethod]
+    public void LeavesOutOnlyTheInstancesUsedAsBase()
+    {
+        const string input = "Items.Base_$(color):\n  $type: Clothing\n  $instances:\n    - { color: red }\n    - { color: blue }\n" +
+                             "Items.Shirt_$(color):\n  $base: Items.Base_$(color)\n  $instances:\n    - { color: red }\n";
+        WithFile(input, path =>
+        {
+            var records = YamlHelper.GetItemRecordsFromYaml(path);
+
+            CollectionAssert.AreEqual(new[] { "Items.Base_blue" }, records["Items.Base_$(color)"]);
+            CollectionAssert.AreEqual(new[] { "Items.Shirt_red" }, records["Items.Shirt_$(color)"]);
+        });
+    }
+
+    [TestMethod]
+    public void KeepsAnItemThatNamesItselfAsBase()
+    {
+        WithFile("Items.Shirt:\n  $base: Items.Shirt\n", path =>
+            Assert.IsTrue(YamlHelper.GetItemRecordsFromYaml(path).ContainsKey("Items.Shirt")));
+    }
+
     private static void WithFile(string contents, Action<string> action)
     {
         var path = Path.GetTempFileName();
