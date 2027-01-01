@@ -536,15 +536,35 @@ public static class YamlHelper
         return dict[names[0]];
     }
 
-    public static Dictionary<string, List<string>> GetItemRecordsFromYaml(string absolutePath)
+    /// <summary>
+    /// Collects the item codes from all given files, grouped by record key. A record without $instances has
+    /// a single empty entry. Items that another item in these files uses as $base are left out.
+    /// </summary>
+    public static Dictionary<string, List<string>> GetItemRecordsFromYaml(params string[] absolutePaths)
     {
         Dictionary<string, List<string>> ret = [];
-        if (ReadYamlAsObject(absolutePath) is not ExpandoObject yaml || yaml.AsReadOnly() is not { } yamlDict ||
-            yamlDict.Count == 0)
+        HashSet<string> baseItems = [];
+
+        foreach (var absolutePath in absolutePaths)
         {
-            return ret;
+            CollectItemRecords(absolutePath, ret, baseItems);
         }
 
+        foreach (var (itemKey, itemNames) in ret)
+        {
+            itemNames.RemoveAll(name => baseItems.Contains(name == "" ? itemKey : name));
+        }
+
+        return ret.Where(x => x.Value.Count > 0).ToDictionary(x => x.Key, x => x.Value);
+    }
+
+    private static void CollectItemRecords(string absolutePath, Dictionary<string, List<string>> records,
+        HashSet<string> baseItems)
+    {
+        if (ReadYamlAsObject(absolutePath) is not ExpandoObject yaml || yaml.AsReadOnly() is not { } yamlDict)
+        {
+            return;
+        }
 
         foreach (var itemKey in yamlDict.Keys.Where(key => key.StartsWith("Items.")))
         {
@@ -554,31 +574,48 @@ public static class YamlHelper
                 continue;
             }
 
-            ret.TryAdd(itemKey, []);
+            records.TryAdd(itemKey, []);
+            var itemNames = records[itemKey];
+            var baseItem = itemDict.TryGetValue("$base", out var b) ? b as string : null;
 
             if (!itemDict.TryGetValue("$instances", out var inst) || inst is not List<Object> instances)
             {
-                ret[itemKey].Add("");
+                AddBaseItem(itemKey, baseItem);
+                if (!itemNames.Contains(""))
+                {
+                    itemNames.Add("");
+                }
+
                 continue;
             }
 
             foreach (var i in instances.OfType<ExpandoObject>().Select(i => i.AsReadOnly()))
             {
-                var itemName = itemKey.Replace('{', '(').Replace('}', ')');
-                foreach (var iKey in i.Keys)
-                {
-                    itemName = itemName.Replace($"$({iKey})", $"{i[iKey]}");
-                }
+                var itemName = ResolveInstance(itemKey, i);
+                AddBaseItem(itemName, baseItem is null ? null : ResolveInstance(baseItem, i));
 
-                if (itemName == itemKey || ret[itemKey].Contains(itemName))
+                if (itemName == itemKey || itemNames.Contains(itemName))
                 {
                     continue;
                 }
-                ret[itemKey].Add(itemName);
+
+                itemNames.Add(itemName);
             }
         }
 
-        return ret;
+        return;
+
+        void AddBaseItem(string itemName, string? baseName)
+        {
+            if (baseName is not null && baseName != itemName)
+            {
+                baseItems.Add(baseName);
+            }
+        }
+
+        static string ResolveInstance(string template, IReadOnlyDictionary<string, object?> instance) =>
+            instance.Aggregate(template.Replace('{', '(').Replace('}', ')'),
+                (current, property) => current.Replace($"$({property.Key})", $"{property.Value}"));
     }
 
     public static void AddResourcePatchEntry(string xlAbsolutePath, string patchSource,

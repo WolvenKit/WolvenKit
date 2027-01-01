@@ -336,8 +336,11 @@ public partial class MenuBarView : ReactiveUserControl<MenuBarViewModel>
         vm.AddItemCodesToFiles(dialogVm);
         return;
 
-        List<string> GenerateItemCodes() => vm.GenerateItemCodesFromYaml().SelectMany((k) => k.Value)
-            .Where(k => !string.IsNullOrWhiteSpace(k)).ToList();
+        // A record without $instances has an empty entry: its key is the item code
+        List<string> GenerateItemCodes() => vm.GenerateItemCodesFromYaml()
+            .SelectMany(record => record.Value.Select(name => string.IsNullOrWhiteSpace(name) ? record.Key : name))
+            .Where(code => code.StartsWith("Items."))
+            .Distinct().ToList();
     }
 
 
