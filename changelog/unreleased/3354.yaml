@@ -1,6 +1,21 @@
 changes:
     - type: "changed"
       packages: ["App"]
-      pr-number: 3227
+      pr-number: 3354
       author: "manavortex"
       description: "'Add items to atelier store' now supports self-updating atelier stores. The corresponding record name will be stored in the user settings."
+    - type: "added"
+      packages: ["App"]
+      pr-number: 3354
+      author: "manavortex"
+      description: "'Generate item codes from .yaml' now lets you pick a file if the project has no .yaml files."
+    - type: "changed"
+      packages: ["App"]
+      pr-number: 3354
+      author: "manavortex"
+      description: "'Generate item codes from .yaml' now leaves out items that other items in the same mod use as $base."
+    - type: "added"
+      packages: ["App"]
+      pr-number: 3354
+      author: "manavortex"
+      description: "'Add items to atelier store' now has a 'Generate from mod' button, which adds the item codes from your .yaml files."
