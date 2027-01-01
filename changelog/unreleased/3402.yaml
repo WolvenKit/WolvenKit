@@ -1,0 +1,6 @@
+changes:
+    - type: "fixed"
+      packages: ["App"]
+      pr-number: 3402
+      author: "manavortex"
+      description: "'Update references' now considers .wem files and factories"
