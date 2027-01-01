@@ -5,25 +5,29 @@ using System.IO;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Win32;
 using WolvenKit.App.Extensions;
 using WolvenKit.App.Helpers;
 using WolvenKit.App.Services;
 using WolvenKit.App.ViewModels.Dialogs;
 using WolvenKit.App.ViewModels.Tools;
 using WolvenKit.Core;
+using WolvenKit.Core.Interfaces;
 
 namespace WolvenKit.App.ViewModels.Shell;
 
 public partial class MenuBarViewModel : ObservableObject
 {
+    private readonly ILoggerService _loggerService;
     private bool _automaticUpdate;
     public ISettingsManager SettingsManager { get; }
     public AppViewModel MainViewModel { get; }
 
     public WikiLinksInstance WikiLinks { get; } = new();
 
-    public MenuBarViewModel(ISettingsManager settingsManager, AppViewModel appViewModel)
+    public MenuBarViewModel(ISettingsManager settingsManager, AppViewModel appViewModel, ILoggerService loggerService)
     {
+        _loggerService = loggerService;
         MainViewModel = appViewModel;
         SettingsManager = settingsManager;
         EnableRedmodCommands = settingsManager.ShowRedmodInRibbon;
@@ -71,6 +75,10 @@ public partial class MenuBarViewModel : ObservableObject
     [RelayCommand]
     private void OpenGameFolder() => Commonfunctions.ShowFolderInExplorer(SettingsManager.GetRED4GameRootDir());
 
+    /// <summary>
+    /// Collects the item codes from all .yaml files in the project's resources.
+    /// If there are none, the user can pick a file, starting in the game's r6/tweaks directory.
+    /// </summary>
     public Dictionary<string, List<string>> GenerateItemCodesFromYaml()
     {
         if (MainViewModel.ActiveProject is not { } project)
@@ -78,6 +86,11 @@ public partial class MenuBarViewModel : ObservableObject
             return [];
         }
         var files = MainViewModel.ProjectResourceTools.GetProjectFiles(".yaml", ProjectFolder.Resources);
+
+        if (files.Count == 0)
+        {
+            return GenerateItemCodesFromPickedFile();
+        }
 
         Dictionary<string, List<string>> allItems = [];
 
@@ -92,6 +105,33 @@ public partial class MenuBarViewModel : ObservableObject
         }
 
         return allItems.Where(x => x.Value.Count > 0).ToDictionary(x => x.Key, x => x.Value);
+    }
+
+    private Dictionary<string, List<string>> GenerateItemCodesFromPickedFile()
+    {
+        var gameDir = SettingsManager.GetRED4GameRootDir();
+        var tweakDir = Path.Combine(gameDir, "r6", "tweaks");
+
+        var dialog = new OpenFileDialog
+        {
+            Title = "No .yaml files in project. Select a file to read item codes from",
+            Filter = "Yaml files (*.yaml;*.yml)|*.yaml;*.yml|All files (*.*)|*.*",
+            InitialDirectory = Directory.Exists(tweakDir) ? tweakDir : gameDir,
+        };
+
+        if (dialog.ShowDialog() != true)
+        {
+            return [];
+        }
+
+        var items = YamlHelper.GetItemRecordsFromYaml(dialog.FileName)
+            .Where(x => x.Value.Count > 0).ToDictionary(x => x.Key, x => x.Value);
+        if (items.Count == 0)
+        {
+            _loggerService.Warning($"No item codes found in {dialog.FileName}");
+        }
+
+        return items;
     }
 
     [ObservableProperty]
