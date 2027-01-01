@@ -73,6 +73,12 @@ public partial class AddArchiveXlWeaponDialog : IViewFor<AddArchiveXlWeaponDialo
         ctb.CaretIndex = caretPos;
     }
 
+    private void Appearances_OnGotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e) =>
+        ViewModel?.ClearDefaultAppearance();
+
+    private void Appearances_OnLostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e) =>
+        ViewModel?.RestoreDefaultAppearance();
+
     private void Combobox_FocusGained(object sender, RoutedEventArgs e) =>
         ((ComboBox)sender).SetCurrentValue(ComboBox.IsDropDownOpenProperty, true);
 

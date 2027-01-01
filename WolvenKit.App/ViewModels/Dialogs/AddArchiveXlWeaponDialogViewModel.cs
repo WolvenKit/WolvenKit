@@ -195,6 +195,8 @@ public static class ArchiveXlWeaponData
 
 public partial class AddArchiveXlWeaponDialogViewModel : DialogViewModel
 {
+    private const string s_defaultAppearance = "default";
+
     private bool _presetsLoaded;
     private bool _presetLoadInProgress;
     [ObservableProperty] private bool _isMelee;
@@ -207,7 +209,7 @@ public partial class AddArchiveXlWeaponDialogViewModel : DialogViewModel
     [ObservableProperty] private string? _weaponBase;
     [ObservableProperty] private string _weaponName = string.Empty;
     [ObservableProperty] private string _weaponDescription = string.Empty;
-    [ObservableProperty] private string _appearances = "default";
+    [ObservableProperty] private string _appearances = s_defaultAppearance;
     [ObservableProperty] private bool _isLoadingPresets = true;
     [ObservableProperty] private string? _presetLoadError;
 
@@ -227,7 +229,28 @@ public partial class AddArchiveXlWeaponDialogViewModel : DialogViewModel
 
     public bool AreAppearancesValid => ArchiveXLWeaponData.AreAppearancesValid(GetAppearances());
 
-    private List<string> GetAppearances() => Appearances.Split(',').Select(s => s.Trim()).ToList();
+    /// <summary>
+    /// An empty field counts as the default appearance, so the form stays valid while the field has focus.
+    /// </summary>
+    private List<string> GetAppearances() => string.IsNullOrWhiteSpace(Appearances)
+        ? [s_defaultAppearance]
+        : Appearances.Split(',').Select(s => s.Trim()).ToList();
+
+    public void ClearDefaultAppearance()
+    {
+        if (Appearances.Trim() == s_defaultAppearance)
+        {
+            Appearances = string.Empty;
+        }
+    }
+
+    public void RestoreDefaultAppearance()
+    {
+        if (string.IsNullOrWhiteSpace(Appearances))
+        {
+            Appearances = s_defaultAppearance;
+        }
+    }
 
     public ArchiveXLWeaponData CollectItemInfo()
     {

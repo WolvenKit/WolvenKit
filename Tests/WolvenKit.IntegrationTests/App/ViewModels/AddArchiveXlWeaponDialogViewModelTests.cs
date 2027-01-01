@@ -163,7 +163,7 @@ public class AddArchiveXlWeaponDialogViewModelTests
     [Theory]
     [InlineData("default", true)]
     [InlineData("red, blue_2", true)]
-    [InlineData("", false)]
+    [InlineData("", true)]
     [InlineData("default,", false)]
     [InlineData("default, default", false)]
     [InlineData("Default", false)]
@@ -177,5 +177,25 @@ public class AddArchiveXlWeaponDialogViewModelTests
         model.Appearances = appearances;
         Assert.Equal(valid, model.AreAppearancesValid);
         Assert.Equal(valid, model.IsFormValid);
+    }
+
+    [Fact]
+    public void DefaultAppearanceIsClearedAndRestored()
+    {
+        var model = CreateModel();
+        model.WeaponType = "ItemType.Wea_Revolver";
+        model.WeaponBase = "Items.Preset_Overture_Default";
+        model.WeaponName = "Test Weapon";
+
+        model.ClearDefaultAppearance();
+        Assert.Equal("", model.Appearances);
+        Assert.Equal(["default"], model.CollectItemInfo().Appearances);
+        model.RestoreDefaultAppearance();
+        Assert.Equal("default", model.Appearances);
+
+        model.Appearances = "red, blue";
+        model.ClearDefaultAppearance();
+        model.RestoreDefaultAppearance();
+        Assert.Equal("red, blue", model.Appearances);
     }
 }
