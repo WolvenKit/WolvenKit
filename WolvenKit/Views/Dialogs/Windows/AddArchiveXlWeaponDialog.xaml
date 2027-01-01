@@ -42,12 +42,24 @@
                         </Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
+                            <RowDefinition Height="5" />
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
+                            <RowDefinition Height="5" />
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
+                            <RowDefinition Height="5" />
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
+                            <RowDefinition Height="5" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="5" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="5" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="5" />
                         </Grid.RowDefinitions>
 
                         <TextBlock
@@ -72,12 +84,12 @@
                         </StackPanel>
 
                         <TextBlock
-                            Grid.Row="1"
+                            Grid.Row="2"
                             Grid.Column="0"
                             VerticalAlignment="Center"
                             Text="Weapon type" />
                         <ComboBox
-                            Grid.Row="1"
+                            Grid.Row="2"
                             Grid.Column="1"
                             Margin="{DynamicResource WolvenKitMarginTinyBottom}"
                             IsEnabled="{Binding CanSelectWeaponType}"
@@ -88,12 +100,18 @@
                                                     Mode=TwoWay}" />
 
                         <TextBlock
-                            Grid.Row="2"
+                            Grid.Row="3"
+                            Grid.Column="1"
+                            Style="{StaticResource WolvenkitExplanationStyle}"
+                            Text="Kind of weapon (handgun, katana etc)" />
+
+                        <TextBlock
+                            Grid.Row="5"
                             Grid.Column="0"
                             VerticalAlignment="Center"
                             Text="Weapon base" />
                         <StackPanel
-                            Grid.Row="2"
+                            Grid.Row="5"
                             Grid.Column="1">
                             <ComboBox
                                 Margin="{DynamicResource WolvenKitMarginTinyBottom}"
@@ -140,12 +158,18 @@
                         </StackPanel>
 
                         <TextBlock
-                            Grid.Row="3"
+                            Grid.Row="6"
+                            Grid.Column="1"
+                            Style="{StaticResource WolvenkitExplanationStyle}"
+                            Text="Select a weapon to copy" />
+
+                        <TextBlock
+                            Grid.Row="8"
                             Grid.Column="0"
                             VerticalAlignment="Center"
                             Text="Weapon name" />
                         <Border
-                            Grid.Row="3"
+                            Grid.Row="8"
                             Grid.Column="1"
                             Margin="{DynamicResource WolvenKitMarginTinyBottom}"
                             BorderThickness="1">
@@ -169,12 +193,18 @@
                         </Border>
 
                         <TextBlock
-                            Grid.Row="4"
+                            Grid.Row="9"
+                            Grid.Column="1"
+                            Style="{StaticResource WolvenkitExplanationStyle}"
+                            Text="In-game display name" />
+
+                        <TextBlock
+                            Grid.Row="11"
                             Grid.Column="0"
                             VerticalAlignment="Center"
                             Text="Description" />
                         <hc:TextBox
-                            Grid.Row="4"
+                            Grid.Row="11"
                             Grid.Column="1"
                             MinHeight="64"
                             Margin="{DynamicResource WolvenKitMarginTinyBottom}"
@@ -186,12 +216,12 @@
                             VerticalScrollBarVisibility="Auto" />
 
                         <TextBlock
-                            Grid.Row="5"
+                            Grid.Row="13"
                             Grid.Column="0"
                             VerticalAlignment="Center"
                             Text="Iconic mod" />
                         <ComboBox
-                            Grid.Row="5"
+                            Grid.Row="13"
                             Grid.Column="1"
                             Margin="{DynamicResource WolvenKitMarginTinyBottom}"
                             IsEnabled="{Binding CanSelectIconicMod}"
@@ -201,11 +231,17 @@
                             ToolTip="Optional vanilla ability to use as the base for the custom iconic effect." />
 
                         <TextBlock
-                            Grid.Row="6"
+                            Grid.Row="14"
+                            Grid.Column="1"
+                            Style="{StaticResource WolvenkitExplanationStyle}"
+                            Text="Pick an existing iconic ability" />
+
+                        <TextBlock
+                            Grid.Row="16"
                             VerticalAlignment="Center"
                             Text="Appearances" />
                         <Border
-                            Grid.Row="6"
+                            Grid.Row="16"
                             Grid.Column="1"
                             Margin="{DynamicResource WolvenKitMarginTinyBottom}"
                             BorderThickness="1">
@@ -221,12 +257,27 @@
                                     </Style.Triggers>
                                 </Style>
                             </Border.Style>
-                            <hc:TextBox
-                                Style="{StaticResource WolvenkitTextBoxStyle}"
+                            <syncfusion:SfTextBoxExt
+                                Padding="{DynamicResource WolvenKitMarginTinyVertical}"
+                                Background="{StaticResource ContentBackgroundAlt2}"
+                                BorderBrush="{StaticResource ForegroundColor_Grey_Dark}"
+                                BorderThickness="1"
+                                FontSize="{DynamicResource WolvenKitFontSubTitle}"
+                                GotKeyboardFocus="Appearances_OnGotKeyboardFocus"
+                                LostKeyboardFocus="Appearances_OnLostKeyboardFocus"
                                 Text="{Binding Appearances,
+                                               Mode=TwoWay,
                                                UpdateSourceTrigger=PropertyChanged}"
-                                ToolTip="Comma-separated, unique lowercase names using letters, numbers and underscores." />
+                                ToolTip="Comma-separated, unique lowercase names using letters, numbers and underscores."
+                                Watermark="red, blue, green"
+                                WatermarkTemplate="{StaticResource PlaceholderTemplate}" />
                         </Border>
+
+                        <TextBlock
+                            Grid.Row="17"
+                            Grid.Column="1"
+                            Style="{StaticResource WolvenkitExplanationStyle}"
+                            Text="Comma-separated list" />
                     </Grid>
                 </StackPanel>
             </syncfusion:WizardPage>
