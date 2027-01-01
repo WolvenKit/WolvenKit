@@ -12,6 +12,9 @@ public static class WikiLinks
     public const string AddingNewItems =
         "https://wiki.redmodding.org/cyberpunk-2077-modding/modding-guides/items-equipment/adding-new-items/archivexl-dynamic-variants";
 
+    public const string AddingNewItems_CustomizeGeneratedItem =
+        AddingNewItems + "#step-1-customizing-the-generated-item";
+
     public const string AddingNewItems_Weapons =
         "https://wiki.redmodding.org/cyberpunk-2077-modding/modding-guides/items-equipment/adding-new-items/weapons";
 
@@ -88,6 +91,7 @@ public class WikiLinksInstance
     public string WolvenKitCreatingAModGuide { get; } = WikiLinks.WolvenKitCreatingAModGuide;
 
     public string AddingNewItems { get; } = WikiLinks.AddingNewItems;
+    public string AddingNewItems_CustomizeGeneratedItem { get; } = WikiLinks.AddingNewItems_CustomizeGeneratedItem;
     public string AddingNewItems_Weapons { get; } = WikiLinks.AddingNewItems_Weapons;
 
     public string NPVs { get; } = WikiLinks.NPVs;

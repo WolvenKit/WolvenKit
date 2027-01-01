@@ -292,7 +292,11 @@ public partial class ArchiveXlItemService
             $"Your ArchiveXL item for {description} has been created. See the log for detail.");
         _logger.Success($"Your ArchiveXL item for {description} has been created.");
         _logger.Success($"The following files were added:\n\t{string.Join("\n\t", newFiles)}");
-        _logger.Success($"You can learn more about this process here:\n\t{WikiLinks.AddingNewItems}");
+
+        var guide = item is ArchiveXLWeaponData
+            ? WikiLinks.AddingNewItems_Weapons
+            : WikiLinks.AddingNewItems_CustomizeGeneratedItem;
+        _logger.Success($"You can learn more about this process here:\n\t{guide}");
     }
 
     /// <summary>

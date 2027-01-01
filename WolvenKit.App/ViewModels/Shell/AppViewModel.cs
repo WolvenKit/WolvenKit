@@ -1573,6 +1573,14 @@ public partial class AppViewModel : ObservableObject/*, IAppViewModel*/
             projExp.Resume();
             projExp.RefreshWatcher();
         }
+
+        Interactions.ShowPopupWithWeblink((
+            "Your clothing item is ready! You can now start overwriting meshes or tweaking the values",
+            "Clothing item created",
+            WikiLinks.AddingNewItems_CustomizeGeneratedItem,
+            "Open Wiki",
+            WMessageBoxImage.Information
+        ));
     }
 
     private async Task AddAxlWeaponFiles()
@@ -1609,12 +1617,21 @@ public partial class AppViewModel : ObservableObject/*, IAppViewModel*/
         {
             _loggerService.Error(ex);
             Interactions.ShowErrorPopup(($"Could not create weapon: {ex.Message}", "Weapon generation failed"));
+            return;
         }
         finally
         {
             projExp.Resume();
             projExp.RefreshWatcher();
         }
+
+        Interactions.ShowPopupWithWeblink((
+            "Your standalone weapon is ready! You can now start overwriting meshes or tweaking the values",
+            "Weapon created",
+            WikiLinks.AddingNewItems_Weapons,
+            "Open Wiki",
+            WMessageBoxImage.Information
+        ));
     }
 
     private async Task OpenFromNewFile(NewFileViewModel? file)
