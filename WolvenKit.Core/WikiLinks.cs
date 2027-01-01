@@ -59,12 +59,19 @@ public static class WikiLinks
 
     public const string SettingsModderName = "https://wiki.redmodding.org/wolvenkit/wolvenkit-app/settings#your-name";
 
+    public const string AtelierStore =
+        "https://wiki.redmodding.org/cyberpunk-2077-modding/modding-guides/items-equipment/adding-new-items/adding-items-atelier-integration/a-self-updating-atelier-store";
+
+    public const string CustomVendors =
+        "https://wiki.redmodding.org/cyberpunk-2077-modding/modding-guides/npcs/vendorsxl";
+
     # region archive_xl
 
     public const string AXLMaterialExpansion =
         "https://wiki.redmodding.org/cyberpunk-2077-modding/for-mod-creators-theory/core-mods-explained/archivexl/archivexl-dynamic-materials#step-3-appearance-expansion";
 
     #endregion
+
 }
 
 // ReSharper disable MemberCanBeMadeStatic.Global

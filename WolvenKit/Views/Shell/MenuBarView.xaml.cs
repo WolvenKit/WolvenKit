@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using System.Reactive.Disposables;
 using System.Windows;
 using ReactiveUI;
@@ -307,9 +309,16 @@ public partial class MenuBarView : ReactiveUserControl<MenuBarViewModel>
             return;
         }
 
-        var dialogVm = Interactions.AddItemsToStore(project);
+        var dialogVm = Interactions.AddItemsToStore((project, _mainViewModel.SettingsManager, GenerateItemCodes));
 
         vm.AddItemCodesToFiles(dialogVm);
+        return;
+
+        // A record without $instances has an empty entry: its key is the item code
+        List<string> GenerateItemCodes() => vm.GenerateItemCodesFromYaml()
+            .SelectMany(record => record.Value.Select(name => string.IsNullOrWhiteSpace(name) ? record.Key : name))
+            .Where(code => code.StartsWith("Items."))
+            .Distinct().ToList();
     }
 
 

@@ -1,14 +1,15 @@
+using System;
 using System.Collections.Generic;
-using System.Linq;
+using System.Diagnostics;
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
-using System.Text.RegularExpressions;
 using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Input;
 using ReactiveUI;
 using WolvenKit.App.Models.ProjectManagement.Project;
+using WolvenKit.App.Services;
 using WolvenKit.App.ViewModels.Dialogs;
+using WolvenKit.Core;
 using Window = System.Windows.Window;
 
 namespace WolvenKit.Views.Dialogs.Windows
@@ -19,13 +20,17 @@ namespace WolvenKit.Views.Dialogs.Windows
         private static string s_lastRedsFile = string.Empty;
         private static readonly List<string> s_lastItemCodes = [];
         private static bool s_rememberValues = false;
+        private static bool s_selfUpdating = true;
 
 
-        public AddItemsToStoreDialog(Cp77Project project)
+        public AddItemsToStoreDialog(Cp77Project project, ISettingsManager settings,
+            Func<List<string>> generateItemCodes)
         {
             InitializeComponent();
 
-            ViewModel = new AddItemsToStoreDialogViewModel(project, s_rememberValues, s_lastYamlFile, s_lastRedsFile);
+            // s_lastItemCodes is empty unless the user ticked "Remember values"
+            ViewModel = new AddItemsToStoreDialogViewModel(project, settings, [.. s_lastItemCodes], generateItemCodes,
+                s_rememberValues, s_lastYamlFile, s_lastRedsFile, s_selfUpdating);
 
             DataContext = ViewModel;
 
@@ -41,6 +46,16 @@ namespace WolvenKit.Views.Dialogs.Windows
                         x => x.YamlPath,
                         x => x.YamlDropdownMenu.SelectedOption)
                     .DisposeWith(disposables);
+                this.OneWayBind(ViewModel,
+                        x => x.YamlDropdownLabel,
+                        x => x.YamlDropdownMenu.Label)
+                    .DisposeWith(disposables);
+
+                // The .reds dropdown isn't necessary for the self-updating approach
+                this.WhenAnyValue(x => x.ViewModel.UseSelfUpdatingAtelierStore)
+                    .Select(selfUpdate => selfUpdate ? Visibility.Collapsed : Visibility.Visible)
+                    .BindTo(this, x => x.RedsDropdownMenu.Visibility)
+                    .DisposeWith(disposables);
 
                 this.Bind(ViewModel,
                         x => x.RedsFiles,
@@ -54,6 +69,11 @@ namespace WolvenKit.Views.Dialogs.Windows
                 this.Bind(ViewModel,
                         x => x.RememberValues,
                         x => x.RememberValuesCheckbox.IsChecked)
+                    .DisposeWith(disposables);
+
+                this.Bind(ViewModel,
+                        x => x.UseSelfUpdatingAtelierStore,
+                        x => x.UseSelfUpdatingAtelierStoreCheckbox.IsChecked)
                     .DisposeWith(disposables);
 
                 #region validation
@@ -71,11 +91,6 @@ namespace WolvenKit.Views.Dialogs.Windows
                     .BindTo(this, x => x.ViewModel.IsFinishEnabled);
 
                 #endregion
-
-                if (s_rememberValues && s_lastItemCodes.Count > 0)
-                {
-                    ItemCodesTextBox.SetCurrentValue(TextBox.TextProperty, string.Join("\n", s_lastItemCodes));
-                }
             });
         }
 
@@ -97,6 +112,12 @@ namespace WolvenKit.Views.Dialogs.Windows
 
         private void WizardControl_OnFinish(object _, RoutedEventArgs e) => SaveDefaultValues();
 
+        private void WizardControl_OnHelp(object _, RoutedEventArgs e)
+        {
+            var ps = new ProcessStartInfo(WikiLinks.AtelierStore) { UseShellExecute = true, Verb = "open" };
+            Process.Start(ps);
+        }
+
         private void SaveDefaultValues()
         {
             if (ViewModel is not AddItemsToStoreDialogViewModel vm)
@@ -111,17 +132,15 @@ namespace WolvenKit.Views.Dialogs.Windows
             {
                 s_lastRedsFile = null;
                 s_lastYamlFile = null;
+                s_selfUpdating = true;
                 return;
             }
 
             s_lastRedsFile = vm.RedsPath;
             s_lastYamlFile = vm.YamlPath;
+            s_selfUpdating = vm.UseSelfUpdatingAtelierStore;
             s_lastItemCodes.AddRange(vm.ItemCodes);
         }
-
-
-        [GeneratedRegex(@"Items\.\w+")]
-        private partial Regex ItemCodesRegex();
 
         private void OnWizardKeyDown(object sender, KeyEventArgs e)
         {
@@ -138,28 +157,7 @@ namespace WolvenKit.Views.Dialogs.Windows
             CloseDialogue(false);
         }
 
-        private void OnTextboxKeyDown(object sender, KeyEventArgs e)
-        {
-            if (e.Key == Key.Enter)
-            {
-                e.Handled = true;
-            }
-
-            ViewModel?.Validate();
-        }
-
-        private void TextBox_TextChanged(object sender, TextChangedEventArgs e)
-        {
-            if (sender is not TextBox textBox || ViewModel is not { } vm)
-            {
-                return;
-            }
-
-            vm.ItemCodes = ItemCodesRegex().Matches(textBox.Text).Select(m => m.Value).Distinct().ToList();
-        }
-
-        private void TextBox_MouseLeave(object sender, MouseEventArgs e) => ViewModel?.Validate();
-
-        private void TextBox_FocusLost(object sender, KeyboardFocusChangedEventArgs e) => ViewModel?.Validate();
+        private void GenerateFromModButton_Click(object sender, RoutedEventArgs e) =>
+            ViewModel?.AddGeneratedItemCodes();
     }
 }
