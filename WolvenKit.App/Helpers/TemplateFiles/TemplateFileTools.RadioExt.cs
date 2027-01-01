@@ -98,15 +98,21 @@ public partial class TemplateFileTools
             project
         );
 
+        if (!_importExportHelper.ImportInkatlasTextures(relativePath, fileName))
+        {
+            _loggerService.Warning("Couldn't import the icon atlas textures! Import the .png files via Import Tool.");
+            _notificationService.Warning("Couldn't import the icon atlas textures! Import the .png files via Import Tool.");
+        }
+
         if (fileSuccessfullyWritten)
         {
-            _loggerService.Success("Icon atlas created! Now import the .png files via Import Tool.");
-            _notificationService.Success("Icon atlas created! Now import the .png files via Import Tool.");
+            _loggerService.Success("Icon atlas created!");
+            _notificationService.Success("Icon atlas created!");
         }
         else
         {
             _loggerService.Warning(
-                "Couldn't overwrite icon atlas! Please rename _new.inkatlas and import the .png files via Import Tool.");
+                "Couldn't overwrite icon atlas! Please rename _new.inkatlas.");
             _notificationService.Warning(
                 "Couldn't overwrite icon atlas (wrote to _new.inkatlas instead).");
         }

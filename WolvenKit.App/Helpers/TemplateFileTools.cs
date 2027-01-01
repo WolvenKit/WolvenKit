@@ -35,10 +35,12 @@ public partial class TemplateFileTools
     private readonly ProjectResourceTools _projectResourceTools;
     private readonly ISettingsManager _settingsManager;
     private readonly IAppArchiveManager _archiveManager;
+    private readonly ImportExportHelper _importExportHelper;
 
     public TemplateFileTools(ILoggerService loggerService, IProjectManager projectManager, IModTools modTools,
         Cr2WTools cr2WTools, DocumentTools documentTools, ProjectResourceTools projectResourceTools,
-        ISettingsManager settingsManager, IAppArchiveManager archiveManager, INotificationService notificationService)
+        ISettingsManager settingsManager, IAppArchiveManager archiveManager, INotificationService notificationService,
+        ImportExportHelper importExportHelper)
     {
         _loggerService = loggerService;
         _projectManager = projectManager;
@@ -50,6 +52,7 @@ public partial class TemplateFileTools
         _settingsManager = settingsManager;
         _archiveManager = archiveManager;
         _notificationService = notificationService;
+        _importExportHelper = importExportHelper;
     }
 
     public void CopyInkatlasTemplateSingle(string inkatlasRelativePath, bool forceOverwrite)
