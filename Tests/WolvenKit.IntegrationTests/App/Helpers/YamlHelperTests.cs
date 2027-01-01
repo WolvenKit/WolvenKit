@@ -31,7 +31,7 @@ public class YamlHelperTests
                 { "statModifiers", new YamlSequenceNode(modifier) },
                 { "nested", new YamlMappingNode { { "items", new YamlSequenceNode("first", "second") } } }
             };
-            YamlHelper.RemoveInExistingFileAndAppend(path, "Items.test",
+            YamlHelper.ReplaceOrAppendRecord(path, "Items.test",
                 new YamlMappingNode { { "Items.test", record } }, preserveQuotes: preserveQuotes);
 
             var lines = File.ReadAllLines(path);
@@ -89,7 +89,7 @@ public class YamlHelperTests
             File.WriteAllText(path,
                 "Items.test:\n  value: old\n\n# inside the record\n  other: old\n" +
                 "# Code for Items.test_red\nItems.test_red:\n  value: unchanged\n");
-            YamlHelper.RemoveInExistingFileAndAppend(path, "Items.test",
+            YamlHelper.ReplaceOrAppendRecord(path, "Items.test",
                 new YamlMappingNode { { "Items.test", new YamlMappingNode { { "value", "new" } } } },
                 preserveQuotes: true);
 
@@ -131,13 +131,13 @@ public class YamlHelperTests
                 { "slots", new YamlSequenceNode("Items.test_mod") }
             };
 
-            YamlHelper.RemoveInExistingFileAndAppend(path, "Items.test_mod",
+            YamlHelper.ReplaceOrAppendRecord(path, "Items.test_mod",
                 new YamlMappingNode { { "Items.test_mod", mod } }, preserveQuotes: true);
-            YamlHelper.RemoveInExistingFileAndAppend(path, "Items.test",
+            YamlHelper.ReplaceOrAppendRecord(path, "Items.test",
                 new YamlMappingNode { { "Items.test", weapon } }, preserveQuotes: true);
-            YamlHelper.RemoveInExistingFileAndAppend(path, "Items.test_mod",
+            YamlHelper.ReplaceOrAppendRecord(path, "Items.test_mod",
                 new YamlMappingNode { { "Items.test_mod", mod } }, preserveQuotes: true);
-            YamlHelper.RemoveInExistingFileAndAppend(path, "Items.test",
+            YamlHelper.ReplaceOrAppendRecord(path, "Items.test",
                 new YamlMappingNode { { "Items.test", weapon } }, preserveQuotes: true);
 
             var parsed = YamlHelper.ReadYamlAsNodes(path)!;

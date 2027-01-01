@@ -41,6 +41,11 @@ public class ArchiveXLWeaponData : ArchiveXlItem
     internal IEnumerable<string> ExtraAppearances => Appearances.Where(name => name != "default");
 
     /// <summary>
+    /// The HUD icon is next to the ammo counter. All appearances share it.
+    /// </summary>
+    public string HudInkatlasPath { get; set; } = string.Empty;
+
+    /// <summary>
     /// modderName_itemName. Prefix for all generated names.
     /// </summary>
     internal string Identifier { get; set; } = string.Empty;
@@ -96,6 +101,8 @@ public class ArchiveXLWeaponData : ArchiveXlItem
 
 internal sealed record ArchiveXLWeaponPart(
     string Slot,
+    string OriginalPreset,
+    List<string> OriginalListElements,
     string OriginalItem,
     string ItemName,
     string AppearanceName,
@@ -134,6 +141,24 @@ public partial class ArchiveXlItemService
         ["AttachmentSlots.MagazineEmpty"] = "mag_stdr"
     };
 
+    /// <summary>
+    /// Base game weapons that the generator can't copy, because their parts or appearance can't be resolved
+    /// </summary>
+    public static readonly HashSet<string> UnsupportedWeaponBases =
+    [
+        "Items.Preset_HMG_Invisible",
+        "Items.Preset_Hercules_Prototype",
+        "Items.Preset_Kenshin_MQ041",
+        "Items.Preset_Knife_Boar_Carver",
+        "Items.Preset_Kolac_Tiny_Mike",
+        "Items.Preset_Kolac_Tiny_Mike_Legendary",
+        "Items.Preset_Metel_AirDrop",
+        "Items.Preset_Metel_Kurt",
+        "Items.Preset_Osprey_Prototype",
+        "Items.Preset_Ticon_Gwent",
+        "Items.Preset_Ticon_Reed"
+    ];
+
     private static readonly (string StatType, string ModifierType)[] s_weaponStatModifiers =
     [
         ("BaseStats.DPS", "Multiplier"),
@@ -165,6 +190,8 @@ public partial class ArchiveXlItemService
 
         CreatePlaceholderIcons(weaponData, activeProject, ["default", .. weaponData.ExtraAppearances]);
 
+        CreatePlaceholderInkatlas(weaponData, activeProject, weaponData.HudInkatlasPath, ["hudicon"], 180, 80, true);
+
         AddAppFile(weaponData, activeProject);
 
         CreateYamlEntry(weaponData, activeProject);
@@ -176,9 +203,7 @@ public partial class ArchiveXlItemService
 
     private static void EnsureInputValidity(ArchiveXLWeaponData weaponData)
     {
-        if (string.IsNullOrWhiteSpace(weaponData.WeaponBase) || string.IsNullOrWhiteSpace(weaponData.ItemName) ||
-            !weaponData.ItemName.All(c => char.IsLetterOrDigit(c) || c == ' ') ||
-            string.IsNullOrWhiteSpace(weaponData.ItemFileName))
+        if (!IsValidItemName(weaponData.ItemName) || string.IsNullOrWhiteSpace(weaponData.ItemFileName))
         {
             throw new InvalidOperationException("Select a weapon base and enter a valid weapon name.");
         }
@@ -204,6 +229,8 @@ public partial class ArchiveXlItemService
         weaponData.RootEntityPath = Path.Combine(directory, "weapon_root.ent");
         weaponData.AppFilePath = Path.Combine(directory, "weapon.app");
         weaponData.FactoryFilePath = Path.Combine(directory, "factory.csv");
+        weaponData.HudInkatlasPath = Path.Combine(directory, $"{weaponData.ItemFileName}_hudicon.inkatlas")
+            .ToArchiveFilePath();
         weaponData.TranslationFileRelPath = Path.Combine(directory, "i18n", "en_us.json");
         weaponData.YamlFilePath = Path.Combine(
             activeProject.GetRelativeResourceTweakDirectory(true),
@@ -267,6 +294,8 @@ public partial class ArchiveXlItemService
             var originalItem = GetRequiredLink(presetName, "itemPartPreset");
             weaponData.Parts.Add(new ArchiveXLWeaponPart(
                 slot,
+                presetName,
+                GetPartListElements(weaponData.WeaponBase, slot),
                 originalItem,
                 $"{weaponData.WeaponRecord}_{suffix}",
                 $"{weaponData.Identifier}_{suffix}_appearance",
@@ -275,6 +304,18 @@ public partial class ArchiveXlItemService
                 Path.Combine(weaponData.FilesRelPath, $"{suffix}.app")));
         }
     }
+
+    /// <summary>
+    /// Finds the entries in the weapon's slotPartList, which holds the parts that are allowed in each slot.
+    /// Some weapons have none.
+    /// </summary>
+    private static List<string> GetPartListElements(string weaponBase, string slot) =>
+        TweakDBService.GetFlat((TweakDBID)$"{weaponBase}.slotPartList") is CArray<TweakDBID> elements
+            ? elements.Select(element => element.GetResolvedText() ??
+                                         throw new InvalidOperationException(
+                                             $"Weapon {weaponBase} has an unresolved part list."))
+                .Where(element => GetLink(element, "slot") == slot).ToList()
+            : [];
 
     /// <summary>
     /// Abilities with a UI description are cloned, so that they can show the description from the dialog.
@@ -584,6 +625,12 @@ public partial class ArchiveXlItemService
         app.Appearances = [.. matching];
     }
 
+    public static bool IsValidItemName(string s)
+    {
+        return !string.IsNullOrWhiteSpace(s) && s.All(c =>
+            char.IsLetterOrDigit(c) || c == ' ' || c == '_' || c == '-');
+    }
+
     /// <summary>
     /// Adds a copy of the default appearance for each extra appearance that doesn't exist yet
     /// </summary>
@@ -632,7 +679,8 @@ public partial class ArchiveXlItemService
         handle.Chunk?.VisualTags.Tags.Any(tag => tag.GetResolvedText() is { } name && tags.Contains(name)) == true;
 
     private static CHandle<appearanceAppearanceDefinition>? FindDefaultAppearance(appearanceAppearanceResource app) =>
-        app.Appearances.FirstOrDefault(handle => HasAnyTag(handle, ["Default"])) ??
+        app.Appearances.FirstOrDefault(handle =>
+            HasAnyTag(handle, ["Default"]) || handle.Chunk?.Name.GetResolvedText() == "default") ??
         app.Appearances.FirstOrDefault(handle => handle.Chunk?.Components is not null);
 
     /// <summary>
@@ -764,23 +812,21 @@ public partial class ArchiveXlItemService
 
     private static ArchiveXlYamlRecord CreateWeaponRecord(ArchiveXLWeaponData weaponData)
     {
-        // Replace the base weapon's iconic mod with ours
+        // Replace the base weapon's iconic mod and parts with ours
         var partPresets = new YamlSequenceNode(
-            weaponData.InheritedIconicPresets.Select(preset => new YamlScalarNode(preset) { Tag = "!remove" }))
+            weaponData.InheritedIconicPresets
+                .Concat(weaponData.Parts.Select(part => part.OriginalPreset))
+                .Select(preset => new YamlScalarNode(preset) { Tag = "!remove" }))
         {
-            new YamlMappingNode
-            {
-                Tag = "!append-once",
-                Children =
-                {
-                    { "$type", "SlotItemPartPreset" },
-                    { "slot", weaponData.IconicSlot },
-                    { "itemPartPreset", weaponData.IconicModRecord }
-                }
-            }
+            CreatePartPreset(weaponData.IconicSlot, weaponData.IconicModRecord)
         };
 
-        return new ArchiveXlYamlRecord(weaponData.WeaponRecord, new YamlMappingNode
+        foreach (var part in weaponData.Parts)
+        {
+            partPresets.Add(CreatePartPreset(part.Slot, part.ItemName));
+        }
+
+        var record = new YamlMappingNode
         {
             { "$base", weaponData.WeaponBase },
             { "entityName", weaponData.EntityFactoryName },
@@ -789,12 +835,49 @@ public partial class ArchiveXlItemService
             { "displayName", $"LocKey#{weaponData.Identifier}_name" },
             { "quality", "Quality.Legendary" },
             { "icon", CreateIconNode(weaponData, "default") },
+            { "hudIcon", CreateIconNode(weaponData, weaponData.HudInkatlasPath, "hudicon") },
             { "tags", new YamlSequenceNode(new YamlScalarNode("IconicWeapon") { Tag = "!append-once" }) },
             { "statModifiers", ArchiveXLWeaponData.StatModifiers },
             { "statModifierGroups", ArchiveXlItem.StatModifierGroups },
             { "slotPartListPreset", partPresets }
-        }, $"Game.AddToInventory(\"{weaponData.WeaponRecord}\")");
+        };
+
+        var listedParts = weaponData.Parts.Where(part => part.OriginalListElements.Count > 0).ToList();
+        if (listedParts.Count > 0)
+        {
+            record.Add("slotPartList", new YamlSequenceNode(
+            [
+                .. listedParts.SelectMany(part => part.OriginalListElements)
+                    .Select(element => new YamlScalarNode(element) { Tag = "!remove" }),
+                .. listedParts.Select(CreatePartListElement)
+            ]));
+        }
+
+        return new ArchiveXlYamlRecord(weaponData.WeaponRecord, record,
+            $"Game.AddToInventory(\"{weaponData.WeaponRecord}\")");
     }
+
+    private static YamlMappingNode CreatePartPreset(string slot, string item) => new()
+    {
+        Tag = "!append-once",
+        Children = { { "$type", "SlotItemPartPreset" }, { "slot", slot }, { "itemPartPreset", item } }
+    };
+
+    private static YamlNode CreatePartListElement(ArchiveXLWeaponPart part) => new YamlMappingNode
+    {
+        Tag = "!append-once",
+        Children =
+        {
+            { "$type", "SlotItemPartListElement" },
+            { "slot", part.Slot },
+            {
+                "itemPartList", new YamlSequenceNode(new YamlMappingNode
+                {
+                    { "$type", "ItemPartListElement" }, { "item", part.ItemName }, { "weight", "1.0" }
+                })
+            }
+        }
+    };
 
     private static ArchiveXlYamlRecord CreateVariantRecord(ArchiveXLWeaponData weaponData, string appearance)
     {

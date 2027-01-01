@@ -606,34 +606,38 @@ public partial class ArchiveXlItemService
     /// <summary>
     /// Creates an inkatlas with a dummy icon for each variant. Will do nothing if file exists.
     /// </summary>
-    private void CreatePlaceholderIcons(ArchiveXlItem item, Cp77Project activeProject, string[] variants)
+    private void CreatePlaceholderIcons(ArchiveXlItem item, Cp77Project activeProject, string[] variants) =>
+        CreatePlaceholderInkatlas(item, activeProject, item.InkatlasPath, variants, 160, 160, false);
+
+    private void CreatePlaceholderInkatlas(ArchiveXlItem item, Cp77Project activeProject, string inkatlasPath,
+        string[] variants, int width, int height, bool isHudIcon)
     {
-        var absoluteInkatlasPath = Path.Combine(activeProject.ModDirectory, item.InkatlasPath);
+        var absoluteInkatlasPath = Path.Combine(activeProject.ModDirectory, inkatlasPath);
 
         if (File.Exists(absoluteInkatlasPath) && _cr2WTools.ReadCr2WNoException(absoluteInkatlasPath) is not null)
         {
             _notificationService.Warning(
-                $"Inkatlas {item.InkatlasPath} already exists, refusing to overwrite. See the log for detail.");
-            _logger.Warning($"Inkatlas {item.InkatlasPath} already exists, refusing to overwrite.");
+                $"Inkatlas {inkatlasPath} already exists, refusing to overwrite. See the log for detail.");
+            _logger.Warning($"Inkatlas {inkatlasPath} already exists, refusing to overwrite.");
             _logger.Info($"Delete it or run Files -> Add Files -> Generate Inkatlas");
             return;
         }
 
-        var tempFolder = Path.Combine(Path.GetTempPath(), $"iconImages_{item.ItemFileName}");
+        var tempFolder = Path.Combine(Path.GetTempPath(),
+            $"iconImages_{Path.GetFileNameWithoutExtension(inkatlasPath)}");
 
-        InkatlasImageGenerator.GenerateDummyIcons(tempFolder, $"{item.ItemFileName}_",
-            variants);
+        InkatlasImageGenerator.GenerateDummyIcons(tempFolder, $"{item.ItemFileName}_", variants, width, height,
+            isHudIcon);
 
         var fileSuccessfullyWritten = InkatlasImageGenerator.GenerateAtlas(
             tempFolder,
-            Path.GetDirectoryName(item.InkatlasPath)!,
-            Path.GetFileName(item.InkatlasPath),
-            160,
-            160,
+            Path.GetDirectoryName(inkatlasPath)!,
+            Path.GetFileName(inkatlasPath),
+            width,
+            height,
             _cr2WTools,
             activeProject
         );
-
 
         if (fileSuccessfullyWritten)
         {
@@ -1244,9 +1248,12 @@ public partial class ArchiveXlItemService
     /// <summary>
     /// Points to the icon that <see cref="CreatePlaceholderIcons"/> generates for the variant
     /// </summary>
-    private static YamlMappingNode CreateIconNode(ArchiveXlItem item, string variant) => new()
+    private static YamlMappingNode CreateIconNode(ArchiveXlItem item, string variant) =>
+        CreateIconNode(item, item.InkatlasPath, variant);
+
+    private static YamlMappingNode CreateIconNode(ArchiveXlItem item, string inkatlasPath, string variant) => new()
     {
-        { "atlasResourcePath", item.InkatlasPath }, { "atlasPartName", $"{item.ItemFileName}_{variant}" }
+        { "atlasResourcePath", inkatlasPath }, { "atlasPartName", $"{item.ItemFileName}_{variant}" }
     };
 
     /// <summary>
@@ -1272,7 +1279,7 @@ public partial class ArchiveXlItemService
 
         foreach (var record in records.Where(r => newRecords.Contains(r) || changedRecords.Contains(r)))
         {
-            YamlHelper.RemoveInExistingFileAndAppend(yamlAbsPath, record.Name,
+            YamlHelper.ReplaceOrAppendRecord(yamlAbsPath, record.Name,
                 new YamlMappingNode() { { record.Name, record.Content } }, record.Comment, preserveQuotes: true);
         }
     }

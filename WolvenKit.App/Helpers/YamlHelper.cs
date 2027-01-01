@@ -143,10 +143,11 @@ public static class YamlHelper
     }
 
     /// <summary>
-    /// Appending to parsed yaml will not preserve comments, and also wreak havoc with formatting by trimming all whitespaces.
-    /// For that reason, we're parsing first and appending later.
+    /// Replaces the record in place, or appends it to the end of the file if it doesn't exist yet.
+    /// The order matters: TweakXL can only clone records that come earlier in the file.
+    /// Works on the file's text, because writing parsed yaml drops comments and formatting.
     /// </summary>
-    public static void RemoveInExistingFileAndAppend(string absolutePath, string recordName, YamlMappingNode rootNode,
+    public static void ReplaceOrAppendRecord(string absolutePath, string recordName, YamlMappingNode rootNode,
         string[]? prependingFileComment = null, bool preserveQuotes = false)
     {
         if (Path.GetDirectoryName(absolutePath) is string path && !Directory.Exists(path))
@@ -154,32 +155,30 @@ public static class YamlHelper
             Directory.CreateDirectory(path);
         }
 
-        List<string> existingFileContents = [];
+        List<string> linesBefore = [];
+        List<string> linesAfter = [];
 
-        // If the file exists, remove the record's data
-        if (File.Exists(absolutePath) && File.ReadAllLines(absolutePath) is var fileContent)
+        if (File.Exists(absolutePath))
         {
+            var fileContent = File.ReadAllLines(absolutePath);
             var recordStart = Array.FindIndex(fileContent, l => IsRecordStart(l, recordName));
             if (recordStart < 0)
             {
-                existingFileContents.AddRange(fileContent);
+                linesBefore.AddRange(fileContent);
             }
             else
             {
                 var recordEnd = FindRecordEnd(fileContent, recordStart);
-                existingFileContents.AddRange(fileContent
-                    .Where((_, index) => index < recordStart || index >= recordEnd)
-                    .Where(l => !IsGeneratedComment(l, recordName, prependingFileComment ?? []))
-                );
-                while (existingFileContents.Count > 0 && string.IsNullOrEmpty(existingFileContents[0].Trim()))
-                {
-                    existingFileContents.RemoveAt(0);
-                }
-
-                existingFileContents.AddRange([string.Empty, string.Empty], 0);
+                linesBefore.AddRange(fileContent[..recordStart].Where(IsNotGeneratedComment));
+                linesAfter.AddRange(fileContent[recordEnd..].Where(IsNotGeneratedComment)
+                    .SkipWhile(string.IsNullOrWhiteSpace));
             }
         }
 
+        while (linesBefore.Count > 0 && string.IsNullOrWhiteSpace(linesBefore[^1]))
+        {
+            linesBefore.RemoveAt(linesBefore.Count - 1);
+        }
 
         string yaml;
         if (preserveQuotes)
@@ -204,15 +203,30 @@ public static class YamlHelper
             yaml = serializer.Serialize(rootNode).Replace("'", "");
         }
 
-        existingFileContents.AddRange(yaml.Split(Environment.NewLine), 0);
-
-        if (prependingFileComment is not null && prependingFileComment.Length > 0)
+        List<string> recordLines = [];
+        if (prependingFileComment is { Length: > 0 })
         {
-            existingFileContents.AddRange(prependingFileComment.Select(s => s.StartsWith("# ") ? s : $"# {s}"), 0);
-            existingFileContents.AddRange([""], prependingFileComment.Length);
+            recordLines.AddRange(prependingFileComment.Select(s => s.StartsWith("# ") ? s : $"# {s}"));
+            recordLines.Add("");
         }
 
-        File.WriteAllLines(absolutePath, existingFileContents);
+        recordLines.AddRange(yaml.TrimEnd().Split(Environment.NewLine));
+
+        if (linesBefore.Count > 0)
+        {
+            linesBefore.Add("");
+        }
+
+        if (linesAfter.Count > 0)
+        {
+            recordLines.Add("");
+        }
+
+        File.WriteAllLines(absolutePath, [.. linesBefore, .. recordLines, .. linesAfter]);
+        return;
+
+        bool IsNotGeneratedComment(string line) =>
+            !IsGeneratedComment(line, recordName, prependingFileComment ?? []);
     }
 
     private static bool IsRecordStart(string line, string recordName) =>

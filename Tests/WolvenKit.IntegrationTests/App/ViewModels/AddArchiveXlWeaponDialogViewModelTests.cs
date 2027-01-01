@@ -123,10 +123,11 @@ public class AddArchiveXlWeaponDialogViewModelTests
     [InlineData("   ", false)]
     [InlineData("My Weapon 42", true)]
     [InlineData("Épée 2", true)]
-    [InlineData("Weapon_Name", false)]
+    [InlineData("Weapon_Name", true)]
+    [InlineData("Weapon-Name", true)]
     [InlineData("Weapon\nName", false)]
     [InlineData("Weapon!", false)]
-    public void NameAllowsOnlyLettersNumbersAndSpaces(string name, bool expected)
+    public void NameAllowsOnlyLettersNumbersSpacesUnderscoresAndHyphens(string name, bool expected)
     {
         var model = CreateModel();
         model.WeaponName = name;

@@ -223,8 +223,7 @@ public partial class AddArchiveXlWeaponDialogViewModel : DialogViewModel
     public bool IsFormValid => IsWeaponNameValid && AreAppearancesValid && CanSelectWeaponBase &&
                                WeaponBase is not null && WeaponBases.Contains(WeaponBase);
 
-    public bool IsWeaponNameValid => !string.IsNullOrWhiteSpace(WeaponName)
-                                     && WeaponName.All(c => char.IsLetterOrDigit(c) || c == ' ');
+    public bool IsWeaponNameValid => ArchiveXlItemService.IsValidItemName(WeaponName);
 
     public bool AreAppearancesValid => ArchiveXLWeaponData.AreAppearancesValid(GetAppearances());
 
@@ -262,7 +261,8 @@ public partial class AddArchiveXlWeaponDialogViewModel : DialogViewModel
         foreach (var record in records)
         {
             var name = record.GetResolvedText();
-            if (name is null || !name.StartsWith("Items.Preset_", StringComparison.Ordinal))
+            if (name is null || !name.StartsWith("Items.Preset_", StringComparison.Ordinal) ||
+                ArchiveXlItemService.UnsupportedWeaponBases.Contains(name))
             {
                 continue;
             }

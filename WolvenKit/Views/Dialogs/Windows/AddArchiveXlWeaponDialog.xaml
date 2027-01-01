@@ -165,7 +165,7 @@
                                 Style="{StaticResource WolvenkitTextBoxStyle}"
                                 Text="{Binding WeaponName,
                                                UpdateSourceTrigger=PropertyChanged}"
-                                ToolTip="Use letters, numbers and spaces only." />
+                                ToolTip="Use letters, numbers, underscores/hyphens, and spaces only." />
                         </Border>
 
                         <TextBlock

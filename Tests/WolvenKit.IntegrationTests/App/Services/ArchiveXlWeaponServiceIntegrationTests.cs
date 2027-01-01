@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using WolvenKit.App.Helpers;
@@ -89,6 +90,39 @@ public class ArchiveXlWeaponServiceIntegrationTests : IDisposable
         Assert.Contains("Items.Preset_Katana_Default", model.WeaponBases);
     }
 
+    /// <summary>
+    /// Reads every weapon in the dropdown the way the generator does. Only the unsupported ones may be missing.
+    /// </summary>
+    [WpfFact]
+    public async Task OnlySupportedWeaponsAreOffered()
+    {
+        var model = new AddArchiveXlWeaponDialogViewModel(_project, _fixture.Services.GetRequiredService<ITweakDBService>());
+        await model.LoadAllPresetsCommand.ExecuteAsync(null);
+
+        var missing = TweakDBService.GetRecords().Select(record => record.GetResolvedText()).OfType<string>()
+            .Where(name => name.StartsWith("Items.Preset_", StringComparison.Ordinal) &&
+                           TweakDBService.GetFlat((TweakDBID)$"{name}.itemType") is TweakDBID type &&
+                           type.GetResolvedText()?.StartsWith("ItemType.Wea_", StringComparison.Ordinal) == true)
+            .Except(model.AllPresets.Keys);
+        Assert.Equal(ArchiveXlItemService.UnsupportedWeaponBases.Order(StringComparer.Ordinal),
+            missing.Order(StringComparer.Ordinal));
+
+        var readBaseWeapon = typeof(ArchiveXlItemService).GetMethod("ReadBaseWeapon",
+            BindingFlags.NonPublic | BindingFlags.Instance)!;
+        foreach (var (name, type) in model.AllPresets)
+        {
+            readBaseWeapon.Invoke(_fixture.ItemService,
+            [
+                new ArchiveXLWeaponData
+                {
+                    WeaponBase = name,
+                    ItemName = "Test Weapon",
+                    IsMelee = ArchiveXlWeaponData.MeleeTypes.ContainsValue(type)
+                }
+            ]);
+        }
+    }
+
     [WpfFact]
     public async Task SupportedPresetsIdentifyTheirWeaponCategory()
     {
@@ -170,6 +204,40 @@ public class ArchiveXlWeaponServiceIntegrationTests : IDisposable
             var entry = Assert.Single(entries.Entries.Where(entry => entry.SecondaryKey == $"tester_test_weapon_name_{name}"));
             Assert.Equal($"Test Weapon ({name})", entry.FemaleVariant.ToString());
         }
+    }
+
+    /// <summary>
+    /// The HUD icon has its own inkatlas. The variants inherit it, and regenerating must not overwrite it.
+    /// </summary>
+    [Fact]
+    public void GeneratesHudIconInItsOwnInkatlas()
+    {
+        var item = CreateSlaughtomatic();
+        _fixture.ItemService.CreateEquipmentItem(item);
+
+        Assert.NotEqual(item.InkatlasPath, item.HudInkatlasPath);
+        var inkatlasPath = Path.Combine(_project.ModDirectory, item.HudInkatlasPath);
+        var inkatlas = Assert.IsType<inkTextureAtlas>(_fixture.Cr2WTools.ReadCr2W(inkatlasPath).RootChunk);
+        var part = Assert.Single(inkatlas.Slots[0].Parts);
+        Assert.Equal("test_weapon_hudicon", part.PartName.GetResolvedText());
+        Assert.Equal(180, (int)part.ClippingRectInPixels.Right);
+        Assert.Equal(80, (int)part.ClippingRectInPixels.Bottom);
+
+        var texture = inkatlas.Slots[0].Texture.DepotPath.GetResolvedText()!;
+        Assert.True(File.Exists(Path.Combine(_project.RawDirectory, Path.ChangeExtension(texture, "png"))));
+
+        var yamlFile = Assert.Single(Directory.GetFiles(_project.ResourcesDirectory, "*.yaml", SearchOption.AllDirectories));
+        var yaml = YamlHelper.ReadYamlAsNodes(yamlFile)!;
+        var hudIcon = YamlHelper.FindNestedMapping(yaml, "Items.tester_test_weapon", "hudIcon")!;
+        Assert.Equal(item.HudInkatlasPath, hudIcon.Children["atlasResourcePath"].ToString());
+        Assert.Equal("test_weapon_hudicon", hudIcon.Children["atlasPartName"].ToString());
+        Assert.Null(YamlHelper.FindNestedMapping(yaml, "Items.tester_test_weapon_red", "hudIcon"));
+
+        var bytes = File.ReadAllBytes(inkatlasPath);
+        File.Delete(Path.Combine(_project.RawDirectory, Path.ChangeExtension(texture, "png")));
+        _fixture.ItemService.CreateEquipmentItem(item);
+        Assert.Equal(bytes, File.ReadAllBytes(inkatlasPath));
+        Assert.False(File.Exists(Path.Combine(_project.RawDirectory, Path.ChangeExtension(texture, "png"))));
     }
 
     /// <summary>
@@ -362,8 +430,9 @@ public class ArchiveXlWeaponServiceIntegrationTests : IDisposable
             TweakDBService.GetFlat((TweakDBID)$"{baseRecord}.slotPartListPreset"));
         var removedEntries = vanillaEntries.Where(entry =>
             TweakDBService.GetFlat((TweakDBID)$"{entry.GetResolvedText()}.slot") is TweakDBID entrySlot &&
-            entrySlot.GetResolvedText() == slot).Select(entry => entry.GetResolvedText()).ToList();
-        Assert.Equal(removedEntries.Count + 1, parts.Children.Count);
+            (entrySlot.GetResolvedText() == slot || s_partSlots.Contains(entrySlot.GetResolvedText()))).Select(entry => entry.GetResolvedText()).ToList();
+        var generatedParts = yaml.Children.Keys.Count(key => s_partSuffixes.Any(key.ToString().EndsWith));
+        Assert.Equal(removedEntries.Count + 1 + generatedParts, parts.Children.Count);
         Assert.All(removedEntries, name => Assert.Contains(parts.Children.OfType<YamlScalarNode>(),
             node => node.Value == name && node.Tag.ToString() == "!remove"));
         if (type == "ItemType.Wea_Revolver")
@@ -458,12 +527,12 @@ public class ArchiveXlWeaponServiceIntegrationTests : IDisposable
         var yaml = YamlHelper.ReadYamlAsNodes(path)!;
         var weapon = Assert.IsType<YamlMappingNode>(yaml.Children["Items.tester_test_weapon"]);
         var parts = Assert.IsType<YamlSequenceNode>(weapon.Children["slotPartListPreset"]);
-        var removal = Assert.Single(parts.Children.OfType<YamlScalarNode>());
+        var removal = Assert.Single(parts.Children.OfType<YamlScalarNode>(),
+            node => node.Value == "Items.Preset_Burya_Comrade_inline8");
         Assert.Equal("!remove", removal.Tag.ToString());
-        Assert.Equal("Items.Preset_Burya_Comrade_inline8", removal.Value);
-        var mod = Assert.Single(parts.Children.OfType<YamlMappingNode>());
+        var mod = Assert.Single(parts.Children.OfType<YamlMappingNode>(),
+            node => node.Children["slot"].ToString() == "AttachmentSlots.IconicWeaponModLegendary");
         Assert.Equal("!append-once", mod.Tag.ToString());
-        Assert.Equal("AttachmentSlots.IconicWeaponModLegendary", mod.Children["slot"].ToString());
         Assert.Equal("Items.tester_test_weapon_iconic_mod", mod.Children["itemPartPreset"].ToString());
     }
 
@@ -544,13 +613,13 @@ public class ArchiveXlWeaponServiceIntegrationTests : IDisposable
             weapon.Children.Remove(new YamlScalarNode("entityName"));
             _confirmOverwrite = true;
         }
-        YamlHelper.RemoveInExistingFileAndAppend(yamlFile, "Items.tester_test_weapon",
+        YamlHelper.ReplaceOrAppendRecord(yamlFile, "Items.tester_test_weapon",
             new YamlMappingNode { { "Items.tester_test_weapon", weapon } }, preserveQuotes: true);
 
         // Use a valid existing mod base so this test isolates root entity regeneration.
         var mod = Assert.IsType<YamlMappingNode>(yaml.Children["Items.tester_test_weapon_iconic_mod"]);
         mod.Children[new YamlScalarNode("$base")] = new YamlScalarNode("Items.IconicWeaponModBase");
-        YamlHelper.RemoveInExistingFileAndAppend(yamlFile, "Items.tester_test_weapon_iconic_mod",
+        YamlHelper.ReplaceOrAppendRecord(yamlFile, "Items.tester_test_weapon_iconic_mod",
             new YamlMappingNode { { "Items.tester_test_weapon_iconic_mod", mod } }, preserveQuotes: true);
 
         _fixture.ItemService.CreateEquipmentItem(item);
@@ -624,6 +693,121 @@ public class ArchiveXlWeaponServiceIntegrationTests : IDisposable
             Assert.Equal(changedText, File.ReadAllText(yamlFile));
         }
     }
+
+    /// <summary>
+    /// Generates a weapon, then adds an appearance and changes the weapon record.
+    /// TweakXL can only clone records that come earlier in the file.
+    /// </summary>
+    [Fact]
+    public void RecordsComeAfterTheirBase()
+    {
+        var item = CreateSlaughtomatic();
+        _fixture.ItemService.CreateEquipmentItem(item);
+        var yamlFile = Assert.Single(Directory.GetFiles(_project.ResourcesDirectory, "*.yaml", SearchOption.AllDirectories));
+        AssertBasesComeFirst(["red"]);
+
+        item.Appearances.Add("blue");
+        _fixture.ItemService.CreateEquipmentItem(item);
+        AssertBasesComeFirst(["red", "blue"]);
+
+        File.WriteAllText(yamlFile,
+            File.ReadAllText(yamlFile).Replace("quality: Quality.Legendary", "quality: Quality.Rare"));
+        _fixture.ItemService.CreateEquipmentItem(item);
+        Assert.Single(_prompts);
+        AssertBasesComeFirst(["red", "blue"]);
+
+        void AssertBasesComeFirst(string[] variants)
+        {
+            var records = YamlHelper.ReadYamlAsNodes(yamlFile)!.Children;
+            var names = records.Keys.Select(key => key.ToString()).ToList();
+            foreach (var variant in variants)
+            {
+                Assert.Contains($"Items.tester_test_weapon_{variant}", names);
+            }
+
+            foreach (var (name, record) in records)
+            {
+                if (((YamlMappingNode)record).Children.TryGetValue("$base", out var baseRecord) &&
+                    names.Contains(baseRecord.ToString()))
+                {
+                    Assert.True(names.IndexOf(baseRecord.ToString()) < names.IndexOf(name.ToString()),
+                        $"{name} comes before {baseRecord}");
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// The slaughtomatic's receiver has no components. Its extra appearances must stay copies of the default one.
+    /// </summary>
+    [Fact]
+    public void RegenerationDoesNotCopyExtraAppearances()
+    {
+        var item = CreateSlaughtomatic();
+        _fixture.ItemService.CreateEquipmentItem(item);
+        item.Appearances.Add("blue");
+        _fixture.ItemService.CreateEquipmentItem(item);
+
+        var path = Assert.Single(Directory.GetFiles(_project.ModDirectory, "rcv.app", SearchOption.AllDirectories));
+        var app = Assert.IsType<appearanceAppearanceResource>(
+            _fixture.Services.GetRequiredService<Cr2WTools>().ReadCr2W(path).RootChunk);
+        Assert.Equal(["default", "default_red", "default_blue"],
+            app.Appearances.Select(handle => handle.Chunk!.Name.GetResolvedText()));
+    }
+
+    /// <summary>
+    /// The weapon must use its own receiver and magazines instead of the base weapon's
+    /// </summary>
+    [Fact]
+    public void WeaponEquipsGeneratedParts()
+    {
+        _fixture.ItemService.CreateEquipmentItem(CreateSlaughtomatic());
+
+        var yamlFile = Assert.Single(Directory.GetFiles(_project.ResourcesDirectory, "*.yaml", SearchOption.AllDirectories));
+        var records = YamlHelper.ReadYamlAsNodes(yamlFile)!.Children;
+        var presets = (YamlSequenceNode)((YamlMappingNode)records["Items.tester_test_weapon"]).Children["slotPartListPreset"];
+
+        Assert.Equal(
+            [
+                "Items.Preset_Base_Slaughtomatic_inline0",
+                "Items.Preset_Base_Slaughtomatic_inline2",
+                "Items.Preset_Base_Slaughtomatic_inline3"
+            ],
+            presets.Children.OfType<YamlScalarNode>().Where(node => node.Tag.ToString() == "!remove")
+                .Select(node => node.Value));
+
+        var parts = presets.Children.OfType<YamlMappingNode>()
+            .ToDictionary(node => node.Children["slot"].ToString(), node => node.Children["itemPartPreset"].ToString());
+        Assert.Equal("Items.tester_test_weapon_rcv", parts["AttachmentSlots.Receiver"]);
+        Assert.Equal("Items.tester_test_weapon_mag_std", parts["AttachmentSlots.Magazine"]);
+        Assert.Equal("Items.tester_test_weapon_mag_stdr", parts["AttachmentSlots.MagazineEmpty"]);
+        Assert.All(parts.Values, item => Assert.True(records.ContainsKey(item)));
+
+        var partLists = (YamlSequenceNode)((YamlMappingNode)records["Items.tester_test_weapon"]).Children["slotPartList"];
+        Assert.Equal(
+            ["Items.Base_Slaughtomatic_inline2", "Items.Base_Slaughtomatic_inline6", "Items.Base_Slaughtomatic_inline8"],
+            partLists.Children.OfType<YamlScalarNode>().Where(node => node.Tag.ToString() == "!remove")
+                .Select(node => node.Value));
+        foreach (var element in partLists.Children.OfType<YamlMappingNode>())
+        {
+            var allowed = Assert.Single(((YamlSequenceNode)element.Children["itemPartList"]).Children);
+            Assert.Equal(parts[element.Children["slot"].ToString()], ((YamlMappingNode)allowed).Children["item"].ToString());
+        }
+
+        Assert.Equal(3, partLists.Children.OfType<YamlMappingNode>().Count());
+    }
+
+    private static readonly string[] s_partSlots =
+        ["AttachmentSlots.Receiver", "AttachmentSlots.Magazine", "AttachmentSlots.MagazineEmpty"];
+
+    private static readonly string[] s_partSuffixes = ["_rcv", "_mag_std", "_mag_stdr"];
+
+    private static ArchiveXLWeaponData CreateSlaughtomatic() => new()
+    {
+        WeaponBase = "Items.Preset_Base_Slaughtomatic",
+        ItemName = "Test Weapon",
+        Appearances = ["default", "red"]
+    };
 
     [Theory]
     [InlineData("Items.Preset_Katana_Default", "Items.IconicMeleeWeaponModBase", "AttachmentSlots.IconicMeleeWeaponMod1")]
