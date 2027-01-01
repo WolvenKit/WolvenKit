@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using WolvenKit.App;
+using WolvenKit.App.Helpers;
+using WolvenKit.App.Interaction;
 using WolvenKit.App.Models.ProjectManagement.Project;
 using WolvenKit.App.Services;
 using WolvenKit.IntegrationTests.Helpers;
@@ -24,11 +26,20 @@ public class ArchiveXlItemServiceIntegrationTests : IDisposable
     private readonly ArchiveXlItemTestFixture _fixture;
     private readonly Cp77Project _project;
     private readonly string _projectRoot;
+    private readonly Func<(string, string, WMessageBoxImage, WMessageBoxButtons), WMessageBoxResult> _showConfirmation =
+        Interactions.ShowConfirmation;
+    private readonly List<string> _prompts = [];
+    private bool _confirmOverwrite;
 
     public ArchiveXlItemServiceIntegrationTests(ArchiveXlItemTestFixture fixture)
     {
         _fixture = fixture;
         _project = fixture.CreateTempProject(out _projectRoot);
+        Interactions.ShowConfirmation = args =>
+        {
+            _prompts.Add(args.text);
+            return _confirmOverwrite ? WMessageBoxResult.Yes : WMessageBoxResult.No;
+        };
     }
 
     #region force_Hair on the root entity
@@ -160,6 +171,46 @@ public class ArchiveXlItemServiceIntegrationTests : IDisposable
 
     #endregion
 
+    #region overwriting yaml records
+
+    /// <summary>
+    /// Generates an item, changes its .yaml record, and generates the same item again. Asserts that the record is
+    /// only overwritten if the user confirms, and that there is no popup if nothing was changed.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ChangedYamlRecordIsOnlyOverwrittenAfterConfirmation(bool confirm)
+    {
+        _fixture.ItemService.CreateEquipmentItem(MakeItem("yaml_item", toggles: ["hood"]));
+        var yamlFile = Assert.Single(Directory.GetFiles(_project.ResourcesDirectory, "*.yaml", SearchOption.AllDirectories));
+        var generatedText = File.ReadAllText(yamlFile);
+        var generated = YamlHelper.ReadYamlAsNodes(yamlFile)!;
+
+        _fixture.ItemService.CreateEquipmentItem(MakeItem("yaml_item", toggles: ["hood"]));
+        Assert.Empty(_prompts);
+        Assert.Equal(generatedText, File.ReadAllText(yamlFile));
+
+        var changedText = generatedText.Replace("Quality.Legendary", "Quality.Epic");
+        Assert.NotEqual(generatedText, changedText);
+        File.WriteAllText(yamlFile, changedText);
+
+        _confirmOverwrite = confirm;
+        _fixture.ItemService.CreateEquipmentItem(MakeItem("yaml_item", toggles: ["hood"]));
+
+        Assert.Contains("Items.tester_yaml_item_$(base_color)", Assert.Single(_prompts));
+        if (confirm)
+        {
+            Assert.True(generated.Equals(YamlHelper.ReadYamlAsNodes(yamlFile)));
+        }
+        else
+        {
+            Assert.Equal(changedText, File.ReadAllText(yamlFile));
+        }
+    }
+
+    #endregion
+
     #region helpers
 
     private static ArchiveXlClothingItem MakeItem(
@@ -226,6 +277,7 @@ public class ArchiveXlItemServiceIntegrationTests : IDisposable
 
     public void Dispose()
     {
+        Interactions.ShowConfirmation = _showConfirmation;
         _fixture.ProjectManager.ActiveProject = null;
         try
         {

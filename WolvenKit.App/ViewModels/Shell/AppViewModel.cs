@@ -1512,6 +1512,9 @@ public partial class AppViewModel : ObservableObject/*, IAppViewModel*/
     [RelayCommand(CanExecute = nameof(CanAddAxlControlFiles))]
     private void AddAXlItemFiles() => AddAxlFiles();
 
+    [RelayCommand(CanExecute = nameof(CanAddAxlControlFiles))]
+    private Task AddAXlWeapon() => AddAxlWeaponFiles();
+
     /// <summary>
     /// Many users fill out their name when creating a new project, but have no idea the settings even exist.
     /// While this is written back to settings from the project wizard, we still need to check (string could be empty).
@@ -1564,6 +1567,48 @@ public partial class AppViewModel : ObservableObject/*, IAppViewModel*/
         try
         {
             _archiveXlItemService.CreateEquipmentItem(item);
+        }
+        finally
+        {
+            projExp.Resume();
+            projExp.RefreshWatcher();
+        }
+    }
+
+    private async Task AddAxlWeaponFiles()
+    {
+        if (ActiveProject is null)
+        {
+            throw new WolvenKitException(0x4003, "No project loaded");
+        }
+
+        if (string.IsNullOrEmpty(GetModderName()))
+        {
+            throw new WolvenKitException(0x5000, "Please configure your name in the settings");
+        }
+
+        if (!await LoadTweakDBBlocking())
+        {
+            return;
+        }
+
+        var projExp = GetToolViewModel<ProjectExplorerViewModel>();
+
+        var item = await Interactions.ShowArchiveXlWeaponView((ActiveProject, _tweakDBService));
+        if (item is null)
+        {
+            return;
+        }
+
+        projExp.Suspend();
+        try
+        {
+            _archiveXlItemService.CreateEquipmentItem(item.CollectItemInfo());
+        }
+        catch (Exception ex)
+        {
+            _loggerService.Error(ex);
+            Interactions.ShowErrorPopup(($"Could not create weapon: {ex.Message}", "Weapon generation failed"));
         }
         finally
         {
@@ -2084,6 +2129,7 @@ public partial class AppViewModel : ObservableObject/*, IAppViewModel*/
     //[NotifyCanExecuteChangedFor(nameof(CloseModalCommand))]
     [NotifyCanExecuteChangedFor(nameof(CloseDialogCommand))]
     [NotifyCanExecuteChangedFor(nameof(AddAXlItemFilesCommand))]
+    [NotifyCanExecuteChangedFor(nameof(AddAXlWeaponCommand))]
     [NotifyCanExecuteChangedFor(nameof(AddOrEditRadioCommand))]
     private bool _isDialogShown;
 
@@ -2116,6 +2162,7 @@ public partial class AppViewModel : ObservableObject/*, IAppViewModel*/
     [NotifyCanExecuteChangedFor(nameof(GenerateRefitMeshesCommand))]
     [NotifyCanExecuteChangedFor(nameof(GenerateInkatlasCommand))]
     [NotifyCanExecuteChangedFor(nameof(AddAXlItemFilesCommand))]
+    [NotifyCanExecuteChangedFor(nameof(AddAXlWeaponCommand))]
     [NotifyCanExecuteChangedFor(nameof(AddOrEditRadioCommand))]
     [NotifyCanExecuteChangedFor(nameof(CreateCCXLHairFilesCommand))]
     private Cp77Project? _activeProject;
@@ -2137,6 +2184,7 @@ public partial class AppViewModel : ObservableObject/*, IAppViewModel*/
     [NotifyCanExecuteChangedFor(nameof(RegisterWorldbuilderFilesCommand))]
     [NotifyCanExecuteChangedFor(nameof(GenerateInkatlasCommand))]
     [NotifyCanExecuteChangedFor(nameof(AddAXlItemFilesCommand))]
+    [NotifyCanExecuteChangedFor(nameof(AddAXlWeaponCommand))]
     [NotifyCanExecuteChangedFor(nameof(AddOrEditRadioCommand))]
     [NotifyCanExecuteChangedFor(nameof(AddOrEditRadioCommand))]
     [NotifyCanExecuteChangedFor(nameof(CreateCCXLHairFilesCommand))]
@@ -2371,6 +2419,33 @@ public partial class AppViewModel : ObservableObject/*, IAppViewModel*/
         }
 
         await _tweakDBService.LoadDB(dbPath);
+    }
+
+    private async Task<bool> LoadTweakDBBlocking()
+    {
+        if (_tweakDBService.IsLoaded)
+        {
+            return true;
+        }
+
+        try
+        {
+            await Interactions.ShowLoadingDialog(("Loading TweakDB. Please wait...", LoadTweakDB));
+        }
+        catch (Exception ex)
+        {
+            _loggerService.Error(ex);
+            Interactions.ShowErrorPopup(($"Could not load TweakDB: {ex.Message}", "TweakDB unavailable"));
+            return false;
+        }
+
+        if (!_tweakDBService.IsLoaded)
+        {
+            Interactions.ShowErrorPopup(("Could not load TweakDB. Please check the game path and try again.",
+                "TweakDB unavailable"));
+            return false;
+        }
+        return true;
     }
 
     /// <summary>

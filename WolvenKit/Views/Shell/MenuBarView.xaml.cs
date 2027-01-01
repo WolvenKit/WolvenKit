@@ -101,6 +101,10 @@ public partial class MenuBarView : ReactiveUserControl<MenuBarViewModel>
                 .DisposeWith(disposables);
            
             this.BindCommand(ViewModel,
+                    viewModel => viewModel.MainViewModel.AddAXlWeaponCommand,
+                    view => view.MenuItemAddAxlWeapon)
+                .DisposeWith(disposables);
+            this.BindCommand(ViewModel,
                     viewModel => viewModel.MainViewModel.SaveFileCommand,
                     view => view.MenuItemSave)
                 .DisposeWith(disposables);

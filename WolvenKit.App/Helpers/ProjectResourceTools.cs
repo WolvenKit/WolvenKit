@@ -1020,6 +1020,9 @@ public partial class ProjectResourceTools
                     case CKeyValuePair kvp:
                         kvp.Value = newValue;
                         break;
+                    case IRedHandle handle when handle.GetValue() is { } cls:
+                        cls.SetProperty(result.Name, newValue);
+                        break;
                     case IRedHandle handle:
                         switch (handle.GetValue())
                         {
@@ -1038,29 +1041,21 @@ public partial class ProjectResourceTools
                                 entEffect.Effect = new CResourceAsyncReference<worldEffect>(newValue.DepotPath);
                                 break;
                             case effectTrackItemParticles effectTrack:
-                                effectTrack.ParticleSystem = new CResourceReference<CParticleSystem>(newValue.DepotPath);
-                        break;
-                    case IRedHandle handle when handle.GetValue() is { } cls:
-                        cls.SetProperty(result.Name, newValue);
+                                effectTrack.ParticleSystem =
+                                    new CResourceReference<CParticleSystem>(newValue.DepotPath);
                                 break;
-                            default:
-                                throw new WolvenKitException(-1,
-                                    $"Can't replace in IRedHandle property type {handle.RedType}");
                         }
+
                         break;
                     default:
                         throw new WolvenKitException(-1,
                             $"Can't replace in property type {parentClass.Item2?.GetType().Name}");
                 }
-
-
-                ret = true;
             }
 
             return ret;
         }
     }
-
 
     /// <summary>
     /// Deletes empty parent directories of a given file or folder path.
@@ -1339,7 +1334,7 @@ public partial class ProjectResourceTools
                 else
                 {
                     // regenerate the whole record
-                    YamlHelper.RemoveInExistingFileAndAppend(absoluteYamlPath, dialogVmAtelierRecord,
+                    YamlHelper.ReplaceOrAppendRecord(absoluteYamlPath, dialogVmAtelierRecord,
                         new YamlMappingNode { { dialogVmAtelierRecord, existingNode } });
                 }
             }

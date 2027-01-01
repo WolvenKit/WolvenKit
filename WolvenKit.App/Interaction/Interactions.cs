@@ -8,6 +8,7 @@ using WolvenKit.App.Models.ProjectManagement.Project;
 using WolvenKit.App.Scripting;
 using WolvenKit.App.Services;
 using WolvenKit.App.ViewModels.Dialogs;
+using WolvenKit.Common.Services;
 
 namespace WolvenKit.App.Interaction;
 
@@ -266,8 +267,15 @@ public static class Interactions
     public static Func<bool> ShowFirstTimeSetup { get; set; } = () => throw new NotImplementedException();
     public static Func<bool> ShowLaunchProfilesView { get; set; } = () => throw new NotImplementedException();
 
+    public static Func<(string message, Func<Task> operation), Task> ShowLoadingDialog { get; set; } =
+        _ => throw new NotImplementedException();
+
     public static Func<Cp77Project, ArchiveXlClothingItem?> ShowArchiveXlFilesView { get; set; } =
         (Cp77Project currentProject) => throw new NotImplementedException();
+
+    public static Func<(Cp77Project ActiveProject, ITweakDBService TweakDBService), Task<AddArchiveXlWeaponDialogViewModel?>>
+        ShowArchiveXlWeaponView { get; set; } = (args) => throw new NotImplementedException();
+
     public static Func<bool> ShowMaterialRepositoryView { get; set; } = () => throw new NotImplementedException();
 
     public static Func<(IEnumerable<IDisplayable>? availableItems, IEnumerable<IDisplayable>? selectedItems),

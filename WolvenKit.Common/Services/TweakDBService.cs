@@ -15,7 +15,8 @@ namespace WolvenKit.Common.Services
         private static TweakDB s_tweakDb = new();
 
         private IHashService _hashService;
-        private bool _isLoading;
+        private readonly object _loadLock = new();
+        private Task? _loadTask;
 
         public bool IsLoaded { get; set; }
         public event EventHandler? Loaded;
@@ -27,15 +28,26 @@ namespace WolvenKit.Common.Services
 
         private void OnLoadDB() => Loaded?.Invoke(this, EventArgs.Empty);
 
-        public async Task LoadDB(string path)
+        public Task LoadDB(string path)
         {
-            if (IsLoaded || _isLoading)
+            lock (_loadLock)
             {
-                return;
+                if (IsLoaded)
+                {
+                    return Task.CompletedTask;
+                }
+
+                if (_loadTask is null || _loadTask.IsCompleted)
+                {
+                    _loadTask = LoadDBCore(path);
+                }
+
+                return _loadTask;
             }
+        }
 
-            _isLoading = true;
-
+        private async Task LoadDBCore(string path)
+        {
             await _hashService.Loaded;
 
             await Task.Run(() =>
@@ -46,12 +58,9 @@ namespace WolvenKit.Common.Services
                 if (reader.ReadFile(out var tweakDb) == WolvenKit.RED4.TweakDB.EFileReadErrorCodes.NoError)
                 {
                     s_tweakDb = tweakDb!;
-                    OnLoadDB();
-
                     IsLoaded = true;
+                    OnLoadDB();
                 }
-
-                _isLoading = false;
             });
         }
 

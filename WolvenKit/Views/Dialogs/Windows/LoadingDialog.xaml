@@ -1,0 +1,22 @@
+<Window
+    x:Class="WolvenKit.Views.Dialogs.Windows.LoadingDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:mah="http://metro.mahapps.com/winfx/xaml/controls"
+    Title="Loading"
+    Width="380"
+    SizeToContent="Height"
+    ResizeMode="NoResize"
+    ShowInTaskbar="False"
+    WindowStartupLocation="CenterOwner"
+    WindowStyle="None"
+    Background="{StaticResource BackgroundColor_Control}">
+    <StackPanel Margin="24" HorizontalAlignment="Center">
+        <mah:ProgressRing Width="40" Height="40" IsActive="True" />
+        <TextBlock
+            x:Name="MessageText"
+            Margin="0,16,0,0"
+            HorizontalAlignment="Center"
+            TextWrapping="Wrap" />
+    </StackPanel>
+</Window>

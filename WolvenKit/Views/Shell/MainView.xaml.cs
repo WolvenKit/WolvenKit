@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Reactive.Disposables;
+using System.Threading.Tasks;
 using System.Windows;
 using AdonisUI.Controls;
 using ReactiveUI;
@@ -80,6 +81,12 @@ namespace WolvenKit.Views.Shell
                 };
 
                 Interactions.ShowPopupWithWeblink = ShowConfirmationWithLink;
+                Interactions.ShowLoadingDialog = args =>
+                {
+                    var dialog = new LoadingDialog(args.message, args.operation) { Owner = this };
+                    dialog.ShowDialog();
+                    return dialog.Completion;
+                };
                 Interactions.ShowDeleteOrDuplicateComponentDialogue = (args) =>
                 {
                     var dialog = new DeleteOrDuplicateComponentDialog(args.componentNames, args.isDeleting);
@@ -115,6 +122,16 @@ namespace WolvenKit.Views.Shell
                     return dialog.ViewModel?.CollectItemInfo();
                 };
 
+                Interactions.ShowArchiveXlWeaponView = args =>
+                {
+                    AddArchiveXlWeaponDialog dialog = new(args.ActiveProject, args.TweakDBService);
+                    if (dialog.ShowDialog(this) != true)
+                    {
+                        return Task.FromResult<AddArchiveXlWeaponDialogViewModel>(null);
+                    }
+
+                    return Task.FromResult(dialog.ViewModel);
+                };
 
                 Interactions.ShowNewPlayerHeadView = () =>
                 {

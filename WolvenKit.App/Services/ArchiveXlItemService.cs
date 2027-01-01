@@ -4,7 +4,9 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using WolvenKit.App.Helpers;
+using WolvenKit.App.Interaction;
 using WolvenKit.App.Models.ProjectManagement.Project;
+using WolvenKit.App.ViewModels.Dialogs;
 using WolvenKit.Common.Services;
 using WolvenKit.Core;
 using WolvenKit.Core.Exceptions;
@@ -18,11 +20,49 @@ using ArchiveXlHelper = WolvenKit.Modkit.Resources.ArchiveXlHelper;
 namespace WolvenKit.App.Services;
 
 /// <summary>
+/// The names and paths that every generated ArchiveXL item has
+/// </summary>
+public abstract class ArchiveXlItem
+{
+    public static readonly YamlSequenceNode StatModifierGroups = new(
+        new YamlScalarNode("Items.IconicQualityRandomization") { Tag = "!append-once" }
+    );
+
+    public string ItemName { get; init; } = string.Empty;
+
+    public string ItemFileName => ItemName.ToArchiveFileName();
+
+    /// <summary>
+    /// Folder for the item's own files: modderName/equipment/slot/itemName or modderName/weapons/itemName
+    /// </summary>
+    /// <example><code>
+    /// tutorial/equipment/head/paper_bag
+    /// </code></example>
+    public string FilesRelPath { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Folder for the control files (.csv, .ent, .app).
+    /// </summary>
+    /// <example><code>
+    /// tutorial/paper_bag
+    /// </code></example>
+    public string ControlFilesRelPath { get; set; } = string.Empty;
+
+    public string TranslationFileRelPath { get; set; } = string.Empty;
+
+    public string RootEntityPath { get; set; } = string.Empty;
+    public string AppFilePath { get; set; } = string.Empty;
+    public string FactoryFilePath { get; set; } = string.Empty;
+    public string XlFilePath { get; set; } = string.Empty;
+    public string YamlFilePath { get; set; } = string.Empty;
+    public string InkatlasPath { get; set; } = string.Empty;
+}
+
+/// <summary>
 /// Created by <see cref="WolvenKit.App.ViewModels.Dialogs.AddArchiveXlFilesDialogViewModel"/>
 /// </summary>
-public class ArchiveXlClothingItem
+public class ArchiveXlClothingItem : ArchiveXlItem
 {
-    public string ItemName { get; init; } = string.Empty;
     public EquipmentItemSlot Slot { get; init; } = EquipmentItemSlot.None;
     public EquipmentItemSubSlot SubSlot { get; init; } = EquipmentItemSubSlot.None;
     public EquipmentExSlot EqExSlot { get; init; } = EquipmentExSlot.None;
@@ -36,33 +76,7 @@ public class ArchiveXlClothingItem
 
     public List<ArchiveXlHidingTags> HidingTags { get; init; } = [];
 
-    public string ItemFileName => ItemName.ToArchiveFileName();
-
-    /// <summary>
-    /// modderName/equipment/slot/projectName
-    /// </summary>
-    /// <example><code>
-    /// tutorial/equipment/head/paper_bag
-    /// </code></example>
-    public string FilesRelPath { get; set; } = string.Empty;
-
-    /// <summary>
-    /// Re-uses the path of the first .csv in project. Otherwise, will write to modderName/projectName
-    /// </summary>
-    /// <example><code>
-    /// tutorial/paper_bag
-    /// </code></example>
-    public string ControlFilesRelPath { get; set; } = string.Empty;
-
-    public string TranslationFileRelPath { get; set; } = string.Empty;
-
-    public string RootEntityPath { get; set; } = string.Empty;
     public string MeshEntityPath { get; set; } = string.Empty;
-    public string AppFilePath { get; set; } = string.Empty;
-    public string FactoryFilePath { get; set; } = string.Empty;
-    public string XlFilePath { get; set; } = string.Empty;
-    public string YamlFilePath { get; set; } = string.Empty;
-    public string InkatlasPath { get; set; } = string.Empty;
 
     /// <summary>
     /// Variants for dynamic appearances, e.g. [black, white, red]
@@ -86,13 +100,8 @@ public class ArchiveXlClothingItem
 
 
     public static readonly YamlSequenceNode StatModifiers = new(
-        new YamlScalarNode("!append Quality.IconicItem"),
-        new YamlScalarNode("!append Character.ScaleToPlayerLevel")
-    );
-
-    // Build statModifierGroups sequence
-    public static readonly YamlSequenceNode StatModifierGroups = new(
-        new YamlScalarNode("!append-once Items.IconicQualityRandomization")
+        new YamlScalarNode("Quality.IconicItem") { Tag = "!append" },
+        new YamlScalarNode("Character.ScaleToPlayerLevel") { Tag = "!append" }
     );
 
     public string[] GetAllVariants()
@@ -181,6 +190,9 @@ public class ArchiveXlClothingItem
     }
 }
 
+/// <param name="Comment">Written above the record</param>
+internal sealed record ArchiveXlYamlRecord(string Name, YamlMappingNode Content, params string[] Comment);
+
 public partial class ArchiveXlItemService
 {
     private readonly ISettingsManager _settingsManager;
@@ -230,14 +242,13 @@ public partial class ArchiveXlItemService
         return modderName;
     }
 
+    private Cp77Project GetActiveProject() =>
+        _projectManager.ActiveProject
+        ?? throw new WolvenKitException(0x4003, "You need a Wolvenkit project to use this feature");
+
     public void CreateEquipmentItem(ArchiveXlClothingItem clothingItemData)
     {
-        if (_projectManager.ActiveProject is not { } activeProject)
-        {
-            throw new WolvenKitException(0x4003,
-                "You need a Wolvenkit project to use this feature");
-        }
-
+        var activeProject = GetActiveProject();
         var projectFiles = activeProject.ModFiles.ToList();
 
         SetPathsAndCreateDirectories(clothingItemData, activeProject);
@@ -250,7 +261,7 @@ public partial class ArchiveXlItemService
 
         RegisterInXlFile(clothingItemData, activeProject);
 
-        CreatePlaceholderIcons(clothingItemData, activeProject);
+        CreatePlaceholderIcons(clothingItemData, activeProject, clothingItemData.GetAllVariants());
 
         AddMeshEntity(clothingItemData, activeProject);
 
@@ -260,21 +271,28 @@ public partial class ArchiveXlItemService
 
         RegisterInTranslationFile(clothingItemData, activeProject);
 
-        var newFiles = activeProject.ModFiles.Where(f => !projectFiles.Contains(f)).ToList();
+        ReportSuccess(clothingItemData, $"{clothingItemData.Slot}", projectFiles, activeProject);
+    }
+
+    /// <summary>
+    /// Tells the user whether the item was created or updated, and lists the new files.
+    /// </summary>
+    private void ReportSuccess(ArchiveXlItem item, string description, List<string> previousFiles,
+        Cp77Project activeProject)
+    {
+        var newFiles = activeProject.ModFiles.Where(f => !previousFiles.Contains(f)).ToList();
         if (newFiles.Count == 0)
         {
-            _notificationService.Success(
-                $"Your ArchiveXL item {clothingItemData.ItemFileName} has been updated.");
-            _logger.Success($"Your ArchiveXL item {clothingItemData.ItemFileName} has been updated.");
+            _notificationService.Success($"Your ArchiveXL item {item.ItemFileName} has been updated.");
+            _logger.Success($"Your ArchiveXL item {item.ItemFileName} has been updated.");
             return;
         }
 
         _notificationService.Success(
-            $"Your ArchiveXL item for {clothingItemData.Slot} has been created. See the log for detail.");
-        _logger.Success($"Your ArchiveXL item for {clothingItemData.Slot} has been created.");
+            $"Your ArchiveXL item for {description} has been created. See the log for detail.");
+        _logger.Success($"Your ArchiveXL item for {description} has been created.");
         _logger.Success($"The following files were added:\n\t{string.Join("\n\t", newFiles)}");
         _logger.Success($"You can learn more about this process here:\n\t{WikiLinks.AddingNewItems}");
-
     }
 
     /// <summary>
@@ -319,23 +337,11 @@ public partial class ArchiveXlItemService
         clothingItemData.MeshEntityPath = Path.Combine(clothingItemData.ControlFilesRelPath,
             $"_{clothingItemData.ItemFileName}_mesh_entity.ent").ToArchiveFilePath();
 
-        clothingItemData.InkatlasPath = Path.Combine(clothingItemData.ControlFilesRelPath,
-            $"{clothingItemData.ItemFileName}_icons.inkatlas").ToArchiveFilePath();
-
-        // If we have more than one .yaml file under resources, create a new one, otherwise append
-        var yamlFiles = activeProject.ResourceFiles.Where(f => f.HasFileExtension("yaml")).ToList();
-        if (yamlFiles.Count == 1)
-        {
-            clothingItemData.YamlFilePath = yamlFiles.First();
-        }
-        else
-        {
-            clothingItemData.YamlFilePath = Path.Join(
-                activeProject.GetRelativeResourceTweakDirectory(),
-                GetModderName(),
-                $"{activeProject.ModName}.yaml"
-            ).ToOsFilePath();
-        }
+        clothingItemData.YamlFilePath = Path.Join(
+            activeProject.GetRelativeResourceTweakDirectory(),
+            GetModderName(),
+            $"{activeProject.ModName}.yaml"
+        ).ToOsFilePath();
 
         if (activeProject.ModFiles.Where(p => p.HasFileExtension(".json")).ToList() is { Count: 1 } list)
         {
@@ -347,10 +353,6 @@ public partial class ArchiveXlItemService
                 Path.Combine(clothingItemData.ControlFilesRelPath, "i18n", "en_us.json");
         }
 
-        var xlFiles = activeProject.ResourceFiles.Where(f => f.HasFileExtension("xl")).ToList();
-        clothingItemData.XlFilePath =
-            xlFiles.Count == 1 ? xlFiles.First() : $"{activeProject.ModName.ToArchiveFileName()}.archive.xl";
-
         var relativeFactoryPath = Path.Combine(clothingItemData.ControlFilesRelPath, "factory.csv");
         if (activeProject.ModFiles.Where(f => f.HasFileExtension("csv")).ToList() is { Count: 1 } l)
         {
@@ -359,11 +361,34 @@ public partial class ArchiveXlItemService
 
         clothingItemData.FactoryFilePath = relativeFactoryPath;
 
+        SetSharedPathsAndCreateDirectories(clothingItemData, activeProject);
+    }
 
-        Directory.CreateDirectory(Path.Combine(activeProject.ModDirectory, clothingItemData.FilesRelPath));
-        Directory.CreateDirectory(Path.Combine(activeProject.ModDirectory, clothingItemData.ControlFilesRelPath));
+    /// <summary>
+    /// Sets the paths that work the same way for all items, then creates the item's folders.
+    /// Re-uses the project's .xl and .yaml file if there is exactly one.
+    /// Set the folders and the default <see cref="ArchiveXlItem.YamlFilePath"/> first.
+    /// </summary>
+    private static void SetSharedPathsAndCreateDirectories(ArchiveXlItem item, Cp77Project activeProject)
+    {
+        item.InkatlasPath = Path.Combine(item.ControlFilesRelPath, $"{item.ItemFileName}_icons.inkatlas")
+            .ToArchiveFilePath();
 
-        if (Path.GetDirectoryName(clothingItemData.YamlFilePath) is string parentPath)
+        var xlFiles = activeProject.ResourceFiles.Where(f => f.HasFileExtension("xl")).ToList();
+        item.XlFilePath = xlFiles.Count == 1
+            ? xlFiles.First()
+            : $"{activeProject.ModName.ToArchiveFileName()}.archive.xl";
+
+        var yamlFiles = activeProject.ResourceFiles.Where(f => f.HasFileExtension("yaml")).ToList();
+        if (yamlFiles.Count == 1)
+        {
+            item.YamlFilePath = yamlFiles.First();
+        }
+
+        Directory.CreateDirectory(Path.Combine(activeProject.ModDirectory, item.FilesRelPath));
+        Directory.CreateDirectory(Path.Combine(activeProject.ModDirectory, item.ControlFilesRelPath));
+
+        if (Path.GetDirectoryName(item.YamlFilePath) is string parentPath)
         {
             Directory.CreateDirectory(Path.Combine(activeProject.ResourcesDirectory, parentPath));
         }
@@ -372,9 +397,9 @@ public partial class ArchiveXlItemService
     /// <summary>
     /// If necessary, adds .csv and .json file to the generated .xl file.
     /// </summary>
-    private void RegisterInXlFile(ArchiveXlClothingItem clothingItemData, Cp77Project activeProject)
+    private static void RegisterInXlFile(ArchiveXlItem item, Cp77Project activeProject)
     {
-        var xlFileAbsPath = Path.Join(activeProject.ResourcesDirectory, clothingItemData.XlFilePath);
+        var xlFileAbsPath = Path.Join(activeProject.ResourcesDirectory, item.XlFilePath);
         var xlFileContent = YamlHelper.ReadYamlAsNodes(xlFileAbsPath) ?? new YamlMappingNode();
 
         /*
@@ -383,70 +408,78 @@ public partial class ArchiveXlItemService
 
         if (xlFileContent.Children.TryGetValue("factories", out var facNode) && facNode is YamlSequenceNode factoryNode)
         {
-            if (!factoryNode.Children.Contains(clothingItemData.FactoryFilePath))
+            if (!factoryNode.Children.Contains(item.FactoryFilePath))
             {
-                factoryNode.Children.Add(clothingItemData.FactoryFilePath);
+                factoryNode.Children.Add(item.FactoryFilePath);
             }
         }
         else
         {
-            xlFileContent.Children.Add("factories", new YamlSequenceNode() { clothingItemData.FactoryFilePath });
+            xlFileContent.Children.Add("factories", new YamlSequenceNode { item.FactoryFilePath });
         }
 
         var onscreensNode = YamlHelper.EnsureNestedMapping(xlFileContent, "localization", "onscreens");
-        YamlHelper.AddToScalarOrSequence(onscreensNode, "en-us", clothingItemData.TranslationFileRelPath,
+        YamlHelper.AddToScalarOrSequence(onscreensNode, "en-us", item.TranslationFileRelPath,
             StringComparison.OrdinalIgnoreCase);
 
         YamlHelper.WriteYaml(xlFileAbsPath, xlFileContent);
     }
 
+    private void RegisterInFactory(ArchiveXlClothingItem clothingItemData, Cp77Project activeProject) =>
+        RegisterInFactory(clothingItemData, activeProject,
+        [
+            [$"{clothingItemData.ItemFileName}_factory_name", clothingItemData.RootEntityPath, "true"]
+        ]);
+
     /// <summary>
-    /// Creates .csv factory file if it doesn't exist, or re-uses existing one (if exactly one file exists).
-    /// Will add factory entry mapping (entityName => rootFilePath) if it doesn't exist yet.
+    /// Creates .csv factory file if it doesn't exist. Adds each entry that the factory doesn't have yet.
     /// </summary>
-    private void RegisterInFactory(ArchiveXlClothingItem clothingItemData, Cp77Project activeProject)
+    /// <param name="entries">Factory rows: name, path, preload</param>
+    /// <returns>False if an entry could not be registered. The reason is in the log.</returns>
+    private bool RegisterInFactory(ArchiveXlItem item, Cp77Project activeProject, List<CArray<CString>> entries)
     {
-        var absoluteFactoryPath = Path.Combine(activeProject.ModDirectory, clothingItemData.FactoryFilePath);
+        var absoluteFactoryPath = Path.Combine(activeProject.ModDirectory, item.FactoryFilePath);
 
         // check if factory file exists in project folder, create if not
-        var cr2W = _cr2WTools.ReadCr2WNoException(absoluteFactoryPath) ??
-                   new CR2WFile()
-                   {
-                       RootChunk = new C2dArray()
-                       {
-                           Headers = ["name", "path", "preload"], CompiledHeaders = ["name", "path", "preload"]
-                       }
-                   };
+        var cr2W = File.Exists(absoluteFactoryPath)
+            ? _cr2WTools.ReadCr2WNoException(absoluteFactoryPath)
+            : new CR2WFile
+            {
+                RootChunk = new C2dArray
+                {
+                    Headers = ["name", "path", "preload"], CompiledHeaders = ["name", "path", "preload"]
+                }
+            };
 
-        var itemName = $"{clothingItemData.ItemFileName}_factory_name";
-
-        if (cr2W.RootChunk is not C2dArray factory)
+        if (cr2W?.RootChunk is not C2dArray factory)
         {
             _notificationService.Error("Couldn't add factory entries. See the log for detail.");
-            _logger.Error(string.Join(",\n\t", [
-                $"Failed when adding to factory {clothingItemData.FactoryFilePath}. Add an entry to CompiledData by hand:",
-                $"[0] = {itemName}",
-                $"[1] = {clothingItemData.RootEntityPath}",
-                $"[2] = true"
-            ]));
-            return;
+            _logger.Error($"Failed when adding to factory {item.FactoryFilePath}. Add to CompiledData by hand:\n\t" +
+                          string.Join("\n\t", entries.Select(e => string.Join(", ", e))));
+            return false;
         }
 
-        if (factory.CompiledData.Any(item => item.Count > 0 && item[0].GetString() == itemName))
+        var success = true;
+        foreach (var entry in entries)
         {
-            _logger.Info($"Factory entry for {itemName} already exists.");
-            return;
+            var existing = factory.CompiledData.FirstOrDefault(row => row.Count > 0 && row[0] == entry[0]);
+            if (existing is null)
+            {
+                factory.CompiledData.Add(entry);
+            }
+            else if (existing.Count > 1 && existing[1] == entry[1])
+            {
+                _logger.Info($"Factory entry for {entry[0]} already exists.");
+            }
+            else
+            {
+                _logger.Warning($"Factory entry {entry[0]} already points to another file than {entry[1]}.");
+                success = false;
+            }
         }
-
-        factory.CompiledData.Add(new CArray<CString>([
-            itemName, // name
-            clothingItemData.RootEntityPath, // path
-            "true" // preload
-        ]));
 
         // write factory back
-        _cr2WTools.WriteCr2W(cr2W, absoluteFactoryPath);
-
+        return _cr2WTools.WriteCr2W(cr2W, absoluteFactoryPath) && success;
     }
 
     /// <summary>
@@ -495,128 +528,119 @@ public partial class ArchiveXlItemService
 
     /// <summary>
     /// Creates translation file entries generated from description, display name and variants.
-    /// Will re-use existing i18n file if it exists - entries will be appended, but not overwritten.
     /// </summary>
     private void RegisterInTranslationFile(ArchiveXlClothingItem clothingItemData, Cp77Project activeProject)
     {
-        var absPath = Path.Combine(activeProject.ModDirectory, clothingItemData.TranslationFileRelPath);
+        var itemName = clothingItemData.ItemName;
+        var keyPrefix = $"{clothingItemData.ItemFileName}_i18n";
 
-        var cr2W = new CR2WFile()
+        var entries = new Dictionary<string, string>
         {
-            RootChunk = new JsonResource()
-            {
-                Root = new CHandle<ISerializable>() { Chunk = new localizationPersistenceOnScreenEntries() }
-            }
+            [$"{keyPrefix}_desc"] = $"{itemName} description".ToHumanFriendlyString()
         };
-
-        if (File.Exists(absPath) && _cr2WTools.ReadCr2W(absPath) is CR2WFile f)
-        {
-            cr2W = f;
-        }
-
-        if (cr2W.RootChunk is not JsonResource json ||
-            json.Root.Chunk is not localizationPersistenceOnScreenEntries locEntries)
-        {
-            _logger.Error($"Failed to open or create translation file {clothingItemData.TranslationFileRelPath}");
-            _notificationService.Error(
-                $"Failed to open or create translation file {clothingItemData.TranslationFileRelPath}");
-            return;
-        }
-
-        var nameSuffix = "$(base_color)";
-        if (clothingItemData.SecondaryVariants.Count > 0)
-        {
-            nameSuffix = $"{nameSuffix}_$(secondary)";
-        }
-
-        var displayName = $"{clothingItemData.ItemFileName}_i18n_{nameSuffix}";
-        var description = $"{clothingItemData.ItemFileName}_i18n_desc";
-
-        var entryList = locEntries.Entries.ToList();
-
-        if (entryList.All(e => e.SecondaryKey != description))
-        {
-            entryList.Add(new localizationPersistenceOnScreenEntry()
-            {
-                SecondaryKey = description,
-                FemaleVariant = $"{clothingItemData.ItemName} description".ToHumanFriendlyString(),
-            });
-        }
 
         foreach (var variant in clothingItemData.Variants)
         {
-            var translationString = displayName.Replace("$(base_color)", variant);
-            if (clothingItemData.SecondaryVariants.Count > 0)
+            if (clothingItemData.SecondaryVariants.Count == 0)
             {
-                foreach (var secondary in clothingItemData.SecondaryVariants)
-                {
-                    var translationString2 = translationString.Replace("$(secondary)", secondary);
-                    if (entryList.All(e => e.SecondaryKey != translationString2))
-                    {
-                        entryList.Add(new localizationPersistenceOnScreenEntry()
-                        {
-                            SecondaryKey = translationString2,
-                            FemaleVariant = $"{clothingItemData.ItemName} ({variant} {secondary})"
-                                .ToHumanFriendlyString(),
-                        });
-                    }
-                }
-            }
-            else
-            {
-                if (entryList.All(e => e.SecondaryKey != translationString))
-                {
-                    entryList.Add(new localizationPersistenceOnScreenEntry()
-                    {
-                        SecondaryKey = translationString,
-                        FemaleVariant = $"{clothingItemData.ItemName} ({variant})".ToHumanFriendlyString(),
-                    });
-                }
+                entries.TryAdd($"{keyPrefix}_{variant}", $"{itemName} ({variant})".ToHumanFriendlyString());
+                continue;
             }
 
+            foreach (var secondary in clothingItemData.SecondaryVariants)
+            {
+                entries.TryAdd($"{keyPrefix}_{variant}_{secondary}",
+                    $"{itemName} ({variant} {secondary})".ToHumanFriendlyString());
+            }
         }
 
-        locEntries.Entries.Clear();
-        foreach (var entry in entryList)
+        RegisterInTranslationFile(clothingItemData, activeProject, entries, []);
+    }
+
+    /// <summary>
+    /// Will re-use existing i18n file if it exists.
+    /// </summary>
+    /// <param name="generatedEntries">Key => text. Appended, but never overwrites an existing entry.</param>
+    /// <param name="userEntries">Key => text that the user typed in the dialog. Overwrites an existing entry.</param>
+    /// <returns>False if the file could not be read or written. The reason is in the log.</returns>
+    private bool RegisterInTranslationFile(ArchiveXlItem item, Cp77Project activeProject,
+        Dictionary<string, string> generatedEntries, Dictionary<string, string> userEntries)
+    {
+        var absPath = Path.Combine(activeProject.ModDirectory, item.TranslationFileRelPath);
+
+        var cr2W = File.Exists(absPath)
+            ? _cr2WTools.ReadCr2W(absPath)
+            : new CR2WFile
+            {
+                RootChunk = new JsonResource
+                {
+                    Root = new CHandle<ISerializable> { Chunk = new localizationPersistenceOnScreenEntries() }
+                }
+            };
+
+        if (cr2W.RootChunk is not JsonResource { Root.Chunk: localizationPersistenceOnScreenEntries locEntries })
         {
-            locEntries.Entries.Add(entry);
+            _logger.Error($"Failed to open or create translation file {item.TranslationFileRelPath}");
+            _notificationService.Error($"Failed to open or create translation file {item.TranslationFileRelPath}");
+            return false;
         }
 
-        _cr2WTools.WriteCr2W(cr2W, absPath);
+        foreach (var (key, text) in userEntries)
+        {
+            if (locEntries.Entries.FirstOrDefault(e => e.SecondaryKey == key) is { } existing)
+            {
+                existing.FemaleVariant = text;
+            }
+        }
 
+        foreach (var (key, text) in userEntries.Concat(generatedEntries))
+        {
+            if (locEntries.Entries.All(e => e.SecondaryKey != key))
+            {
+                locEntries.Entries.Add(
+                    new localizationPersistenceOnScreenEntry { SecondaryKey = key, FemaleVariant = text });
+            }
+        }
+
+        return _cr2WTools.WriteCr2W(cr2W, absPath);
     }
 
     /// <summary>
     /// Creates an inkatlas with a dummy icon for each variant. Will do nothing if file exists.
     /// </summary>
-    private void CreatePlaceholderIcons(ArchiveXlClothingItem clothingItemData, Cp77Project activeProject)
+    private void CreatePlaceholderIcons(ArchiveXlItem item, Cp77Project activeProject, string[] variants) =>
+        CreatePlaceholderInkatlas(item, activeProject, item.InkatlasPath, variants, 160, 160, false);
+
+    private void CreatePlaceholderInkatlas(ArchiveXlItem item, Cp77Project activeProject, string inkatlasPath,
+        string[] variants, int width, int height, bool isHudIcon)
     {
-        var absoluteInkatlasPath = Path.Combine(activeProject.ModDirectory, clothingItemData.InkatlasPath);
+        var absoluteInkatlasPath = Path.Combine(activeProject.ModDirectory, inkatlasPath);
 
         if (File.Exists(absoluteInkatlasPath) && _cr2WTools.ReadCr2WNoException(absoluteInkatlasPath) is not null)
         {
             _notificationService.Warning(
-                $"Inkatlas {clothingItemData.InkatlasPath} already exists, refusing to overwrite. See the log for detail.");
-            _logger.Warning($"Inkatlas {clothingItemData.InkatlasPath} already exists, refusing to overwrite.");
+                $"Inkatlas {inkatlasPath} already exists, refusing to overwrite. See the log for detail.");
+            _logger.Warning($"Inkatlas {inkatlasPath} already exists, refusing to overwrite.");
             _logger.Info($"Delete it or run Files -> Add Files -> Generate Inkatlas");
+            return;
         }
 
-        var tempFolder = Path.Combine(Path.GetTempPath(), $"iconImages_{clothingItemData.ItemFileName}");
+        var tempFolder = Path.Combine(Path.GetTempPath(),
+            $"iconImages_{Path.GetFileNameWithoutExtension(inkatlasPath)}");
 
-        InkatlasImageGenerator.GenerateDummyIcons(tempFolder, $"{clothingItemData.ItemFileName}_",
-            clothingItemData.GetAllVariants());
+        InkatlasImageGenerator.GenerateDummyIcons(tempFolder, $"{item.ItemFileName}_", variants, width, height,
+            isHudIcon);
 
         var fileSuccessfullyWritten = InkatlasImageGenerator.GenerateAtlas(
             tempFolder,
-            Path.GetDirectoryName(clothingItemData.InkatlasPath)!,
-            Path.GetFileName(clothingItemData.InkatlasPath),
-            160,
-            160,
+            Path.GetDirectoryName(inkatlasPath)!,
+            Path.GetFileName(inkatlasPath),
+            width,
+            height,
             false,
             _cr2WTools,
             activeProject
         );
-
 
         if (fileSuccessfullyWritten)
         {
@@ -1094,19 +1118,18 @@ public partial class ArchiveXlItemService
     }
 
 
+    /// <summary>
+    /// Generates all combinations of attribute values for the given attributes.
+    /// </summary>
     private static IEnumerable<Dictionary<string, string>> GetCombinations(
         Dictionary<string, List<string>> attributeValues)
     {
         // Start with a single empty combination
-        IEnumerable<Dictionary<string, string>> combinations =
-            new[] { new Dictionary<string, string>() };
+        IEnumerable<Dictionary<string, string>> combinations = [new()];
 
         // For each attribute, cross‑join with its possible values
-        foreach (var kvp in attributeValues)
+        foreach (var (key, values) in attributeValues)
         {
-            var key = kvp.Key;
-            var values = kvp.Value;
-
             if (values.Count == 0)
             {
                 continue;
@@ -1116,8 +1139,7 @@ public partial class ArchiveXlItemService
                 existingCombination => values.Select(value =>
                 {
                     // Create a new dictionary based on the existing one
-                    var newCombination = new Dictionary<string, string>(existingCombination);
-                    newCombination[key] = value;
+                    var newCombination = new Dictionary<string, string>(existingCombination) { [key] = value };
                     return newCombination;
                 }));
         }
@@ -1144,10 +1166,8 @@ public partial class ArchiveXlItemService
             itemBase = $"Items.{clothingItemData.SubSlot}";
         }
 
-        var yamlAbsPath = Path.Combine(activeProject.ResourcesDirectory, clothingItemData.YamlFilePath);
-
         var itemName = $"Items.{GetModderName()}_{clothingItemData.ItemFileName}_$(base_color)";
-        var atlasPathName = $"{clothingItemData.ItemFileName}_$(base_color)";
+        var iconVariant = "$(base_color)";
 
         // Consider secondary variants
         var useSecondary = clothingItemData.SecondaryVariants.Count > 0;
@@ -1155,7 +1175,7 @@ public partial class ArchiveXlItemService
         if (useSecondary)
         {
             itemName = $"{itemName}_$(secondary)";
-            atlasPathName = $"{atlasPathName}_$(secondary)";
+            iconVariant = $"{iconVariant}_$(secondary)";
         }
 
         var instanceParts = new Dictionary<string, List<string>>();
@@ -1187,25 +1207,9 @@ public partial class ArchiveXlItemService
                 return node;
             }));
 
-        var icon = new YamlMappingNode
-        {
-            { "atlasResourcePath", clothingItemData.InkatlasPath }, { "atlasPartName", $"{atlasPathName}" }
-        };
-
-        var placementSlots = new YamlSequenceNode() { $"!append-once OutfitSlots.{clothingItemData.EqExSlot}" };
-
-        var yamlData = new YamlMappingNode();
-
-
-        if (YamlHelper.ReadYamlAsNodes(yamlAbsPath) is { } yamlFromFile)
-        {
-            if (yamlFromFile.Children.TryGetValue(itemName, out var n) && n is YamlMappingNode nodeFromFile)
-            {
-                _logger.Warning(
-                    $"Yaml file {clothingItemData.YamlFilePath} already contains a definition for {itemName}. Existing properties will not be overwritten.");
-                yamlData = nodeFromFile;
-            }
-        }
+        var placementSlots = new YamlSequenceNode(
+            new YamlScalarNode($"OutfitSlots.{clothingItemData.EqExSlot}") { Tag = "!append-once" }
+        );
 
         var nameSuffix = "$(base_color)";
         if (clothingItemData.SecondaryVariants.Count > 0)
@@ -1213,21 +1217,24 @@ public partial class ArchiveXlItemService
             nameSuffix = $"{nameSuffix}_$(secondary)";
         }
 
-        yamlData.Children.TryAdd("$base", itemBase);
-        yamlData.Children.TryAdd("$instances", instances);
-        yamlData.Children.TryAdd("appearanceName", clothingItemData.GetAppearanceName());
-        yamlData.Children.TryAdd("entityName", $"{clothingItemData.ItemFileName}_factory_name");
-        yamlData.Children.TryAdd("localizedDescription", $"LocKey#{clothingItemData.ItemFileName}_i18n_desc");
-        yamlData.Children.TryAdd("displayName", $"LocKey#{clothingItemData.ItemFileName}_i18n_{nameSuffix}");
-        yamlData.Children.TryAdd("quality", "Quality.Legendary");
-        yamlData.Children.TryAdd("icon", icon);
-        yamlData.Children.TryAdd("statModifiers", ArchiveXlClothingItem.StatModifiers);
-        yamlData.Children.TryAdd("appearanceSuffixes", "[]");
-        yamlData.Children.TryAdd("statModifierGroups", ArchiveXlClothingItem.StatModifierGroups);
+        var yamlData = new YamlMappingNode
+        {
+            { "$base", itemBase },
+            { "$instances", instances },
+            { "appearanceName", clothingItemData.GetAppearanceName() },
+            { "entityName", $"{clothingItemData.ItemFileName}_factory_name" },
+            { "localizedDescription", $"LocKey#{clothingItemData.ItemFileName}_i18n_desc" },
+            { "displayName", $"LocKey#{clothingItemData.ItemFileName}_i18n_{nameSuffix}" },
+            { "quality", "Quality.Legendary" },
+            { "icon", CreateIconNode(clothingItemData, iconVariant) },
+            { "statModifiers", ArchiveXlClothingItem.StatModifiers },
+            { "appearanceSuffixes", new YamlSequenceNode() },
+            { "statModifierGroups", ArchiveXlItem.StatModifierGroups }
+        };
 
         if (clothingItemData.EqExSlot is not EquipmentExSlot.None)
         {
-            yamlData.Children.TryAdd("placementSlots", placementSlots);
+            yamlData.Add("placementSlots", placementSlots);
         }
 
         var comment =
@@ -1237,7 +1244,56 @@ public partial class ArchiveXlItemService
             ).Select(s => $"Game.AddToInventory(\"{s}\")")
             .ToArray();
 
-        var yaml = new YamlMappingNode() { { itemName, yamlData } };
-        YamlHelper.RemoveInExistingFileAndAppend(yamlAbsPath, itemName, yaml, comment);
+        WriteYamlRecords(clothingItemData, activeProject,
+            [new ArchiveXlYamlRecord(itemName, yamlData, comment)]);
     }
+
+    /// <summary>
+    /// Points to the icon that <see cref="CreatePlaceholderIcons"/> generates for the variant
+    /// </summary>
+    private static YamlMappingNode CreateIconNode(ArchiveXlItem item, string variant) =>
+        CreateIconNode(item, item.InkatlasPath, variant);
+
+    private static YamlMappingNode CreateIconNode(ArchiveXlItem item, string inkatlasPath, string variant) => new()
+    {
+        { "atlasResourcePath", inkatlasPath }, { "atlasPartName", $"{item.ItemFileName}_{variant}" }
+    };
+
+    /// <summary>
+    /// Writes the records to the item's .yaml file. Will not touch existing records that are identical.
+    /// If existing records are different, the user decides whether to overwrite or keep them.
+    /// </summary>
+    private void WriteYamlRecords(ArchiveXlItem item, Cp77Project activeProject, List<ArchiveXlYamlRecord> records)
+    {
+        var yamlAbsPath = Path.Combine(activeProject.ResourcesDirectory, item.YamlFilePath);
+        var existingRecords = YamlHelper.ReadYamlAsNodes(yamlAbsPath)?.Children ?? new YamlMappingNode().Children;
+
+        var newRecords = records.Where(r => !existingRecords.ContainsKey(r.Name)).ToList();
+        var changedRecords = records
+            .Where(r => existingRecords.TryGetValue(r.Name, out var existing) && !existing.Equals(r.Content))
+            .ToList();
+
+        if (changedRecords.Count > 0 && !AskOverwriteRecords(item, changedRecords))
+        {
+            _logger.Info($"Kept existing records in {item.YamlFilePath}:\n\t" +
+                         string.Join("\n\t", changedRecords.Select(r => r.Name)));
+            changedRecords.Clear();
+        }
+
+        foreach (var record in records.Where(r => newRecords.Contains(r) || changedRecords.Contains(r)))
+        {
+            YamlHelper.ReplaceOrAppendRecord(yamlAbsPath, record.Name,
+                new YamlMappingNode { { record.Name, record.Content } }, record.Comment, true);
+        }
+    }
+
+    private static bool AskOverwriteRecords(ArchiveXlItem item, List<ArchiveXlYamlRecord> records) =>
+        Interactions.ShowConfirmation((
+            $"These records in {item.YamlFilePath} are different from the generated ones:\n\n" +
+            $"{string.Join("\n", records.Select(r => r.Name))}\n\n" +
+            "Do you really want to overwrite them? You will lose your changes to these records.\n" +
+            "Select No to keep them as they are.",
+            "Overwrite existing records?",
+            WMessageBoxImage.Warning,
+            WMessageBoxButtons.YesNo)) == WMessageBoxResult.Yes;
 }
