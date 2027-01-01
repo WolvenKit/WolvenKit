@@ -82,7 +82,8 @@ public partial class ProjectResourceTools
         ".anims",
         ".workspot",
         ".morphtarget",
-        ".inkcharcustomization"
+        ".inkcharcustomization",
+        ".wem"
     ];
 
     /// <summary>
@@ -103,7 +104,7 @@ public partial class ProjectResourceTools
     /// <summary>
     /// Extensions of files that we don't need to update
     /// </summary>
-    private static readonly List<string> s_fileExtensionsWithoutPaths = [".xbm", ".mlmask", ".txt"];
+    private static readonly List<string> s_fileExtensionsWithoutPaths = [".xbm", ".mlmask", ".txt", ".wem"];
 
     private readonly SemaphoreSlim _semaphore = new(1, 1);
 
@@ -899,8 +900,8 @@ public partial class ProjectResourceTools
             wasModified = true;
         }
 
-
-        if ((cr2W.RootChunk is not (JsonResource or C2dArray)) &&
+        // Json files can hold references as well, e.g. wem files or factory paths
+        if (cr2W.RootChunk is not C2dArray &&
             ReplaceInIRedRefs(ref dynamicPathsNeedRenaming))
         {
             wasModified = true;
@@ -1033,6 +1034,9 @@ public partial class ProjectResourceTools
                         break;
                     case IRedHandle handle when handle.GetValue() is effectTrackItemParticles effectTrack:
                         effectTrack.ParticleSystem = new CResourceReference<CParticleSystem>(newValue.DepotPath);
+                        break;
+                    case IRedHandle handle when handle.GetValue() is { } cls:
+                        cls.SetProperty(result.Name, newValue);
                         break;
                     case IRedHandle ira:
                         throw new WolvenKitException(-1,
