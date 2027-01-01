@@ -148,7 +148,7 @@ public class AddArchiveXlWeaponDialogViewModelTests
 
         var item = model.CollectItemInfo();
         Assert.Equal(model.WeaponBase, item.WeaponBase);
-        Assert.Equal(model.WeaponName, item.WeaponName);
+        Assert.Equal(model.WeaponName, item.ItemName);
         Assert.Equal(model.WeaponDescription, item.WeaponDescription);
         Assert.Equal(model.IconicMod, item.IconicMod);
         Assert.Equal(["default", "red", "blue_2"], item.Appearances);

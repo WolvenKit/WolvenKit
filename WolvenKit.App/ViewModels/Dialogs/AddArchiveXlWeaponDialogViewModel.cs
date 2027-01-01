@@ -239,7 +239,7 @@ public partial class AddArchiveXlWeaponDialogViewModel : DialogViewModel
 
         return new ArchiveXLWeaponData
         {
-            WeaponName = WeaponName,
+            ItemName = WeaponName,
             WeaponDescription = WeaponDescription,
             WeaponBase = WeaponBase,
             IsMelee = IsMelee,

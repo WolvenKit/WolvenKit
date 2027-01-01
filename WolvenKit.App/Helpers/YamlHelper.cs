@@ -159,34 +159,17 @@ public static class YamlHelper
         // If the file exists, remove the record's data
         if (File.Exists(absolutePath) && File.ReadAllLines(absolutePath) is var fileContent)
         {
-            if (!fileContent.Any(l => l.Contains($"{recordName}:")))
+            var recordStart = Array.FindIndex(fileContent, l => IsRecordStart(l, recordName));
+            if (recordStart < 0)
             {
                 existingFileContents.AddRange(fileContent);
             }
             else
             {
-                var isInExistingRecord = false;
+                var recordEnd = FindRecordEnd(fileContent, recordStart);
                 existingFileContents.AddRange(fileContent
-                    .Where(f =>
-                    {
-                        if (f.Contains($"{recordName}:"))
-                        {
-                            isInExistingRecord = true;
-                        }
-
-                        // remove comments that contain the record name, since they'll be regenerated
-                        if (f.StartsWith('#') && f.Contains($"{recordName.Replace("$(base_color)", "")}"))
-                        {
-                            return false;
-                        }
-
-                        if (isInExistingRecord && !f.Contains(recordName) && !f.StartsWith(' '))
-                        {
-                            isInExistingRecord = false;
-                        }
-
-                        return !isInExistingRecord;
-                    })
+                    .Where((_, index) => index < recordStart || index >= recordEnd)
+                    .Where(l => !IsGeneratedComment(l, recordName, prependingFileComment ?? []))
                 );
                 while (existingFileContents.Count > 0 && string.IsNullOrEmpty(existingFileContents[0].Trim()))
                 {
@@ -231,6 +214,42 @@ public static class YamlHelper
 
         File.WriteAllLines(absolutePath, existingFileContents);
     }
+
+    private static bool IsRecordStart(string line, string recordName) =>
+        line.Replace("\"", "").Replace("'", "").StartsWith($"{recordName}:");
+
+    /// <summary>
+    /// A record ends after its last indented line. Blank lines and comments between indented lines belong to it.
+    /// </summary>
+    private static int FindRecordEnd(string[] lines, int recordStart)
+    {
+        var recordEnd = recordStart + 1;
+        for (var i = recordEnd; i < lines.Length; i++)
+        {
+            if (string.IsNullOrWhiteSpace(lines[i]) || lines[i].StartsWith('#'))
+            {
+                continue;
+            }
+
+            if (!lines[i].StartsWith(' '))
+            {
+                break;
+            }
+
+            recordEnd = i + 1;
+        }
+
+        return recordEnd;
+    }
+
+    /// <summary>
+    /// Item codes for the record, which will be regenerated. For records with $(base_color), the variants may have
+    /// changed, so this matches the start of the record name.
+    /// </summary>
+    private static bool IsGeneratedComment(string line, string recordName, string[] newComments) =>
+        line.StartsWith('#') &&
+        (newComments.Contains(line.TrimStart('#', ' ')) ||
+         (recordName.Contains("$(base_color)") && line.Contains(recordName.Replace("$(base_color)", ""))));
 
     public static void WriteYaml(string absolutePath, YamlMappingNode rootNode, string[]? prependingFileComment = null)
     {

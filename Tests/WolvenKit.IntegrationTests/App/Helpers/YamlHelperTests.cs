@@ -76,6 +76,38 @@ public class YamlHelperTests
         }
     }
 
+    /// <summary>
+    /// Replaces a record in a file without blank lines. The next record's name starts with the same text,
+    /// and must survive together with its comment.
+    /// </summary>
+    [Fact]
+    public void ReplacingARecordPreservesRecordsWithTheSamePrefix()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"wolvenkit-yaml-{Guid.NewGuid():N}.yaml");
+        try
+        {
+            File.WriteAllText(path,
+                "Items.test:\n  value: old\n\n# inside the record\n  other: old\n" +
+                "# Code for Items.test_red\nItems.test_red:\n  value: unchanged\n");
+            YamlHelper.RemoveInExistingFileAndAppend(path, "Items.test",
+                new YamlMappingNode { { "Items.test", new YamlMappingNode { { "value", "new" } } } },
+                preserveQuotes: true);
+
+            var parsed = YamlHelper.ReadYamlAsNodes(path)!;
+            var expected = new YamlMappingNode
+            {
+                { "Items.test", new YamlMappingNode { { "value", "new" } } },
+                { "Items.test_red", new YamlMappingNode { { "value", "unchanged" } } }
+            };
+            Assert.Equal(expected, parsed);
+            Assert.Contains("# Code for Items.test_red", File.ReadAllLines(path));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     [Fact]
     public void RepeatedUpdatesPreserveOtherRecordsAndTaggedSequences()
     {

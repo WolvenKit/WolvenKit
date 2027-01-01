@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using WolvenKit.App.Helpers;
+using WolvenKit.App.Interaction;
 using WolvenKit.App.Models.ProjectManagement.Project;
 using WolvenKit.App.Services;
 using WolvenKit.App.ViewModels.Dialogs;
@@ -22,11 +23,20 @@ public class ArchiveXlWeaponServiceIntegrationTests : IDisposable
     private readonly ArchiveXlItemTestFixture _fixture;
     private readonly Cp77Project _project;
     private readonly string _root;
+    private readonly Func<(string, string, WMessageBoxImage, WMessageBoxButtons), WMessageBoxResult> _showConfirmation =
+        Interactions.ShowConfirmation;
+    private readonly List<string> _prompts = [];
+    private bool _confirmOverwrite;
 
     public ArchiveXlWeaponServiceIntegrationTests(ArchiveXlItemTestFixture fixture)
     {
         _fixture = fixture;
         _project = fixture.CreateTempProject(out _root);
+        Interactions.ShowConfirmation = args =>
+        {
+            _prompts.Add(args.text);
+            return _confirmOverwrite ? WMessageBoxResult.Yes : WMessageBoxResult.No;
+        };
         var game = Environment.GetEnvironmentVariable("CP77_DIR") ??
                    Environment.GetEnvironmentVariable("CP77_DIR", EnvironmentVariableTarget.User)!;
         var database = Path.Combine(game, "r6", "cache", "tweakdb_ep1.bin");
@@ -103,19 +113,19 @@ public class ArchiveXlWeaponServiceIntegrationTests : IDisposable
         var item = new ArchiveXLWeaponData
         {
             WeaponBase = weaponBase,
-            WeaponName = "Test Weapon",
+            ItemName = "Test Weapon",
             IsMelee = melee,
             Appearances = ["default", "red", "blue"]
         };
-        _fixture.ItemService.CreateWeapon(item);
+        _fixture.ItemService.CreateEquipmentItem(item);
         var yamlFile = Assert.Single(Directory.GetFiles(_project.ResourcesDirectory, "*.yaml", SearchOption.AllDirectories));
         var initialYaml = YamlHelper.ReadYamlAsNodes(yamlFile)!;
         var red = Assert.IsType<YamlMappingNode>(initialYaml.Children["Items.tester_test_weapon_red"]);
         red.Children["customValue"] = new YamlScalarNode("Keep my changes");
         YamlHelper.WriteYaml(yamlFile, initialYaml);
         item.Appearances.Add("green");
-        _fixture.ItemService.CreateWeapon(item);
-        _fixture.ItemService.CreateWeapon(item);
+        _fixture.ItemService.CreateEquipmentItem(item);
+        _fixture.ItemService.CreateEquipmentItem(item);
 
         var appFiles = Directory.GetFiles(_project.ModDirectory, "*.app", SearchOption.AllDirectories);
         Assert.NotEmpty(appFiles);
@@ -145,6 +155,7 @@ public class ArchiveXlWeaponServiceIntegrationTests : IDisposable
             }
         }
 
+        Assert.All(_prompts, prompt => Assert.Contains("Items.tester_test_weapon_red\n", prompt));
         var yaml = YamlHelper.ReadYamlAsNodes(yamlFile)!;
         Assert.Equal("Keep my changes", ((YamlMappingNode)yaml.Children["Items.tester_test_weapon_red"]).Children["customValue"].ToString());
         var locPath = Assert.Single(Directory.GetFiles(_project.ModDirectory, "en_us.json", SearchOption.AllDirectories));
@@ -161,6 +172,49 @@ public class ArchiveXlWeaponServiceIntegrationTests : IDisposable
         }
     }
 
+    /// <summary>
+    /// Generates a weapon with an extra appearance, and asserts that each record's icon points to an existing part.
+    /// Then replaces the inkatlas and regenerates: custom icons must not be overwritten.
+    /// </summary>
+    [Fact]
+    public void GeneratesIconsAndPreservesExistingInkatlas()
+    {
+        var item = new ArchiveXLWeaponData
+        {
+            WeaponBase = "Items.Preset_Katana_Default",
+            ItemName = "Test Weapon",
+            IsMelee = true,
+            Appearances = ["default", "red"]
+        };
+        _fixture.ItemService.CreateEquipmentItem(item);
+
+        var inkatlasPath = Path.Combine(_project.ModDirectory, item.InkatlasPath);
+        var inkatlasFile = _fixture.Cr2WTools.ReadCr2W(inkatlasPath);
+        var inkatlas = Assert.IsType<inkTextureAtlas>(inkatlasFile.RootChunk);
+        var partNames = inkatlas.Slots[0].Parts.Select(part => part.PartName.GetResolvedText()).ToList();
+
+        var yamlFile = Assert.Single(Directory.GetFiles(_project.ResourcesDirectory, "*.yaml", SearchOption.AllDirectories));
+        var yaml = YamlHelper.ReadYamlAsNodes(yamlFile)!;
+        foreach (var (record, partName) in new[]
+                 {
+                     ("Items.tester_test_weapon", "test_weapon_default"),
+                     ("Items.tester_test_weapon_red", "test_weapon_red")
+                 })
+        {
+            var icon = YamlHelper.FindNestedMapping(yaml, record, "icon");
+            Assert.NotNull(icon);
+            Assert.Equal(item.InkatlasPath, icon.Children["atlasResourcePath"].ToString());
+            Assert.Equal(partName, icon.Children["atlasPartName"].ToString());
+            Assert.Contains(partName, partNames);
+        }
+
+        inkatlas.Slots[0].Parts[0].PartName = "custom_icon";
+        Assert.True(_fixture.Cr2WTools.WriteCr2W(inkatlasFile, inkatlasPath));
+        var customBytes = File.ReadAllBytes(inkatlasPath);
+        _fixture.ItemService.CreateEquipmentItem(item);
+        Assert.Equal(customBytes, File.ReadAllBytes(inkatlasPath));
+    }
+
     [Theory]
     [InlineData("Default")]
     [InlineData("bad-name")]
@@ -171,11 +225,11 @@ public class ArchiveXlWeaponServiceIntegrationTests : IDisposable
         var item = new ArchiveXLWeaponData
         {
             WeaponBase = "Items.Preset_Katana_Default",
-            WeaponName = "Test Weapon",
+            ItemName = "Test Weapon",
             IsMelee = true,
             Appearances = ["default", appearance]
         };
-        Assert.Throws<InvalidOperationException>(() => _fixture.ItemService.CreateWeapon(item));
+        Assert.Throws<InvalidOperationException>(() => _fixture.ItemService.CreateEquipmentItem(item));
         Assert.Empty(Directory.GetFiles(_project.ModDirectory, "*.app", SearchOption.AllDirectories));
     }
 
@@ -196,7 +250,7 @@ public class ArchiveXlWeaponServiceIntegrationTests : IDisposable
             IconicMod = mod
         };
         Assert.True(model.IsFormValid);
-        _fixture.ItemService.CreateWeapon(model.CollectItemInfo());
+        _fixture.ItemService.CreateEquipmentItem(model.CollectItemInfo());
         if (type == "ItemType.Wea_Revolver")
         {
             var oldYaml = Assert.Single(Directory.GetFiles(_project.ResourcesDirectory, "*.yaml", SearchOption.AllDirectories));
@@ -232,9 +286,10 @@ public class ArchiveXlWeaponServiceIntegrationTests : IDisposable
                   iconPath: custom_icon
                   customValue: "User UI settings"
                 """);
+            _confirmOverwrite = true;
         }
-        _fixture.ItemService.CreateWeapon(model.CollectItemInfo());
-        _fixture.ItemService.CreateWeapon(model.CollectItemInfo());
+        _fixture.ItemService.CreateEquipmentItem(model.CollectItemInfo());
+        _fixture.ItemService.CreateEquipmentItem(model.CollectItemInfo());
 
         var appPath = Assert.Single(Directory.GetFiles(_project.ModDirectory, "weapon.app", SearchOption.AllDirectories));
         var app = Assert.IsType<appearanceAppearanceResource>(_fixture.Cr2WTools.ReadCr2W(appPath).RootChunk);
@@ -301,12 +356,7 @@ public class ArchiveXlWeaponServiceIntegrationTests : IDisposable
         Assert.False(ui.Children.ContainsKey("$base"));
         Assert.False(ui.Children.ContainsKey("$type"));
         Assert.Equal(type == "ItemType.Wea_Revolver", yaml.Children.ContainsKey("Items.tester_test_weapon_iconic_ui"));
-        Assert.Equal(type == "ItemType.Wea_Revolver" ? "custom_icon" : "ability_offensive",
-            ui.Children[new YamlScalarNode("iconPath")].ToString());
-        if (type == "ItemType.Wea_Revolver")
-        {
-            Assert.Equal("User UI settings", ui.Children[new YamlScalarNode("customValue")].ToString());
-        }
+        Assert.Equal("ability_offensive", ui.Children[new YamlScalarNode("iconPath")].ToString());
         Assert.Equal("LocKey#tester_test_weapon_description", ui.Children[new YamlScalarNode("localizedDescription")].ToString());
         var vanillaEntries = Assert.IsType<CArray<TweakDBID>>(
             TweakDBService.GetFlat((TweakDBID)$"{baseRecord}.slotPartListPreset"));
@@ -318,12 +368,9 @@ public class ArchiveXlWeaponServiceIntegrationTests : IDisposable
             node => node.Value == name && node.Tag.ToString() == "!remove"));
         if (type == "ItemType.Wea_Revolver")
         {
-            Assert.Equal("Don't change: this", record.Children[new YamlScalarNode("customValue")].ToString());
-            Assert.Equal("User mod settings", iconicMod.Children[new YamlScalarNode("customValue")].ToString());
-            var customList = Assert.IsType<YamlSequenceNode>(record.Children[new YamlScalarNode("customList")]);
-            var customEntry = Assert.IsType<YamlMappingNode>(Assert.Single(customList.Children));
-            Assert.Equal("!append", customEntry.Tag.ToString());
-            Assert.Equal("Don't change: this either", customEntry.Children[new YamlScalarNode("name")].ToString());
+            Assert.Single(_prompts);
+            Assert.False(record.Children.ContainsKey("customValue"));
+            Assert.False(iconicMod.Children.ContainsKey("customValue"));
             Assert.Contains("# Unrelated record", File.ReadAllText(yamlFile));
             var otherRecord = Assert.IsType<YamlMappingNode>(yaml.Children[new YamlScalarNode("Items.some_other_weapon")]);
             Assert.Equal("Don't change: this either", otherRecord.Children[new YamlScalarNode("displayName")].ToString());
@@ -361,12 +408,12 @@ public class ArchiveXlWeaponServiceIntegrationTests : IDisposable
         var item = new ArchiveXLWeaponData
         {
             WeaponBase = weaponBase,
-            WeaponName = "Test Weapon",
+            ItemName = "Test Weapon",
             WeaponDescription = "Custom description",
             IsMelee = true
         };
-        _fixture.ItemService.CreateWeapon(item);
-        _fixture.ItemService.CreateWeapon(item);
+        _fixture.ItemService.CreateEquipmentItem(item);
+        _fixture.ItemService.CreateEquipmentItem(item);
 
         var appPath = Assert.Single(Directory.GetFiles(_project.ModDirectory, "weapon.app", SearchOption.AllDirectories));
         var app = Assert.IsType<appearanceAppearanceResource>(_fixture.Cr2WTools.ReadCr2W(appPath).RootChunk);
@@ -403,10 +450,10 @@ public class ArchiveXlWeaponServiceIntegrationTests : IDisposable
         var item = new ArchiveXLWeaponData
         {
             WeaponBase = "Items.Preset_Burya_Comrade",
-            WeaponName = "Test Weapon"
+            ItemName = "Test Weapon"
         };
-        _fixture.ItemService.CreateWeapon(item);
-        _fixture.ItemService.CreateWeapon(item);
+        _fixture.ItemService.CreateEquipmentItem(item);
+        _fixture.ItemService.CreateEquipmentItem(item);
         var path = Assert.Single(Directory.GetFiles(_project.ResourcesDirectory, "*.yaml", SearchOption.AllDirectories));
         var yaml = YamlHelper.ReadYamlAsNodes(path)!;
         var weapon = Assert.IsType<YamlMappingNode>(yaml.Children["Items.tester_test_weapon"]);
@@ -426,9 +473,9 @@ public class ArchiveXlWeaponServiceIntegrationTests : IDisposable
         var item = new ArchiveXLWeaponData
         {
             WeaponBase = "Items.Preset_Osprey_Default",
-            WeaponName = "Test Weapon"
+            ItemName = "Test Weapon"
         };
-        _fixture.ItemService.CreateWeapon(item);
+        _fixture.ItemService.CreateEquipmentItem(item);
 
         var appFiles = Directory.GetFiles(_project.ModDirectory, "*.app", SearchOption.AllDirectories);
         Assert.NotEmpty(appFiles);
@@ -448,8 +495,8 @@ public class ArchiveXlWeaponServiceIntegrationTests : IDisposable
     [InlineData("Items.Preset_Overture_Default", false)]
     public void CreatesRootEntityAndRegistersIt(string weaponBase, bool isMelee)
     {
-        var item = new ArchiveXLWeaponData { WeaponBase = weaponBase, WeaponName = "Test Weapon", IsMelee = isMelee };
-        _fixture.ItemService.CreateWeapon(item);
+        var item = new ArchiveXLWeaponData { WeaponBase = weaponBase, ItemName = "Test Weapon", IsMelee = isMelee };
+        _fixture.ItemService.CreateEquipmentItem(item);
 
         var rootFile = Assert.Single(Directory.GetFiles(_project.ModDirectory, "weapon_root.ent", SearchOption.AllDirectories));
         var entity = Assert.IsType<entEntityTemplate>(_fixture.Cr2WTools.ReadCr2W(rootFile).RootChunk);
@@ -476,8 +523,8 @@ public class ArchiveXlWeaponServiceIntegrationTests : IDisposable
     [InlineData(false)]
     public void RegenerationRegistersRootAndPreservesExistingRootEntity(bool existingRoot)
     {
-        var item = new ArchiveXLWeaponData { WeaponBase = "Items.Preset_Overture_Default", WeaponName = "Test Weapon" };
-        _fixture.ItemService.CreateWeapon(item);
+        var item = new ArchiveXLWeaponData { WeaponBase = "Items.Preset_Overture_Default", ItemName = "Test Weapon" };
+        _fixture.ItemService.CreateEquipmentItem(item);
         var factoryPath = Assert.Single(Directory.GetFiles(_project.ModDirectory, "factory.csv", SearchOption.AllDirectories));
         var factoryFile = _fixture.Cr2WTools.ReadCr2W(factoryPath);
         var factory = Assert.IsType<C2dArray>(factoryFile.RootChunk);
@@ -495,6 +542,7 @@ public class ArchiveXlWeaponServiceIntegrationTests : IDisposable
             Assert.True(_fixture.Cr2WTools.WriteCr2W(factoryFile, factoryPath));
             File.Delete(rootFile);
             weapon.Children.Remove(new YamlScalarNode("entityName"));
+            _confirmOverwrite = true;
         }
         YamlHelper.RemoveInExistingFileAndAppend(yamlFile, "Items.tester_test_weapon",
             new YamlMappingNode { { "Items.tester_test_weapon", weapon } }, preserveQuotes: true);
@@ -505,7 +553,7 @@ public class ArchiveXlWeaponServiceIntegrationTests : IDisposable
         YamlHelper.RemoveInExistingFileAndAppend(yamlFile, "Items.tester_test_weapon_iconic_mod",
             new YamlMappingNode { { "Items.tester_test_weapon_iconic_mod", mod } }, preserveQuotes: true);
 
-        _fixture.ItemService.CreateWeapon(item);
+        _fixture.ItemService.CreateEquipmentItem(item);
 
         factory = Assert.IsType<C2dArray>(_fixture.Cr2WTools.ReadCr2W(factoryPath).RootChunk);
         var row = Assert.Single(factory.CompiledData.Where(r => r[0].GetString() == name));
@@ -520,23 +568,61 @@ public class ArchiveXlWeaponServiceIntegrationTests : IDisposable
         Assert.Equal(name, weapon.Children[new YamlScalarNode("entityName")].ToString());
     }
 
-    [Fact]
-    public void ConflictingIconicModCloneIsNotOverwritten()
+    /// <summary>
+    /// Changes one record in the .yaml file, then generates the same weapon again. Asserts that the popup lists only
+    /// the changed record, and that the record is only overwritten if the user confirms.
+    /// </summary>
+    [Theory]
+    [InlineData("Items.tester_test_weapon", "blueprint: Items.tester_test_weapon_blueprint", "blueprint: Items.CustomBlueprint", true)]
+    [InlineData("Items.tester_test_weapon", "blueprint: Items.tester_test_weapon_blueprint", "blueprint: Items.CustomBlueprint", false)]
+    [InlineData("Items.tester_test_weapon_red", "visualTags:", "customValue: 1\n  visualTags:", true)]
+    [InlineData("Items.tester_test_weapon_red", "visualTags:", "customValue: 1\n  visualTags:", false)]
+    [InlineData("Items.tester_test_weapon_blueprint", "rootElement:", "customValue: 1\n\n  rootElement:", true)]
+    [InlineData("Items.tester_test_weapon_blueprint", "rootElement:", "customValue: 1\n\n  rootElement:", false)]
+    [InlineData("Items.tester_test_weapon_iconic_mod", "$base: Items.IconicMeleeWeaponModBase", "$base: Items.DoomDoomWeaponMod", true)]
+    [InlineData("Items.tester_test_weapon_iconic_mod", "$base: Items.IconicMeleeWeaponModBase", "$base: Items.DoomDoomWeaponMod", false)]
+    [InlineData("Items.tester_test_weapon_iconic_mod", "value: 1.0", "value: 2.5", true)]
+    [InlineData("Items.tester_test_weapon_iconic_mod", "value: 1.0", "value: 2.5", false)]
+    [InlineData("Items.tester_test_weapon_iconic_ability", "iconPath: ability_offensive", "iconPath: custom_icon", true)]
+    [InlineData("Items.tester_test_weapon_iconic_ability", "iconPath: ability_offensive", "iconPath: custom_icon", false)]
+    public void ChangedRecordIsOnlyOverwrittenAfterConfirmation(string recordName, string oldText, string newText,
+        bool confirm)
     {
         var item = new ArchiveXLWeaponData
         {
             WeaponBase = "Items.Preset_Katana_Default",
-            WeaponName = "Test Weapon",
+            ItemName = "Test Weapon",
             IsMelee = true,
-            IconicMod = "E3KatanaWeaponMod"
+            IconicMod = "E3KatanaWeaponMod",
+            Appearances = ["default", "red"]
         };
-        _fixture.ItemService.CreateWeapon(item);
+        _fixture.ItemService.CreateEquipmentItem(item);
         var yamlFile = Assert.Single(Directory.GetFiles(_project.ResourcesDirectory, "*.yaml", SearchOption.AllDirectories));
-        var yaml = File.ReadAllText(yamlFile).Replace("$base: Items.IconicMeleeWeaponModBase", "$base: Items.DoomDoomWeaponMod");
-        File.WriteAllText(yamlFile, yaml);
-        var error = Assert.Throws<InvalidOperationException>(() => _fixture.ItemService.CreateWeapon(item));
-        Assert.Contains("Items.tester_test_weapon_iconic_mod", error.Message);
-        Assert.Equal(yaml, File.ReadAllText(yamlFile));
+        var generatedText = File.ReadAllText(yamlFile);
+        var generated = YamlHelper.ReadYamlAsNodes(yamlFile)!;
+
+        _fixture.ItemService.CreateEquipmentItem(item);
+        Assert.Empty(_prompts);
+        Assert.Equal(generatedText, File.ReadAllText(yamlFile));
+
+        var index = generatedText.IndexOf(oldText, StringComparison.Ordinal);
+        Assert.True(index >= 0);
+        var changedText = generatedText.Remove(index, oldText.Length).Insert(index, newText);
+        File.WriteAllText(yamlFile, changedText);
+
+        _confirmOverwrite = confirm;
+        _fixture.ItemService.CreateEquipmentItem(item);
+
+        Assert.Equal([recordName], Assert.Single(_prompts).Split('\n').Where(line => line.StartsWith("Items.")));
+        if (confirm)
+        {
+            Assert.True(generated.Equals(YamlHelper.ReadYamlAsNodes(yamlFile)));
+            Assert.Contains("# Game.AddToInventory(\"Items.tester_test_weapon_red\")", File.ReadAllLines(yamlFile));
+        }
+        else
+        {
+            Assert.Equal(changedText, File.ReadAllText(yamlFile));
+        }
     }
 
     [Theory]
@@ -549,11 +635,11 @@ public class ArchiveXlWeaponServiceIntegrationTests : IDisposable
         var item = new ArchiveXLWeaponData
         {
             WeaponBase = weaponBase,
-            WeaponName = "Test Weapon",
+            ItemName = "Test Weapon",
             IsMelee = modBase == "Items.IconicMeleeWeaponModBase"
         };
-        _fixture.ItemService.CreateWeapon(item);
-        _fixture.ItemService.CreateWeapon(item);
+        _fixture.ItemService.CreateEquipmentItem(item);
+        _fixture.ItemService.CreateEquipmentItem(item);
         var path = Assert.Single(Directory.GetFiles(_project.ResourcesDirectory, "*.yaml", SearchOption.AllDirectories));
         var yaml = YamlHelper.ReadYamlAsNodes(path)!;
         var weapon = Assert.IsType<YamlMappingNode>(yaml.Children[new YamlScalarNode("Items.tester_test_weapon")]);
@@ -610,105 +696,6 @@ public class ArchiveXlWeaponServiceIntegrationTests : IDisposable
         Assert.Equal("LocKey#tester_test_weapon_description", ui.Children[new YamlScalarNode("localizedDescription")].ToString());
     }
 
-    [Fact]
-    public void RegenerationAddsBlueprintAndPreservesEdits()
-    {
-        var item = new ArchiveXLWeaponData { WeaponBase = "Items.Preset_Burya_Default", WeaponName = "Test Weapon" };
-        _fixture.ItemService.CreateWeapon(item);
-        var path = Assert.Single(Directory.GetFiles(_project.ResourcesDirectory, "*.yaml", SearchOption.AllDirectories));
-        var yaml = YamlHelper.ReadYamlAsNodes(path)!;
-        var weapon = Assert.IsType<YamlMappingNode>(yaml.Children["Items.tester_test_weapon"]);
-        weapon.Children.Remove(new YamlScalarNode("blueprint"));
-        YamlHelper.RemoveInExistingFileAndAppend(path, "Items.tester_test_weapon",
-            new YamlMappingNode { { "Items.tester_test_weapon", weapon } }, preserveQuotes: true);
-        var blueprint = Assert.IsType<YamlMappingNode>(yaml.Children["Items.tester_test_weapon_blueprint"]);
-        var root = Assert.IsType<YamlMappingNode>(blueprint.Children["rootElement"]);
-        root.Children["prereqID"] = new YamlScalarNode("Items.CustomPrerequisite");
-        YamlHelper.RemoveInExistingFileAndAppend(path, "Items.tester_test_weapon_blueprint",
-            new YamlMappingNode { { "Items.tester_test_weapon_blueprint", blueprint } }, preserveQuotes: true);
-
-        _fixture.ItemService.CreateWeapon(item);
-
-        yaml = YamlHelper.ReadYamlAsNodes(path)!;
-        weapon = Assert.IsType<YamlMappingNode>(yaml.Children["Items.tester_test_weapon"]);
-        Assert.Equal("Items.tester_test_weapon_blueprint", weapon.Children["blueprint"].ToString());
-        blueprint = Assert.IsType<YamlMappingNode>(yaml.Children["Items.tester_test_weapon_blueprint"]);
-        root = Assert.IsType<YamlMappingNode>(blueprint.Children["rootElement"]);
-        Assert.Equal("Items.CustomPrerequisite", root.Children["prereqID"].ToString());
-    }
-
-    [Fact]
-    public void RegenerationRejectsCustomBlueprintReference()
-    {
-        var item = new ArchiveXLWeaponData { WeaponBase = "Items.Preset_Burya_Default", WeaponName = "Test Weapon" };
-        _fixture.ItemService.CreateWeapon(item);
-        var path = Assert.Single(Directory.GetFiles(_project.ResourcesDirectory, "*.yaml", SearchOption.AllDirectories));
-        var yaml = YamlHelper.ReadYamlAsNodes(path)!;
-        var weapon = Assert.IsType<YamlMappingNode>(yaml.Children["Items.tester_test_weapon"]);
-        weapon.Children["blueprint"] = new YamlScalarNode("Items.CustomBlueprint");
-        YamlHelper.RemoveInExistingFileAndAppend(path, "Items.tester_test_weapon",
-            new YamlMappingNode { { "Items.tester_test_weapon", weapon } }, preserveQuotes: true);
-        var before = File.ReadAllText(path);
-
-        Assert.Contains("blueprint", Assert.Throws<InvalidOperationException>(() => _fixture.ItemService.CreateWeapon(item)).Message);
-        Assert.Equal(before, File.ReadAllText(path));
-    }
-
-    [Fact]
-    public void RegenerationPreservesEditedStatModifiers()
-    {
-        var item = new ArchiveXLWeaponData { WeaponBase = "Items.Preset_Katana_Default", WeaponName = "Test Weapon" };
-        _fixture.ItemService.CreateWeapon(item);
-        var path = Assert.Single(Directory.GetFiles(_project.ResourcesDirectory, "*.yaml", SearchOption.AllDirectories));
-        var yaml = YamlHelper.ReadYamlAsNodes(path)!;
-        var mod = Assert.IsType<YamlMappingNode>(yaml.Children[new YamlScalarNode("Items.tester_test_weapon_iconic_mod")]);
-        var modifiers = Assert.IsType<YamlSequenceNode>(mod.Children[new YamlScalarNode("statModifiers")]);
-        var dps = Assert.IsType<YamlMappingNode>(modifiers.Children[0]);
-        dps.Children[new YamlScalarNode("value")] = new YamlScalarNode("2.5");
-        YamlHelper.RemoveInExistingFileAndAppend(path, "Items.tester_test_weapon_iconic_mod",
-            new YamlMappingNode { { "Items.tester_test_weapon_iconic_mod", mod } }, preserveQuotes: true);
-        _fixture.ItemService.CreateWeapon(item);
-        yaml = YamlHelper.ReadYamlAsNodes(path)!;
-        mod = Assert.IsType<YamlMappingNode>(yaml.Children[new YamlScalarNode("Items.tester_test_weapon_iconic_mod")]);
-        modifiers = Assert.IsType<YamlSequenceNode>(mod.Children[new YamlScalarNode("statModifiers")]);
-        Assert.Equal(6, modifiers.Children.Count);
-        dps = Assert.Single(modifiers.Children.OfType<YamlMappingNode>()
-            .Where(m => m.Children["statType"].ToString() == "BaseStats.DPS"));
-        Assert.Equal("2.5", dps.Children["value"].ToString());
-        Assert.Equal("!append", dps.Tag.ToString());
-    }
-
-    [Fact]
-    public void RegenerationPreservesInlineUiDataAndRejectsCustomUiReference()
-    {
-        var item = new ArchiveXLWeaponData
-        {
-            WeaponBase = "Items.Preset_Katana_Default",
-            WeaponName = "Test Weapon",
-            IconicMod = "E3KatanaWeaponMod"
-        };
-        _fixture.ItemService.CreateWeapon(item);
-        var yamlFile = Assert.Single(Directory.GetFiles(_project.ResourcesDirectory, "*.yaml", SearchOption.AllDirectories));
-        var yaml = YamlHelper.ReadYamlAsNodes(yamlFile)!;
-        var ability = Assert.IsType<YamlMappingNode>(yaml.Children[new YamlScalarNode("Items.tester_test_weapon_iconic_ability")]);
-        var ui = Assert.IsType<YamlMappingNode>(ability.Children[new YamlScalarNode("UIData")]);
-        ui.Children[new YamlScalarNode("iconPath")] = new YamlScalarNode("custom_icon");
-        YamlHelper.WriteYaml(yamlFile, yaml);
-
-        _fixture.ItemService.CreateWeapon(item);
-        yaml = YamlHelper.ReadYamlAsNodes(yamlFile)!;
-        ability = Assert.IsType<YamlMappingNode>(yaml.Children[new YamlScalarNode("Items.tester_test_weapon_iconic_ability")]);
-        ui = Assert.IsType<YamlMappingNode>(ability.Children[new YamlScalarNode("UIData")]);
-        Assert.Equal("custom_icon", ui.Children[new YamlScalarNode("iconPath")].ToString());
-
-        ability.Children[new YamlScalarNode("UIData")] = new YamlScalarNode("Items.some_custom_ui");
-        YamlHelper.WriteYaml(yamlFile, yaml);
-        var before = File.ReadAllText(yamlFile);
-        var error = Assert.Throws<InvalidOperationException>(() => _fixture.ItemService.CreateWeapon(item));
-        Assert.Contains(".UIData has a custom value", error.Message);
-        Assert.Equal(before, File.ReadAllText(yamlFile));
-    }
-
     [Theory]
     [InlineData("IconicMeleeWeaponModBase", 0)]
     [InlineData("IconicPunkKnifeWeaponMod", 1)]
@@ -718,12 +705,12 @@ public class ArchiveXlWeaponServiceIntegrationTests : IDisposable
         var item = new ArchiveXLWeaponData
         {
             WeaponBase = "Items.Preset_Katana_Default",
-            WeaponName = "Test Weapon",
+            ItemName = "Test Weapon",
             WeaponDescription = "Custom description",
             IconicMod = mod
         };
-        _fixture.ItemService.CreateWeapon(item);
-        _fixture.ItemService.CreateWeapon(item);
+        _fixture.ItemService.CreateEquipmentItem(item);
+        _fixture.ItemService.CreateEquipmentItem(item);
         var yamlFile = Assert.Single(Directory.GetFiles(_project.ResourcesDirectory, "*.yaml", SearchOption.AllDirectories));
         var yaml = YamlHelper.ReadYamlAsNodes(yamlFile)!;
         var modRecord = Assert.IsType<YamlMappingNode>(yaml.Children[new YamlScalarNode("Items.tester_test_weapon_iconic_mod")]);
@@ -743,17 +730,6 @@ public class ArchiveXlWeaponServiceIntegrationTests : IDisposable
         var ui = Assert.IsType<YamlMappingNode>(ability.Children[new YamlScalarNode("UIData")]);
         Assert.False(ui.Children.ContainsKey("$base"));
         Assert.False(ui.Children.ContainsKey("$type"));
-        if (variant == 1)
-        {
-            var values = Assert.IsType<YamlSequenceNode>(ui.Children[new YamlScalarNode("intValues")]);
-            Assert.Equal("200", Assert.Single(values.Children).ToString());
-            Assert.Equal("ability_offensive", ui.Children[new YamlScalarNode("iconPath")].ToString());
-        }
-        if (variant == 2)
-        {
-            var values = Assert.IsType<YamlSequenceNode>(ui.Children[new YamlScalarNode("floatValues")]);
-            Assert.Equal("66", Assert.Single(values.Children).ToString());
-        }
         if (variant == 0)
         {
             Assert.Equal("GameplayLogicPackage", ability.Children[new YamlScalarNode("$type")].ToString());
@@ -807,6 +783,7 @@ public class ArchiveXlWeaponServiceIntegrationTests : IDisposable
 
     public void Dispose()
     {
+        Interactions.ShowConfirmation = _showConfirmation;
         if (Directory.Exists(_root))
         {
             Directory.Delete(_root, true);

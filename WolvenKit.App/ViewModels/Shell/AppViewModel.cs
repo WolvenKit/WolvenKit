@@ -1553,7 +1553,7 @@ public partial class AppViewModel : ObservableObject/*, IAppViewModel*/
         projExp.Suspend();
         try
         {
-            _archiveXlItemService.CreateWeapon(item.CollectItemInfo());
+            _archiveXlItemService.CreateEquipmentItem(item.CollectItemInfo());
         }
         catch (Exception ex)
         {
