@@ -385,6 +385,20 @@
                         </MenuItem.Icon>
                     </MenuItem>
 
+                    <MenuItem
+                        x:Name="ToolbarProjectDeleteUnusedVoiceMapEntriesButton"
+                        Margin="{DynamicResource WolvenKitMenuBarItemMarginHorizontal}"
+                        Header="Remove unused voiceover map entries"
+                        ToolTip="Removes voiceover map entries that no dialog event in the project's scenes plays. Scenes are not changed.">
+                        <MenuItem.Icon>
+                            <local:IconBox
+                                IconPack="Material"
+                                Kind="DeleteSweep"
+                                Size="{DynamicResource WolvenKitIconTiny}"
+                                Foreground="{StaticResource WolvenKitRed}" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+
                 </MenuItem>
 
                 <!-- Project: utilities -->

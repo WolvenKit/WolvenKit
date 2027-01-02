@@ -1188,6 +1188,74 @@ public partial class AppViewModel : ObservableObject/*, IAppViewModel*/
     }
 
     [RelayCommand(CanExecute = nameof(CanShowProjectActions))]
+    private async Task DeleteUnusedVoiceMapEntries()
+    {
+        if (_projectManager.ActiveProject is not Cp77Project activeProject)
+        {
+            return;
+        }
+
+        if (!_archiveManager.IsInitialized)
+        {
+            _loggerService.Error(
+                "The game archives are not loaded, so voiceover entries for game files cannot be told apart.");
+            return;
+        }
+
+        _progressService.IsIndeterminate = true;
+        DialogueLineCleanupHelper.Plan plan;
+        try
+        {
+            plan = await Task.Run(() => DialogueLineCleanupHelper.Analyze(_cr2WTools, activeProject,
+                path => _archiveManager.GetGameFile(path, false, false) is not null));
+        }
+        finally
+        {
+            _progressService.IsIndeterminate = false;
+        }
+
+        if (plan.SceneCount == 0)
+        {
+            _loggerService.Info(
+                "The project has no scenes, so there is no way to tell which voiceover lines are used.");
+            return;
+        }
+
+        if (plan.UnreadableScenes.Count > 0)
+        {
+            _loggerService.Error("Could not read these scenes, so no voiceover map entries were removed:");
+            plan.UnreadableScenes.ForEach(scene => _loggerService.Error($"  {scene}"));
+            return;
+        }
+
+        if (plan.IsEmpty)
+        {
+            _notificationService.ShowNotification("No unused voiceover map entries in project",
+                ENotificationType.Success, ENotificationCategory.App);
+            return;
+        }
+
+        var voiceMapSummary = plan.VoiceMaps.Select(m => $"  {m.FilePath}: {m.UnusedEntries.Count} entries");
+        var message = $"Remove {plan.UnusedEntryCount} voiceover map entries that no scene line plays, " +
+                      $"from {plan.VoiceMaps.Count} voiceover maps?\n\n" +
+                      string.Join('\n', voiceMapSummary) +
+                      "\n\nScenes are not changed. This rewrites the maps on disk.";
+
+        if (!Interactions.ShowQuestionYesNo((message, "Remove unused voiceover map entries?")))
+        {
+            return;
+        }
+
+        _progressService.IsIndeterminate = true;
+        var savedFilePaths = await Task.Run(() => DialogueLineCleanupHelper.Apply(_cr2WTools, activeProject, plan));
+        _progressService.IsIndeterminate = false;
+
+        _loggerService.Success(
+            $"Removed unused entries from {savedFilePaths.Count} voiceover maps. " +
+            "Run \"Scan for unused files\" to find the audio files that nothing uses now.");
+    }
+
+    [RelayCommand(CanExecute = nameof(CanShowProjectActions))]
     private async Task FindUnusedFiles()
     {
         if (ActiveProject is null || ActiveProject!.ModFiles.Count > 15 && Interactions.ShowQuestionYesNo((

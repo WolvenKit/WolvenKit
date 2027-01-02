@@ -62,7 +62,7 @@ public partial class AppViewModel : ObservableObject /*, IAppViewModel*/
     private readonly ScriptFileViewModel? _fileValidationScript;
     private readonly ScriptFileViewModel? _entSpawnerImportScript;
 
-    public static readonly string[] FileScanIgnoredExtensions = [".xbm", ".mlmask", ".bin", ".tmp"];
+    public static readonly string[] FileScanIgnoredExtensions = [".xbm", ".mlmask", ".bin", ".tmp", ".wem"];
 
     private static readonly string[] s_packIgnoredExtensions = ["bin"];
 

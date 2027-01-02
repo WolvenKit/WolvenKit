@@ -999,7 +999,7 @@ public sealed partial class Cp77Project : IEquatable<Cp77Project>, ICloneable
     /// folder\\subfolder\\atelier_icon.inkatlas
     /// </code>
     /// </example>
-    [GeneratedRegex(@"(((\w+\/)|(\w+\\\\?))+\w+\.\w+)")]
+    [GeneratedRegex(@"(((?:[\w-]+\/)|(?:[\w-]+\\\\?))+[\w-]+\.\w+)")]
     private static partial Regex ResourceFilePathsRegex();
 
     // TODO: Move to ProjectResourceTools or ProjectExplorerVM
