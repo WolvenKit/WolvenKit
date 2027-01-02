@@ -1447,6 +1447,9 @@ public partial class ProjectResourceTools
 
     # region meshFiles
 
+    /// <summary>
+    /// Returns the appearance names of a .mesh or .app file in the project, without placeholders
+    /// </summary>
     public List<string> GetAppearanceNames(string relativePath)
     {
         List<string> ret = [];
@@ -1471,7 +1474,7 @@ public partial class ProjectResourceTools
                 break;
         }
 
-        return ret.Where(s => !string.IsNullOrEmpty(s)).Distinct().ToList();
+        return ret.Where(s => !string.IsNullOrEmpty(s) && !DocumentTools.IsPlaceholder(s)).Distinct().ToList();
     }
 
     #endregion

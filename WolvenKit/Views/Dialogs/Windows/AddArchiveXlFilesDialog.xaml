@@ -505,16 +505,16 @@
                         <TextBlock
                             Grid.Row="0"
                             Grid.Column="0"
-                            VerticalAlignment="Top"
-                            Text="Item variants">
+                            VerticalAlignment="Top">
                             <TextBlock.Style>
                                 <Style
                                     BasedOn="{StaticResource LabelStyle}"
                                     TargetType="TextBlock">
+                                    <Setter Property="Text" Value="Item variants" />
                                     <Style.Triggers>
                                         <DataTrigger
                                             Binding="{Binding IsCollectMeshAppearances}"
-                                            Value="False">
+                                            Value="True">
                                             <Setter Property="Text" Value="Variant mesh" />
                                         </DataTrigger>
                                     </Style.Triggers>
@@ -542,8 +542,7 @@
                                 KeyboardNavigation.TabIndex="-1"
                                 Watermark="black, white, red"
                                 WatermarkTemplate="{StaticResource PlaceholderTemplate}"
-                                LostFocus="ItemVariants_FocusLost"
-                                KeyUp="ItemVariants_OnKeyUp" />
+                                LostFocus="ItemVariants_FocusLost" />
 
                             <!-- Variants 1 - show dropdown (read from mesh) -->
                             <hc:ComboBox
@@ -613,7 +612,6 @@
                                 KeyboardNavigation.TabIndex="-1"
                                 Watermark="samurai, witcher, galaxy"
                                 WatermarkTemplate="{StaticResource PlaceholderTemplate}"
-                                KeyUp="SecondaryItemVariants_OnKeyUp"
                                 LostFocus="SecondaryItemVariants_FocusLost" />
 
                             <!-- read from mesh: show dropdown with meshes -->

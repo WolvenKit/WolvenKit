@@ -45,7 +45,6 @@ public partial class AddArchiveXlFilesDialogViewModel : DialogViewModel
 
     // select mesh files from project
     [ObservableProperty] private bool _isUseExistingMeshes = false;
-    [ObservableProperty] private List<string>? _selectedMeshes;
 
     // collect variants from existing meshes
     [ObservableProperty] private bool _isCollectMeshAppearances = false;
@@ -61,8 +60,15 @@ public partial class AddArchiveXlFilesDialogViewModel : DialogViewModel
     [ObservableProperty] private List<ArchiveXlHidingTags>? _hidingTagsSource;
     [ObservableProperty] private List<string>? _existingFilesSource;
 
-    public AddArchiveXlFilesDialogViewModel(Cp77Project currentProject)
+    private readonly Func<string, List<string>> _readAppearanceNames;
+
+    /// <param name="currentProject">The project that gets the new item</param>
+    /// <param name="readAppearanceNames">Returns the appearance names of a mesh in the project</param>
+    public AddArchiveXlFilesDialogViewModel(Cp77Project currentProject,
+        Func<string, List<string>> readAppearanceNames)
     {
+        _readAppearanceNames = readAppearanceNames;
+
         // initialize dropdowns
         EquipmentItemSlots = [.. Enum.GetValues<EquipmentItemSlot>().Where(x => x != EquipmentItemSlot.None)];
         EquipmentExSlots = [.. Enum.GetValues<EquipmentExSlot>()];
@@ -114,23 +120,35 @@ public partial class AddArchiveXlFilesDialogViewModel : DialogViewModel
             SecondaryVariants = EnableSecondaryVariants ? SecondaryVariants ?? [] : [],
             TagsHideInFpp = IsHideInFpp ?? false,
             TagsForceHair = IsForceHair ?? false,
-            MeshesFromProject = IsUseExistingMeshes ? SelectedMeshes ?? [] : [],
+            MeshesFromProject = IsUseExistingMeshes ? ExistingFiles ?? [] : [],
             PrimaryAppearanceMesh = IsCollectMeshAppearances ? PrimaryAppearanceMesh : string.Empty,
-            SecondaryAppearanceMesh = IsCollectMeshAppearances ? SecondaryAppearanceMesh : string.Empty,
+            SecondaryAppearanceMesh = IsCollectMeshAppearances && EnableSecondaryVariants
+                ? SecondaryAppearanceMesh
+                : string.Empty,
         };
 
-        if (ret.Variants.Count == 0 && string.IsNullOrEmpty(PrimaryAppearanceMesh))
+        if (ret.Variants.Count == 0 && string.IsNullOrEmpty(ret.PrimaryAppearanceMesh))
         {
             ret.Variants.Add("default");
         }
 
-        if (EnableSecondaryVariants && ret.SecondaryVariants.Count == 0 &&
-            !string.IsNullOrEmpty(SecondaryAppearanceMesh))
-        {
-            ret.SecondaryVariants.Add("secondary_default");
-        }
-
         return ret;
+    }
+
+    /// <summary>
+    /// Uses the appearances of the mesh as the item's variants
+    /// </summary>
+    public void SelectPrimaryMesh(string meshPath)
+    {
+        PrimaryAppearanceMesh = meshPath;
+        Variants = _readAppearanceNames(meshPath);
+    }
+
+    /// <inheritdoc cref="SelectPrimaryMesh"/>
+    public void SelectSecondaryMesh(string meshPath)
+    {
+        SecondaryAppearanceMesh = meshPath;
+        SecondaryVariants = _readAppearanceNames(meshPath);
     }
 
     public void SetItemSlot(EquipmentItemSlot slot)

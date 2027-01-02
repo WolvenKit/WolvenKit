@@ -12,6 +12,7 @@ using WolvenKit.App.Services;
 using WolvenKit.App.ViewModels.Events;
 using WolvenKit.Modkit.Resources;
 using WolvenKit.RED4.Types;
+using DocumentTools = WolvenKit.App.Helpers.DocumentTools;
 
 namespace WolvenKit.Views.Editors
 {
@@ -44,17 +45,6 @@ namespace WolvenKit.Views.Editors
         private static partial Regex s_validCharactersRegex();
 
         /// <summary>
-        /// For "placeholder" or separator strings.
-        /// Starts with at least two of -_=, is then followed by any text with optional spaces and -_= at the end.
-        /// </summary>
-        /// <example>
-        /// ======= clothes ========
-        /// ----- blah outfit ------
-        /// </example>
-        [GeneratedRegex(@"^[-=_]{2,}\s?[a-zA-Z0-9-=_]*\s?[-=_]*")]
-        private static partial Regex s_placeholderRegex();
-
-        /// <summary>
         /// A cname with dynamic variants. Like <see cref="s_validCharactersRegex"/>, but also includes substitutions: {}
         /// </summary>
         [GeneratedRegex(@"^\*[a-z_-]*\{[a-z_-]+\.?[a-z0-9-_]+[a-z_-]*\}$")]
@@ -64,7 +54,7 @@ namespace WolvenKit.Views.Editors
         private static readonly Regex[] s_regularExpressions =
         [
             s_validCharactersRegex(),
-            s_placeholderRegex(),
+            DocumentTools.LabeledSeparatorRegex,
             s_dynamicVariantRegex()
         ];
 

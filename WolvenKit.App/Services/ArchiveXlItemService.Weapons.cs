@@ -36,14 +36,34 @@ public class ArchiveXLWeaponData : ArchiveXlItem
 
     public bool IsMelee { get; init; }
 
+    /// <summary>
+    /// The first one is the look of the weapon itself. Each of the others gets its own item.
+    /// </summary>
     public List<string> Appearances { get; init; } = ["default"];
 
-    internal IEnumerable<string> ExtraAppearances => Appearances.Where(name => name != "default");
+    internal string DefaultAppearance => Appearances[0];
+
+    internal IEnumerable<string> ExtraAppearances => Appearances.Skip(1);
 
     /// <summary>
     /// The HUD icon is next to the ammo counter. All appearances share it.
     /// </summary>
     public string HudInkatlasPath { get; set; } = string.Empty;
+
+    /// <summary>
+    /// The mesh appearances that the extra appearances use, in the order of <see cref="Appearances"/>
+    /// </summary>
+    internal List<ArchiveXLWeaponMeshAppearance> MeshAppearances { get; } = [];
+
+    /// <summary>
+    /// Names of the extra appearances in the .app files
+    /// </summary>
+    internal HashSet<CName> VariantAppearances { get; } = [];
+
+    /// <summary>
+    /// Project paths of the meshes that the current run has copied
+    /// </summary>
+    internal HashSet<string> NewMeshes { get; } = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// modderName_itemName. Prefix for all generated names.
@@ -120,6 +140,19 @@ internal sealed record ArchiveXLWeaponPart(
     string AppearancePath);
 
 internal sealed record ArchiveXLWeaponAbility(string? Source, string Record);
+
+/// <param name="AbsolutePath">Path of the .app or .ent file</param>
+/// <param name="File">The file's content</param>
+/// <param name="Components">All mesh components, and whether they belong to an extra appearance</param>
+internal sealed record ArchiveXLWeaponFile(
+    string AbsolutePath,
+    CR2WFile File,
+    List<(IRedMeshComponent Component, bool IsVariant)> Components);
+
+/// <param name="MeshPath">Project path of the mesh</param>
+/// <param name="Source">The mesh appearance to copy</param>
+/// <param name="Name">The name of the copy</param>
+internal sealed record ArchiveXLWeaponMeshAppearance(string MeshPath, CName Source, CName Name);
 
 /// <summary>
 /// The entity that replaces a weapon in flight after the player throws it.
@@ -207,13 +240,15 @@ public partial class ArchiveXlItemService
 
         RegisterInXlFile(weaponData, activeProject);
 
-        CreatePlaceholderIcons(weaponData, activeProject, ["default", .. weaponData.ExtraAppearances]);
+        CreatePlaceholderIcons(weaponData, activeProject, [.. weaponData.Appearances]);
 
         CreatePlaceholderInkatlas(weaponData, activeProject, weaponData.HudInkatlasPath, ["hudicon"], 180, 80, true);
 
         AddAppFile(weaponData, activeProject);
 
         AddProjectileFiles(weaponData, activeProject);
+
+        AdjustWeaponMeshes(weaponData, activeProject);
 
         CreateYamlEntry(weaponData, activeProject);
 
@@ -268,6 +303,9 @@ public partial class ArchiveXlItemService
     private void ReadBaseWeapon(ArchiveXLWeaponData weaponData)
     {
         weaponData.ResourceSources.Clear();
+        weaponData.MeshAppearances.Clear();
+        weaponData.VariantAppearances.Clear();
+        weaponData.NewMeshes.Clear();
         weaponData.EntitySource =
             FindWeaponFactoryPath(s_weaponFactories, GetWeaponFlatName(weaponData.WeaponBase, "entityName"));
         weaponData.AppearanceSource = FindWeaponFactoryPath(s_weaponAppearanceFactories,
@@ -552,7 +590,7 @@ public partial class ArchiveXlItemService
             return;
         }
 
-        AddWeaponMeshes(meshes, activeProject);
+        AddWeaponMeshes(weaponData, meshes, activeProject);
         WriteWeaponCr2W(cr2W, entityAbsPath);
     }
 
@@ -597,7 +635,8 @@ public partial class ArchiveXlItemService
 
         if (!File.Exists(appFileAbsPath))
         {
-            AddWeaponMeshes(meshes, activeProject);
+            AddWeaponMeshes(weaponData, meshes, activeProject);
+            NameDefaultAppearance(weaponData, app);
             AddExtraAppearances(weaponData, app, destPath, itemRecord);
             WriteWeaponCr2W(cr2W, appFileAbsPath);
             return;
@@ -620,38 +659,50 @@ public partial class ArchiveXlItemService
     }
 
     /// <summary>
-    /// Base game .app files can hold appearances for many items. Keeps those that match the item's visual tags.
+    /// Base game .app files can hold appearances for many items, and several for the same item.
+    /// Keeps only the one that becomes the weapon's default appearance.
     /// </summary>
     private void RemoveUnusedAppearances(appearanceAppearanceResource app, string itemRecord, string appPath)
     {
         var tags = GetVisualTags(itemRecord);
         var matching = app.Appearances.Where(handle => HasAnyTag(handle, tags)).ToList();
 
-        if (matching.Count == 0 && tags.Count > 0)
+        if (matching.Count > 0)
+        {
+            app.Appearances = [.. matching];
+        }
+        else if (tags.Count > 0)
         {
             _logger.Warning(
-                $"No appearance in {appPath} matches {itemRecord}'s visual tags; preserving all appearances.");
-            return;
+                $"No appearance in {appPath} matches {itemRecord}'s visual tags; using the default appearance.");
         }
 
-        if (matching.Count == 0 && FindDefaultAppearance(app) is { } defaultAppearance)
+        if ((FindDefaultAppearance(app) ?? app.Appearances.FirstOrDefault()) is not { Chunk: not null } defaultAppearance)
         {
-            matching.Add(defaultAppearance);
+            throw new InvalidOperationException($"Cannot find a usable default appearance in {appPath}.");
         }
 
-        if (matching.Count == 0)
-        {
-            _logger.Warning($"No usable appearance found in {appPath}; preserving all appearances.");
-            return;
-        }
-
-        app.Appearances = [.. matching];
+        app.Appearances = [defaultAppearance];
     }
 
     public static bool IsValidItemName(string s)
     {
         return !string.IsNullOrWhiteSpace(s) && s.All(c =>
             char.IsLetterOrDigit(c) || c == ' ' || c == '_' || c == '-');
+    }
+
+    /// <summary>
+    /// Names the only appearance after the weapon's first variant.
+    /// The game finds it by its tag, so the name can be anything.
+    /// </summary>
+    private static void NameDefaultAppearance(ArchiveXLWeaponData weaponData, appearanceAppearanceResource app)
+    {
+        var defaultHandle = app.Appearances[0];
+        defaultHandle.Chunk!.Name = weaponData.DefaultAppearance;
+        if (!HasAnyTag(defaultHandle, ["Default"]))
+        {
+            defaultHandle.Chunk.VisualTags.Tags.Add("Default");
+        }
     }
 
     /// <summary>
@@ -676,21 +727,205 @@ public partial class ArchiveXlItemService
 
         foreach (var name in weaponData.ExtraAppearances)
         {
-            var appearanceName = $"{defaultName}_{name}";
-            if (app.Appearances.Any(handle => handle.Chunk?.Name.GetResolvedText() == appearanceName))
+            // Weapons from older WolvenKit versions have the default appearance's name as a prefix
+            if (app.Appearances.Select(handle => handle.Chunk?.Name.GetResolvedText())
+                    .FirstOrDefault(other => other == name || other == $"{defaultName}_{name}") is { } existingName)
             {
+                weaponData.VariantAppearances.Add(existingName);
                 continue;
             }
+
+            weaponData.VariantAppearances.Add(name);
 
             var copy = (CHandle<appearanceAppearanceDefinition>)defaultHandle.DeepCopy();
             var tags = copy.Chunk!.VisualTags.Tags
                 .Where(tag => tag.GetResolvedText() is not { } text || (text != name && !originalTags.Contains(text)))
                 .ToList();
 
-            copy.Chunk.Name = appearanceName;
+            copy.Chunk.Name = name;
             copy.Chunk.VisualTags.Tags = [.. tags, name];
+            SetMeshAppearances(weaponData, copy.Chunk, name);
             app.Appearances.Add(copy);
         }
+    }
+
+    /// <summary>
+    /// Gives the extra appearance its own appearance in each mesh. <see cref="AdjustWeaponMeshes"/> creates them.
+    /// </summary>
+    private static void SetMeshAppearances(ArchiveXLWeaponData weaponData, appearanceAppearanceDefinition appearance,
+        string name)
+    {
+        // ReSharper disable once NullCoalescingConditionIsAlwaysNotNullAccordingToAPIContract
+        // Components are null in slaughtomatic's receiver .app
+        foreach (var component in (appearance.Components ?? []).OfType<IRedMeshComponent>())
+        {
+            if (component.Mesh.DepotPath.GetResolvedText() is not { Length: > 0 } meshPath)
+            {
+                continue;
+            }
+
+            // Components can show the same mesh with different appearances
+            var source = component.MeshAppearance;
+            var isNameTaken = weaponData.MeshAppearances.Any(other =>
+                other.MeshPath == meshPath && other.Name == name && other.Source != source);
+            CName meshAppearance = isNameTaken ? $"{name}_{source.GetResolvedText()}" : name;
+
+            var newAppearance = new ArchiveXLWeaponMeshAppearance(meshPath, source, meshAppearance);
+            if (!weaponData.MeshAppearances.Contains(newAppearance))
+            {
+                weaponData.MeshAppearances.Add(newAppearance);
+            }
+
+            component.MeshAppearance = meshAppearance;
+        }
+    }
+
+    /// <summary>
+    /// Gives each mesh one appearance per variant, in the same order.
+    /// Meshes from earlier runs keep their appearances and only get the missing ones.
+    /// </summary>
+    private void AdjustWeaponMeshes(ArchiveXLWeaponData weaponData, Cp77Project activeProject)
+    {
+        var files = ReadWeaponFiles(weaponData, activeProject);
+        var componentsByMesh = files.SelectMany(file => file.Components)
+            .Where(c => c.Component.Mesh.DepotPath.GetResolvedText() is { Length: > 0 })
+            .ToLookup(c => c.Component.Mesh.DepotPath.GetResolvedText()!, StringComparer.OrdinalIgnoreCase);
+
+        foreach (var meshPath in weaponData.NewMeshes.Union(weaponData.MeshAppearances.Select(a => a.MeshPath),
+                     StringComparer.OrdinalIgnoreCase))
+        {
+            var meshAbsPath = Path.Combine(activeProject.ModDirectory, meshPath);
+            if (!File.Exists(meshAbsPath))
+            {
+                continue;
+            }
+
+            var (file, mesh) = ReadProjectFile<CMesh>(activeProject, meshPath);
+            var variants = weaponData.MeshAppearances
+                .Where(a => string.Equals(a.MeshPath, meshPath, StringComparison.OrdinalIgnoreCase)).ToList();
+
+            if (weaponData.NewMeshes.Contains(meshPath))
+            {
+                var components = componentsByMesh[meshPath].Where(c => !c.IsVariant).Select(c => c.Component).ToList();
+                if (components.Count == 0)
+                {
+                    continue;
+                }
+
+                SetWeaponMeshAppearances(mesh, components, weaponData.DefaultAppearance, variants);
+                WriteWeaponCr2W(file, meshAbsPath);
+                continue;
+            }
+
+            var missing = variants.Where(a => mesh.Appearances.All(handle => handle.Chunk?.Name != a.Name)).ToList();
+            foreach (var (_, source, name) in missing)
+            {
+                AddMeshAppearance(mesh, FindMeshAppearance(mesh, source), name);
+            }
+
+            if (missing.Count > 0)
+            {
+                WriteWeaponCr2W(file, meshAbsPath);
+            }
+        }
+
+        if (weaponData.NewMeshes.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var file in files.Where(file => file.Components.Any(c =>
+                     weaponData.NewMeshes.Contains(c.Component.Mesh.DepotPath.GetResolvedText() ?? ""))))
+        {
+            WriteWeaponCr2W(file.File, file.AbsolutePath);
+        }
+    }
+
+    /// <summary>
+    /// Replaces the mesh's appearances with one for each variant, and any others that the components use
+    /// </summary>
+    /// <param name="mesh">The copied base game mesh</param>
+    /// <param name="components">The components that don't belong to a variant. The first one shows the default look.</param>
+    /// <param name="defaultName">The new name for the default look</param>
+    /// <param name="variants">The appearances to create for the other variants</param>
+    private static void SetWeaponMeshAppearances(CMesh mesh, List<IRedMeshComponent> components, string defaultName,
+        List<ArchiveXLWeaponMeshAppearance> variants)
+    {
+        var defaultAppearance = FindMeshAppearance(mesh, components[0].MeshAppearance) ??
+                                new CHandle<meshMeshAppearance>(new meshMeshAppearance());
+        var usedAppearances = components
+            .Select(component => (Component: component,
+                Appearance: FindMeshAppearance(mesh, component.MeshAppearance) ?? defaultAppearance)).ToList();
+        var otherAppearances = usedAppearances.Select(used => used.Appearance).Distinct()
+            .Where(appearance => appearance != defaultAppearance).ToList();
+        var templates = variants
+            .Select(variant => (variant.Name, Template: FindMeshAppearance(mesh, variant.Source) ?? defaultAppearance))
+            .ToList();
+
+        mesh.Appearances = [defaultAppearance];
+        foreach (var (name, template) in templates)
+        {
+            AddMeshAppearance(mesh, template, name);
+        }
+
+        defaultAppearance.Chunk!.Name = defaultName;
+
+        foreach (var appearance in otherAppearances)
+        {
+            if (mesh.Appearances.Any(handle => handle.Chunk?.Name == appearance.Chunk!.Name))
+            {
+                appearance.Chunk!.Name = $"{appearance.Chunk.Name.GetResolvedText()}_original";
+            }
+
+            mesh.Appearances.Add(appearance);
+        }
+
+        foreach (var (component, appearance) in usedAppearances)
+        {
+            component.MeshAppearance = appearance.Chunk!.Name;
+        }
+    }
+
+    /// <summary>
+    /// A mesh without the requested appearance shows its default appearance
+    /// </summary>
+    private static CHandle<meshMeshAppearance>? FindMeshAppearance(CMesh mesh, CName name) =>
+        mesh.Appearances.FirstOrDefault(handle => handle.Chunk?.Name == name) ??
+        mesh.Appearances.FirstOrDefault(handle => handle.Chunk?.Name == "default") ??
+        mesh.Appearances.FirstOrDefault(handle => handle.Chunk is not null);
+
+    /// <summary>
+    /// Reads the mesh components of the weapon's .app and .ent files.
+    /// The components of the default appearances come first.
+    /// </summary>
+    private List<ArchiveXLWeaponFile> ReadWeaponFiles(ArchiveXLWeaponData weaponData, Cp77Project activeProject)
+    {
+        var weaponAppPath = Path.Combine(activeProject.ModDirectory, weaponData.AppFilePath);
+        return Directory.EnumerateFiles(Path.Combine(activeProject.ModDirectory, weaponData.FilesRelPath), "*.*",
+                SearchOption.AllDirectories)
+            .Where(path => Path.GetExtension(path).ToLowerInvariant() is ".app" or ".ent")
+            .OrderByDescending(path => string.Equals(path, weaponAppPath, StringComparison.OrdinalIgnoreCase))
+            .ThenBy(path => Path.GetExtension(path), StringComparer.OrdinalIgnoreCase)
+            .ThenBy(path => path, StringComparer.OrdinalIgnoreCase)
+            .Select(path => (Path: path, File: _cr2WTools.ReadCr2W(path)))
+            .Select(file => new ArchiveXLWeaponFile(file.Path, file.File, file.File.RootChunk switch
+            {
+                appearanceAppearanceResource app => ReadAppComponents(app),
+                entEntityTemplate entity => [.. GetMeshes(entity.Components).Select(component => (component, false))],
+                _ => []
+            })).ToList();
+
+        List<(IRedMeshComponent, bool)> ReadAppComponents(appearanceAppearanceResource app)
+        {
+            var defaultAppearance = FindDefaultAppearance(app);
+            return app.Appearances.OrderByDescending(handle => handle == defaultAppearance)
+                .Select(handle => handle.Chunk).OfType<appearanceAppearanceDefinition>()
+                .SelectMany(appearance => GetMeshes(appearance.Components).Select(component =>
+                    (component, weaponData.VariantAppearances.Contains(appearance.Name)))).ToList();
+        }
+
+        static IEnumerable<IRedMeshComponent> GetMeshes(IEnumerable<entIComponent>? components) =>
+            (components ?? []).OfType<IRedMeshComponent>();
     }
 
     private static HashSet<string> GetVisualTags(string itemRecord) =>
@@ -732,7 +967,8 @@ public partial class ArchiveXlItemService
     /// <summary>
     /// Copies meshes from the base game. Will not overwrite existing files.
     /// </summary>
-    private void AddWeaponMeshes(Dictionary<string, string> meshes, Cp77Project activeProject)
+    private void AddWeaponMeshes(ArchiveXLWeaponData weaponData, Dictionary<string, string> meshes,
+        Cp77Project activeProject)
     {
         foreach (var (sourcePath, destPath) in meshes)
         {
@@ -740,6 +976,7 @@ public partial class ArchiveXlItemService
             if (!File.Exists(meshAbsPath))
             {
                 WriteWeaponCr2W(ReadGameFile<CMesh>(sourcePath).File, meshAbsPath);
+                weaponData.NewMeshes.Add(destPath);
             }
         }
     }
@@ -1060,7 +1297,7 @@ public partial class ArchiveXlItemService
             { "appearanceResourceName", weaponData.AppearanceFactoryName },
             { "displayName", $"LocKey#{weaponData.Identifier}_name" },
             { "quality", "Quality.Legendary" },
-            { "icon", CreateIconNode(weaponData, "default") },
+            { "icon", CreateIconNode(weaponData, weaponData.DefaultAppearance) },
             { "hudIcon", CreateIconNode(weaponData, weaponData.HudInkatlasPath, "hudicon") },
             { "tags", new YamlSequenceNode(new YamlScalarNode("IconicWeapon") { Tag = "!append-once" }) },
             { "statModifiers", ArchiveXLWeaponData.StatModifiers },

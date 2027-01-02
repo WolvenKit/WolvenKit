@@ -54,6 +54,22 @@ public class DocumentTools
 
     public static Regex PlaceholderRegex { get; } = new Regex(@"^[-=_]+$");
 
+    /// <summary>
+    /// For separator strings with a label.
+    /// Starts with at least two of -_=, is then followed by any text with optional spaces and -_= at the end.
+    /// </summary>
+    /// <example>
+    /// ======= clothes ========
+    /// ----- blah outfit ------
+    /// </example>
+    public static Regex LabeledSeparatorRegex { get; } = new Regex(@"^[-=_]{2,}\s?[a-zA-Z0-9-=_]*\s?[-=_]*");
+
+    /// <summary>
+    /// True for names that only structure a list, with or without a label
+    /// </summary>
+    public static bool IsPlaceholder(string name) =>
+        PlaceholderRegex.IsMatch(name) || LabeledSeparatorRegex.IsMatch(name);
+
     // Class-level CR2WFile cache
     private readonly Dictionary<string, CR2WFile?> _cr2wFileCache = new();
 
