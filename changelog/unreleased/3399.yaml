@@ -1,0 +1,5 @@
+- type: "fixed"
+    packages: ["App"]
+    pr-number: 3399
+    author: "manavortex"
+    description: "file validation on entire project will no longer repeatedly validate the same file."
