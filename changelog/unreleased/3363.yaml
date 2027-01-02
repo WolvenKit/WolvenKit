@@ -1,0 +1,6 @@
+changes:
+    - type: "changed"
+      packages: ["App"]
+      pr-number: 3363
+      author: "manavortex"
+      description: "Added clear button to project explorer's search bar"
