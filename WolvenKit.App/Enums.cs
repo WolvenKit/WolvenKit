@@ -78,5 +78,6 @@ public enum UpdateAvailability
     None,
     Major,
     Minor,
-    Patch
+    Patch,
+    PreReleaseSuffix
 }
