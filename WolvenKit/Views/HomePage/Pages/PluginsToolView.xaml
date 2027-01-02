@@ -34,9 +34,9 @@
             Orientation="Horizontal">
             <StackPanel.Resources>
                 <Style
-                    BasedOn="{StaticResource ButtonDefault}"
+                    BasedOn="{StaticResource WKButtonStyle}"
                     TargetType="{x:Type Button}">
-                    <Setter Property="Background" Value="{StaticResource ContentBackgroundAlt}" />
+                    <Setter Property="Background" Value="{DynamicResource ContentBackgroundAlt}" />
                     <Setter Property="BorderThickness" Value="0" />
                     <Setter Property="Padding" Value="{DynamicResource WolvenKitMarginHorizontal}" />
                 </Style>
@@ -65,7 +65,7 @@
                         Kind="Sync"
                         Width="{DynamicResource WolvenKitIcon}"
                         Height="{DynamicResource WolvenKitIcon}"
-                        Foreground="{StaticResource WolvenKitPurple}" />
+                        Foreground="{DynamicResource WolvenKitPurple}" />
 
                     <TextBlock
                         Padding="{DynamicResource WolvenKitHomeSharedPaddingLeft}"
@@ -86,6 +86,38 @@
                                   Mode=OneWay,
                                   UpdateSourceTrigger=PropertyChanged}"
             SelectedItem="{Binding SelectedPlugin}">
+            <!--  the theme's quiet list colors for hover and selection, a bar in the accent; the default filled the row
+                  with the accent color, under the theme's light text and the buttons  -->
+            <ListBox.ItemContainerStyle>
+                <Style TargetType="{x:Type ListBoxItem}">
+                    <Setter Property="Foreground" Value="{DynamicResource ContentForeground}" />
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="{x:Type ListBoxItem}">
+                                <Border
+                                    x:Name="ItemBorder"
+                                    Padding="8,4,4,4"
+                                    Background="Transparent"
+                                    BorderBrush="Transparent"
+                                    BorderThickness="3,0,0,0"
+                                    SnapsToDevicePixels="True">
+                                    <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource WolvenKitPanelCardHover}" />
+                                    </Trigger>
+                                    <Trigger Property="IsSelected" Value="True">
+                                        <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource WolvenKitListSelection}" />
+                                        <Setter TargetName="ItemBorder" Property="BorderBrush" Value="{DynamicResource WolvenKitAccent}" />
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </ListBox.ItemContainerStyle>
             <ListBox.ItemTemplate>
                 <DataTemplate>
                     <Grid IsEnabled="{Binding IsEnabled}">
@@ -105,18 +137,19 @@
                                 Grid.Column="0"
                                 VerticalAlignment="Center">
                                 <TextBlock
-                                    Foreground="White"
+                                    Foreground="{DynamicResource ContentForeground}"
                                     FontSize="{DynamicResource WolvenKitFontMedium}"
                                     FontWeight="Bold"
                                     Text="{Binding Name}" />
 
                                 <TextBlock
-                                    Foreground="Gray"
+                                    Foreground="{DynamicResource ContentForeground}"
+                                    Opacity="0.65"
                                     FontSize="{DynamicResource WolvenKitFontSubTitle}"
                                     Text="{Binding Description}" />
 
                                 <TextBlock
-                                    Foreground="White"
+                                    Foreground="{DynamicResource ContentForeground}"
                                     FontSize="{DynamicResource WolvenKitFontSubTitle}"
                                     Text="{Binding Version}" />
                             </StackPanel>
@@ -136,7 +169,7 @@
                                     Kind="Download"
                                     Width="{DynamicResource WolvenKitIconHuge}"
                                     Height="{DynamicResource WolvenKitIconHuge}"
-                                    Foreground="{StaticResource WolvenKitCyan}" />
+                                    Foreground="{DynamicResource WolvenKitCyan}" />
                             </Button>
 
                             <Button
@@ -153,7 +186,7 @@
                                     Kind="Check"
                                     Width="{DynamicResource WolvenKitIconHuge}"
                                     Height="{DynamicResource WolvenKitIconHuge}"
-                                    Foreground="{StaticResource WolvenKitPurple}" />
+                                    Foreground="{DynamicResource WolvenKitPurple}" />
                             </Button>
 
                             <StackPanel
