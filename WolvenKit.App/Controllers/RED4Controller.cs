@@ -291,6 +291,33 @@ public partial class RED4Controller : ObservableObject, IGameController
             return false;
         }
 
+        if (options.CloseGame)
+        {
+            var processes = Process.GetProcessesByName("Cyberpunk2077");
+            foreach (var process in processes)
+            {
+                try
+                {
+                    process.Kill();
+                    await process.WaitForExitAsync();
+                }
+                catch (Exception e)
+                {
+                    _loggerService.Error(e);
+                    _notificationService.Error(
+                        $"Failed to close Cyberpunk 2077. Please close it manually before installing the mod.");
+                    return false;
+                }
+            }
+
+            var i = 0;
+            while (Process.GetProcessesByName("Cyberpunk2077").Length > 0 && i < 5)
+            {
+                Thread.Sleep(500);
+                i++;
+            }
+        }
+
         // Now install it
         if (options.Install && !await InstallProjectFiles(options, cp77Proj))
         {
