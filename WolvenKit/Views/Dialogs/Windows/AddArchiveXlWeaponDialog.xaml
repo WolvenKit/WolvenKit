@@ -240,38 +240,56 @@
                             Grid.Row="16"
                             VerticalAlignment="Center"
                             Text="Appearances" />
-                        <Border
+                        <Grid
                             Grid.Row="16"
                             Grid.Column="1"
-                            Margin="{DynamicResource WolvenKitMarginTinyBottom}"
-                            BorderThickness="1">
-                            <Border.Style>
-                                <Style TargetType="Border">
-                                    <Setter Property="BorderBrush" Value="Transparent" />
-                                    <Style.Triggers>
-                                        <DataTrigger
-                                            Binding="{Binding AreAppearancesValid}"
-                                            Value="False">
-                                            <Setter Property="BorderBrush" Value="{StaticResource WolvenKitRed}" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Border.Style>
-                            <syncfusion:SfTextBoxExt
-                                Padding="{DynamicResource WolvenKitMarginTinyVertical}"
-                                Background="{StaticResource ContentBackgroundAlt2}"
-                                BorderBrush="{StaticResource ForegroundColor_Grey_Dark}"
-                                BorderThickness="1"
-                                FontSize="{DynamicResource WolvenKitFontSubTitle}"
+                            Margin="{DynamicResource WolvenKitMarginTinyBottom}">
+                            <hc:TextBox
+                                x:Name="AppearancesTextBox"
+                                Style="{StaticResource WolvenkitTextBoxStyle}"
                                 GotKeyboardFocus="Appearances_OnGotKeyboardFocus"
                                 LostKeyboardFocus="Appearances_OnLostKeyboardFocus"
                                 Text="{Binding Appearances,
-                                               Mode=TwoWay,
                                                UpdateSourceTrigger=PropertyChanged}"
-                                ToolTip="Comma-separated, unique lowercase names using letters, numbers and underscores."
-                                Watermark="red, blue, green"
-                                WatermarkTemplate="{StaticResource PlaceholderTemplate}" />
-                        </Border>
+                                ToolTip="Comma-separated, unique lowercase names using letters, numbers and underscores." />
+                            <TextBlock
+                                Margin="8,0"
+                                VerticalAlignment="Center"
+                                Foreground="{StaticResource ForegroundColor_Grey_Dark}"
+                                IsHitTestVisible="False"
+                                Text="red, blue, green">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger
+                                                Binding="{Binding Text, ElementName=AppearancesTextBox}"
+                                                Value="">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                            <Border
+                                BorderBrush="{StaticResource WolvenKitRed}"
+                                BorderThickness="1"
+                                CornerRadius="4"
+                                IsHitTestVisible="False">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger
+                                                Binding="{Binding AreAppearancesValid}"
+                                                Value="False">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                            </Border>
+                        </Grid>
 
                         <TextBlock
                             Grid.Row="17"
