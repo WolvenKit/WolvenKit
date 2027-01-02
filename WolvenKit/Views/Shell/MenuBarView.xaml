@@ -183,6 +183,20 @@
                         </MenuItem.Icon>
                     </MenuItem>
 
+                    <MenuItem
+                        x:Name="MenuItemAddAxlWeapon"
+                        Margin="2,1"
+                        Header="Weapon (ArchiveXL)"
+                        ToolTip="Configure a new ArchiveXL weapon">
+                        <MenuItem.Icon>
+                            <local:IconBox
+                                IconPack="Material"
+                                Kind="Pistol"
+                                Size="{DynamicResource WolvenKitIconTiny}"
+                                Foreground="{StaticResource WolvenKitYellow}" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+
                     <Separator />
 
                     <!-- Player head -->

@@ -1,0 +1,6 @@
+changes:
+    - type: "added"
+      packages: ["App"]
+      pr-number: 3357
+      author: "manavortex"
+      description: "ArchiveXL Weapon Generator added to File menu"

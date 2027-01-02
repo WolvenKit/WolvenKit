@@ -31,7 +31,7 @@ public static class InkatlasImageGenerator
         var parts = CreateAtlasImages(pngFolder, relativeSourcePath, atlasFileName, activeProject, tileWidth,
             tileHeight);
 
-        var inkatlas = CreateInkatlas(relativeSourcePath, atlasFileName, parts);
+        var inkatlas = CreateInkatlas(relativeSourcePath, atlasFileName.Replace(".inkatlas", ""), parts);
 
         var absoluteSourcePath = Path.Combine(activeProject.ModDirectory, relativeSourcePath);
 
@@ -58,7 +58,12 @@ public static class InkatlasImageGenerator
     }
 
 
-    public static void GenerateDummyIcons(string folderPath, string prefix, string[] variants)
+    /// <summary>
+    /// Generates an image with the variant's name for each variant. Deletes all other files in the folder.
+    /// </summary>
+    /// <param name="isHudIcon">HUD icons are white on a transparent background, all others are black on white</param>
+    public static void GenerateDummyIcons(string folderPath, string prefix, string[] variants, int width = 160,
+        int height = 160, bool isHudIcon = false)
     {
         Directory.CreateDirectory(folderPath);
         try
@@ -78,19 +83,18 @@ public static class InkatlasImageGenerator
             var fileName = Path.Combine(folderPath, $"{prefix}{variant}.png");
 
 
-            using var bmp = new Bitmap(160, 160);
+            using var bmp = new Bitmap(width, height);
             using var g = Graphics.FromImage(bmp);
 
             // Use a simpler font constructor and ensure high quality rendering
             using var font = new Font("Arial", 14, FontStyle.Bold); // Simplified font creation
-            using var brush = new SolidBrush(Color.Black); // Use SolidBrush instead of Brushes.Black
+            using var brush = new SolidBrush(isHudIcon ? Color.White : Color.Black);
             using var stringFormat = new StringFormat()
             {
                 Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center
             };
 
-            // Clear background white
-            g.Clear(Color.White);
+            g.Clear(isHudIcon ? Color.Transparent : Color.White);
 
 
             // Set high quality rendering
@@ -241,11 +245,11 @@ public static class InkatlasImageGenerator
         Directory.CreateDirectory(absoluteRawPath);
 
         // Save the combined image
-        var outputImagePath = Path.Combine(absoluteRawPath, $"{atlasFileName}.png");
+        var outputImagePath = Path.Combine(absoluteRawPath, $"{atlasFileName.Replace(".inkatlas", "")}.png");
         combinedImage.Save(outputImagePath, System.Drawing.Imaging.ImageFormat.Png);
 
         // Save the 1080 version (half size)
-        var outputImagePath1080 = Path.Combine(absoluteRawPath, $"{atlasFileName}_1080.png");
+        var outputImagePath1080 = Path.Combine(absoluteRawPath, $"{atlasFileName.Replace(".inkatlas", "")}_1080.png");
 
         // Ensure image dimensions are divisible by 2
         var paddedHalfWidth = (totalWidth / 2) + ((totalWidth / 2) % 2);

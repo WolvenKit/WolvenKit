@@ -7,6 +7,7 @@ using DynamicData;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
 using YamlDotNet.Core;
+using YamlDotNet.Core.Events;
 using YamlDotNet.RepresentationModel;
 using YamlDotNet.Serialization;
 
@@ -14,6 +15,19 @@ namespace WolvenKit.App.Helpers;
 
 public static class YamlHelper
 {
+    private sealed class TaggedMappingEmitter(IEmitter emitter) : IEmitter
+    {
+        public void Emit(ParsingEvent @event)
+        {
+            if (@event is MappingStart mapping && !mapping.Tag.IsEmpty)
+            {
+                @event = new MappingStart(mapping.Anchor, mapping.Tag, false, mapping.Style);
+            }
+
+            emitter.Emit(@event);
+        }
+    }
+
     public static YamlMappingNode CreateLocalizationNode(string jsonRelPath) =>
         new() { { "onscreens", new YamlMappingNode { { "en-us", jsonRelPath } } } };
 
@@ -129,75 +143,127 @@ public static class YamlHelper
     }
 
     /// <summary>
-    /// Appending to parsed yaml will not preserve comments, and also wreak havoc with formatting by trimming all whitespaces.
-    /// For that reason, we're parsing first and appending later.
+    /// Replaces the record in place, or appends it to the end of the file if it doesn't exist yet.
+    /// The order matters: TweakXL can only clone records that come earlier in the file.
+    /// Works on the file's text, because writing parsed yaml drops comments and formatting.
     /// </summary>
-    public static void RemoveInExistingFileAndAppend(string absolutePath, string recordName, YamlMappingNode rootNode,
-        string[]? prependingFileComment = null)
+    public static void ReplaceOrAppendRecord(string absolutePath, string recordName, YamlMappingNode rootNode,
+        string[]? prependingFileComment = null, bool preserveQuotes = false)
     {
         if (Path.GetDirectoryName(absolutePath) is string path && !Directory.Exists(path))
         {
             Directory.CreateDirectory(path);
         }
 
-        List<string> existingFileContents = [];
+        List<string> linesBefore = [];
+        List<string> linesAfter = [];
 
-        // If the file exists, remove the record's data
-        if (File.Exists(absolutePath) && File.ReadAllLines(absolutePath) is var fileContent)
+        if (File.Exists(absolutePath))
         {
-            if (!fileContent.Any(l => l.Contains($"{recordName}:")))
+            var fileContent = File.ReadAllLines(absolutePath);
+            var recordStart = Array.FindIndex(fileContent, l => IsRecordStart(l, recordName));
+            if (recordStart < 0)
             {
-                existingFileContents.AddRange(fileContent);
+                linesBefore.AddRange(fileContent);
             }
             else
             {
-                var isInExistingRecord = false;
-                existingFileContents.AddRange(fileContent
-                    .Where(f =>
-                    {
-                        if (f.Contains($"{recordName}:"))
-                        {
-                            isInExistingRecord = true;
-                        }
-
-                        // remove comments that contain the record name, since they'll be regenerated
-                        if (f.StartsWith('#') && f.Contains($"{recordName.Replace("$(base_color)", "")}"))
-                        {
-                            return false;
-                        }
-
-                        if (isInExistingRecord && !f.Contains(recordName) && !f.StartsWith(' '))
-                        {
-                            isInExistingRecord = false;
-                        }
-
-                        return !isInExistingRecord;
-                    })
-                );
-                while (existingFileContents.Count > 0 && string.IsNullOrEmpty(existingFileContents[0].Trim()))
-                {
-                    existingFileContents.RemoveAt(0);
-                }
-
-                existingFileContents.AddRange([string.Empty, string.Empty], 0);
+                var recordEnd = FindRecordEnd(fileContent, recordStart);
+                linesBefore.AddRange(fileContent[..recordStart].Where(IsNotGeneratedComment));
+                linesAfter.AddRange(fileContent[recordEnd..].Where(IsNotGeneratedComment)
+                    .SkipWhile(string.IsNullOrWhiteSpace));
             }
         }
 
-
-        var serializer = new SerializerBuilder().WithDefaultScalarStyle(ScalarStyle.Folded).WithIndentedSequences()
-            .Build();
-        var yaml = serializer.Serialize(rootNode).Replace("'", "");
-
-        existingFileContents.AddRange(yaml.Split(Environment.NewLine), 0);
-
-        if (prependingFileComment is not null && prependingFileComment.Length > 0)
+        while (linesBefore.Count > 0 && string.IsNullOrWhiteSpace(linesBefore[^1]))
         {
-            existingFileContents.AddRange(prependingFileComment.Select(s => s.StartsWith("# ") ? s : $"# {s}"), 0);
-            existingFileContents.AddRange([""], prependingFileComment.Length);
+            linesBefore.RemoveAt(linesBefore.Count - 1);
         }
 
-        File.WriteAllLines(absolutePath, existingFileContents);
+        string yaml;
+        if (preserveQuotes)
+        {
+            using var writer = new StringWriter();
+            var settings = new EmitterSettings().WithIndentedSequences();
+            new YamlStream(new YamlDocument(rootNode)).Save(new TaggedMappingEmitter(new Emitter(writer, settings)), false);
+            yaml = writer.ToString();
+            if (yaml.StartsWith("---" + Environment.NewLine))
+            {
+                yaml = yaml[("---" + Environment.NewLine).Length..];
+            }
+            if (yaml.EndsWith("..." + Environment.NewLine))
+            {
+                yaml = yaml[..^("..." + Environment.NewLine).Length];
+            }
+        }
+        else
+        {
+            var serializer = new SerializerBuilder().WithDefaultScalarStyle(ScalarStyle.Folded).WithIndentedSequences()
+                .Build();
+            yaml = serializer.Serialize(rootNode).Replace("'", "");
+        }
+
+        List<string> recordLines = [];
+        if (prependingFileComment is { Length: > 0 })
+        {
+            recordLines.AddRange(prependingFileComment.Select(s => s.StartsWith("# ") ? s : $"# {s}"));
+            recordLines.Add("");
+        }
+
+        recordLines.AddRange(yaml.TrimEnd().Split(Environment.NewLine));
+
+        if (linesBefore.Count > 0)
+        {
+            linesBefore.Add("");
+        }
+
+        if (linesAfter.Count > 0)
+        {
+            recordLines.Add("");
+        }
+
+        File.WriteAllLines(absolutePath, [.. linesBefore, .. recordLines, .. linesAfter]);
+        return;
+
+        bool IsNotGeneratedComment(string line) =>
+            !IsGeneratedComment(line, recordName, prependingFileComment ?? []);
     }
+
+    private static bool IsRecordStart(string line, string recordName) =>
+        line.Replace("\"", "").Replace("'", "").StartsWith($"{recordName}:");
+
+    /// <summary>
+    /// A record ends after its last indented line. Blank lines and comments between indented lines belong to it.
+    /// </summary>
+    private static int FindRecordEnd(string[] lines, int recordStart)
+    {
+        var recordEnd = recordStart + 1;
+        for (var i = recordEnd; i < lines.Length; i++)
+        {
+            if (string.IsNullOrWhiteSpace(lines[i]) || lines[i].StartsWith('#'))
+            {
+                continue;
+            }
+
+            if (!lines[i].StartsWith(' '))
+            {
+                break;
+            }
+
+            recordEnd = i + 1;
+        }
+
+        return recordEnd;
+    }
+
+    /// <summary>
+    /// Item codes for the record, which will be regenerated. For records with $(base_color), the variants may have
+    /// changed, so this matches the start of the record name.
+    /// </summary>
+    private static bool IsGeneratedComment(string line, string recordName, string[] newComments) =>
+        line.StartsWith('#') &&
+        (newComments.Contains(line.TrimStart('#', ' ')) ||
+         (recordName.Contains("$(base_color)") && line.Contains(recordName.Replace("$(base_color)", ""))));
 
     public static void WriteYaml(string absolutePath, YamlMappingNode rootNode, string[]? prependingFileComment = null)
     {
@@ -229,7 +295,7 @@ public static class YamlHelper
         {
             Directory.CreateDirectory(path);
         }
-        var serializer = new Serializer();
+        var serializer = new SerializerBuilder().WithIndentedSequences().Build();
         var yamlString = serializer.Serialize(rootNode);
         var filePath = Path.Join(absolutePath);
         File.WriteAllText(filePath, yamlString);
