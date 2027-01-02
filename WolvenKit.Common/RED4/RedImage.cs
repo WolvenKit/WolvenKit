@@ -121,48 +121,51 @@ public partial class RedImage : IDisposable
 
     private static Device? GetDevice()
     {
-        if (s_deviceNotSupported)
+        lock (s_deviceLock)
         {
-            return null;
-        }
-
-        if (s_device != null && s_device.DeviceRemovedReason != 0)
-        {
-            LoggerService?.Warning($"Error while getting GPU instance. Reason: {s_device.DeviceRemovedReason}. Retrying...");
-            s_device.Dispose();
-            s_device = null;
-        }
-
-        if (s_device == null)
-        {
-            s_device = new Device(DriverType.Hardware, DeviceCreationFlags.BgraSupport);
-            if (s_device.FeatureLevel < FeatureLevel.Level_10_0)
+            if (s_deviceNotSupported)
             {
-                LoggerService?.Debug("Your GPU doesn't support hardware compression. Fallback to software compression.");
-
-                s_device.Dispose();
-                s_device = null;
-
-                s_deviceNotSupported = true;
                 return null;
             }
-        }
 
-        if (s_device.DeviceRemovedReason == 0)
-        {
+            if (s_device != null && s_device.DeviceRemovedReason != 0)
+            {
+                LoggerService?.Warning($"Error while getting GPU instance. Reason: {s_device.DeviceRemovedReason}. Retrying...");
+                s_device.Dispose();
+                s_device = null;
+            }
+
+            if (s_device == null)
+            {
+                s_device = new Device(DriverType.Hardware, DeviceCreationFlags.BgraSupport);
+                if (s_device.FeatureLevel < FeatureLevel.Level_10_0)
+                {
+                    LoggerService?.Debug("Your GPU doesn't support hardware compression. Fallback to software compression.");
+
+                    s_device.Dispose();
+                    s_device = null;
+
+                    s_deviceNotSupported = true;
+                    return null;
+                }
+            }
+
+            if (s_device.DeviceRemovedReason == 0)
+            {
+                return s_device;
+            }
+
+            LoggerService?.Warning($"Error while getting GPU instance. Reason: {s_device.DeviceRemovedReason}");
+            LoggerService?.Warning("Falling back to software compression.");
+            LoggerService?.Warning("To fix this, restart WolvenKit. If that doesn't help, update or clean install your GPU driver.");
+            s_device.Dispose();
+            s_device = null;
+
+            // Don't try again until WolvenKit is restarted
+            s_deviceNotSupported = true;
+
             return s_device;
         }
-
-        LoggerService?.Warning($"Error while getting GPU instance. Reason: {s_device.DeviceRemovedReason}");
-        LoggerService?.Warning("Falling back to software compression.");
-        LoggerService?.Warning("To fix this, restart WolvenKit. If that doesn't help, update or clean install your GPU driver.");
-        s_device.Dispose();
-        s_device = null;
-
-        // Don't try again until WolvenKit is restarted
-        s_deviceNotSupported = true;
-
-        return s_device;
     }
 
     #region LoadFromFileFormat
@@ -220,7 +223,9 @@ public partial class RedImage : IDisposable
 
             if (TexHelper.Instance.IsCompressed(metadata.Format))
             {
-                scratchImage = scratchImage.Decompress(format);
+                var decompressed = scratchImage.Decompress(format);
+                scratchImage.Dispose();
+                scratchImage = decompressed;
             }
 
             return new RedImage(scratchImage);
@@ -240,7 +245,9 @@ public partial class RedImage : IDisposable
 
         if (TexHelper.Instance.IsCompressed(metadata.Format))
         {
-            scratchImage = scratchImage.Decompress((DXGI_FORMAT)format);
+            var decompressed = scratchImage.Decompress((DXGI_FORMAT)format);
+            scratchImage.Dispose();
+            scratchImage = decompressed;
         }
 
         return new RedImage(scratchImage);
@@ -278,16 +285,18 @@ public partial class RedImage : IDisposable
 
     private byte[] SaveToMemory(UnmanagedMemoryStream ms)
     {
-        var buffer = new byte[ms.Length];
-        var readBytes = ms.Read(buffer, 0, buffer.Length);
-        ms.Dispose();
-
-        if (readBytes != buffer.Length)
+        using (ms)
         {
-            throw new Exception();
-        }
+            var buffer = new byte[ms.Length];
+            var readBytes = ms.Read(buffer, 0, buffer.Length);
 
-        return buffer;
+            if (readBytes != buffer.Length)
+            {
+                throw new Exception();
+            }
+
+            return buffer;
+        }
     }
 
     public void SaveToDDS(string szFile) =>
