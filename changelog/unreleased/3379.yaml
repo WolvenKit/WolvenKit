@@ -1,0 +1,6 @@
+changes:
+    - type: "fixed"
+      packages: ["App", "CLI", "Nuget Packages"]
+      pr-number: 3379
+      author: "furkiak"
+      description: "Archives with an invalid file timestamp (such as -1) can be read, and an entry without data is read as an empty file instead of another file's data."

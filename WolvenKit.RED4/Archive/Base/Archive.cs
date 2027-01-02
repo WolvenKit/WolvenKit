@@ -122,6 +122,12 @@ public class Archive : ICyberGameArchive, IDisposable
         var startIndex = (int)archiveItem.SegmentsStart;
         var nextIndex = (int)archiveItem.SegmentsEnd;
 
+        if (nextIndex <= startIndex)
+        {
+            // an entry without data: the segment at startIndex is not its own, or does not exist
+            return;
+        }
+
         // decompress main file
         CopyFileSegmentToStream(stream, Index.FileSegments[startIndex], true, mmf);
 
@@ -161,6 +167,12 @@ public class Archive : ICyberGameArchive, IDisposable
 
         var startIndex = (int)archiveItem.SegmentsStart;
         var nextIndex = (int)archiveItem.SegmentsEnd;
+
+        if (nextIndex <= startIndex)
+        {
+            // an entry without data: the segment at startIndex is not its own, or does not exist
+            return;
+        }
 
         // decompress main file
         await CopyFileSegmentToStreamAsync(stream, Index.FileSegments[startIndex], true, mmf);
