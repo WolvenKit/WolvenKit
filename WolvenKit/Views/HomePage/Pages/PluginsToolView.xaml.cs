@@ -1,3 +1,4 @@
+using System.Reactive.Disposables;
 using ReactiveUI;
 using Splat;
 using WolvenKit.App.ViewModels.HomePage.Pages;
@@ -10,16 +11,18 @@ namespace WolvenKit.Views.HomePage.Pages
     /// </summary>
     public partial class PluginsToolView : ReactiveUserControl<PluginsToolViewModel>
     {
-        public PluginsToolView()
+        public PluginsToolView() : this(Locator.Current.GetService<PluginsToolViewModel>()) { }
+
+        internal PluginsToolView(PluginsToolViewModel viewModel)
         {
             InitializeComponent();
 
-            ViewModel = Locator.Current.GetService<PluginsToolViewModel>();
+            ViewModel = viewModel;
             DataContext = ViewModel;
 
             this.WhenActivated(disposables => this.BindCommand(ViewModel,
                     viewModel => viewModel.SyncCommand,
-                    view => view.CheckButton));
+                    view => view.CheckButton).DisposeWith(disposables));
         }
     }
 }

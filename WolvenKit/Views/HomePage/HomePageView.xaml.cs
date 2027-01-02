@@ -1,3 +1,6 @@
+using System.Windows.Threading;
+using System.Windows.Media;
+using WolvenKit.App.Services.Themes;
 using System.Reactive.Disposables;
 using System.Windows;
 using System.Windows.Controls;
@@ -12,11 +15,13 @@ using WolvenKit.Views.Shell;
 
 namespace WolvenKit.Views.HomePage
 {
-    public partial class HomePageView
+    public partial class HomePageView : IThemeAware
     {
         public HomePageView()
         {
             InitializeComponent();
+            Locator.Current.GetService<IThemeService>()?.Register(this);
+            IsVisibleChanged += (_, _) => QueueThemeRefresh();
 
             this.WhenActivated(disposables =>
             {
@@ -35,6 +40,74 @@ namespace WolvenKit.Views.HomePage
                     .DisposeWith(disposables);
             });
 
+        }
+
+        private bool _themePending;
+        private bool _themeQueued;
+
+        void IThemeAware.OnThemeChanged()
+        {
+            _themePending = true;
+            QueueThemeRefresh();
+        }
+
+        // Inactive tab content is detached from the selected content presenter.
+        // Measure it once it is attached again, including the skinned child controls.
+        private static void RefreshWhenLoaded(FrameworkElement page)
+        {
+            page.Loaded -= OnPageLoaded;
+            if (page.IsLoaded)
+            {
+                InvalidatePage(page);
+            }
+            else
+            {
+                page.Loaded += OnPageLoaded;
+            }
+        }
+
+        private static void OnPageLoaded(object sender, RoutedEventArgs e)
+        {
+            var page = (FrameworkElement)sender;
+            page.Loaded -= OnPageLoaded;
+            InvalidatePage(page);
+        }
+
+        private static void InvalidatePage(DependencyObject node)
+        {
+            if (node is UIElement element)
+            {
+                element.InvalidateMeasure();
+                element.InvalidateVisual();
+            }
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
+            {
+                InvalidatePage(VisualTreeHelper.GetChild(node, i));
+            }
+        }
+
+        private void QueueThemeRefresh()
+        {
+            if (!_themePending || _themeQueued || !IsVisible) return;
+            _themeQueued = true;
+            Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new System.Action(() =>
+            {
+                _themeQueued = false;
+                if (!IsVisible) return;
+                _themePending = false;
+
+                // Keep TabControl.SelectedContent stable while rebuilding the skinned controls.
+                // Reuse the transient view models so filters and service subscriptions survive.
+                if (WelcomeHost.Child is Pages.WelcomePageView welcome)
+                    WelcomeHost.Child = new Pages.WelcomePageView(welcome.ViewModel);
+                if (PluginsHost.Child is Pages.PluginsToolView plugins)
+                    PluginsHost.Child = new Pages.PluginsToolView(plugins.ViewModel);
+
+                foreach (TabItem tab in HomeTabs.Items)
+                {
+                    if (tab.Content is FrameworkElement page) RefreshWhenLoaded(page);
+                }
+            }));
         }
 
         private void Grid_MouseLeftButtonDown_1(object sender, System.Windows.Input.MouseButtonEventArgs e)

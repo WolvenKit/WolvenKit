@@ -7,6 +7,7 @@ using System.Windows.Media;
 using ReactiveUI;
 using Splat;
 using WolvenKit.App.ViewModels.HomePage.Pages;
+using WolvenKit.Core.Interfaces;
 
 namespace WolvenKit.Views.HomePage.Pages
 {
@@ -14,36 +15,41 @@ namespace WolvenKit.Views.HomePage.Pages
     {
         private bool _isStackedLayout;
         private bool _layoutModeInitialized;
+        private bool _refreshQueued;
         private Window _hostWindow;
 
-        public WelcomePageView()
+        public WelcomePageView() : this(Locator.Current.GetService<WelcomePageViewModel>()) { }
+
+        internal WelcomePageView(WelcomePageViewModel viewModel)
         {
             InitializeComponent();
 
-            ViewModel = Locator.Current.GetService<WelcomePageViewModel>();
+            ViewModel = viewModel;
             DataContext = ViewModel;
 
             Loaded += OnLoaded;
             Unloaded += OnUnloaded;
+            IsVisibleChanged += OnIsVisibleChanged;
+
             SizeChanged += (_, _) => UpdateLayoutMode();
 
             this.WhenActivated(disposables =>
             {
-                this.Bind(ViewModel, vm => vm.SelectedPinnedOrder, v => v.PinnedOrder.SelectedValue);
-                this.Bind(ViewModel, vm => vm.SelectedRecentOrder, v => v.RecentOrder.SelectedValue);
-                this.Bind(ViewModel, vm => vm.PinnedFilter, v => v.PinnedFilter.Text);
-                this.Bind(ViewModel, vm => vm.RecentFilter, v => v.RecentFilter.Text);
+                this.Bind(ViewModel, vm => vm.SelectedPinnedOrder, v => v.PinnedOrder.SelectedValue).DisposeWith(disposables);
+                this.Bind(ViewModel, vm => vm.SelectedRecentOrder, v => v.RecentOrder.SelectedValue).DisposeWith(disposables);
+                this.Bind(ViewModel, vm => vm.PinnedFilter, v => v.PinnedFilter.Text).DisposeWith(disposables);
+                this.Bind(ViewModel, vm => vm.RecentFilter, v => v.RecentFilter.Text).DisposeWith(disposables);
 
                 this.BindCommand(
                     ViewModel,
                     vm => vm.OpenLinkCommand,
                     v => v.DiscordLinkButton,
-                    vm => vm.DiscordLink);
+                    vm => vm.DiscordLink).DisposeWith(disposables);
                 this.BindCommand(
                     ViewModel,
                     vm => vm.OpenLinkCommand,
                     v => v.YoutubeLinkButton,
-                    vm => vm.YoutubeLink);
+                    vm => vm.YoutubeLink).DisposeWith(disposables);
                 //Twitter Link Not Used
                 //this.BindCommand(
                 //this.ViewModel,
@@ -54,12 +60,12 @@ namespace WolvenKit.Views.HomePage.Pages
                     ViewModel,
                     vm => vm.OpenLinkCommand,
                     v => v.OpenCollectiveLinkButton,
-                    vm => vm.OpenCollectiveLink);
+                    vm => vm.OpenCollectiveLink).DisposeWith(disposables);
                 this.BindCommand(
                     ViewModel,
                     vm => vm.OpenLinkCommand,
                     v => v.PatreonLinkButton,
-                    vm => vm.PatreonLink);
+                    vm => vm.PatreonLink).DisposeWith(disposables);
 
 
                 this.BindCommand(ViewModel,
@@ -105,6 +111,48 @@ namespace WolvenKit.Views.HomePage.Pages
         }
 
         private void OnHostWindowSizeChanged(object sender, SizeChangedEventArgs e) => UpdateLayoutMode();
+
+        /// <summary>
+        /// The lists are filled again whenever the page comes on screen (e.g. Home opened from a project).
+        /// Only a few cards: cheap.
+        /// </summary>
+        private void OnIsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            if (IsVisible)
+            {
+                RefreshProjectListsWhenIdle();
+            }
+        }
+
+        /// <summary>
+        /// One refill per idle: the theme switch and the window coming back both ask for one.
+        /// </summary>
+        private void RefreshProjectListsWhenIdle()
+        {
+            if (_refreshQueued)
+            {
+                return;
+            }
+
+            _refreshQueued = true;
+            Dispatcher.BeginInvoke(RefreshProjectLists, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+        }
+
+        private void RefreshProjectLists()
+        {
+            _refreshQueued = false;
+
+            // While the window is hidden for the theme switch it is too early; the window coming back asks again.
+            if (ViewModel is null || !IsVisible)
+            {
+                return;
+            }
+
+            ViewModel.RefreshProjectLists();
+
+            Locator.Current.GetService<ILoggerService>()?.Debug(
+                $"Welcome page: project lists refilled ({ViewModel.FancyPinnedProjects.Count} pinned, {ViewModel.FancyProjects.Count} recent)");
+        }
 
         /// <summary>
         /// Side-by-side: projects and actions each scroll in place.
