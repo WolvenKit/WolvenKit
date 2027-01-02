@@ -168,29 +168,34 @@
                             Grid.Column="0"
                             VerticalAlignment="Center"
                             Text="Weapon name" />
-                        <Border
+                        <Grid
                             Grid.Row="8"
                             Grid.Column="1"
-                            Margin="{DynamicResource WolvenKitMarginTinyBottom}"
-                            BorderThickness="1">
-                            <Border.Style>
-                                <Style TargetType="Border">
-                                    <Setter Property="BorderBrush" Value="Transparent" />
-                                    <Style.Triggers>
-                                        <DataTrigger
-                                            Binding="{Binding IsWeaponNameValid}"
-                                            Value="False">
-                                            <Setter Property="BorderBrush" Value="{StaticResource WolvenKitRed}" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Border.Style>
+                            Margin="{DynamicResource WolvenKitMarginTinyBottom}">
                             <hc:TextBox
                                 Style="{StaticResource WolvenkitTextBoxStyle}"
                                 Text="{Binding WeaponName,
                                                UpdateSourceTrigger=PropertyChanged}"
                                 ToolTip="Use letters, numbers, underscores/hyphens, and spaces only." />
-                        </Border>
+                            <Border
+                                BorderBrush="{StaticResource WolvenKitRed}"
+                                BorderThickness="1"
+                                CornerRadius="4"
+                                IsHitTestVisible="False">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger
+                                                Binding="{Binding IsWeaponNameValid}"
+                                                Value="False">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                            </Border>
+                        </Grid>
 
                         <TextBlock
                             Grid.Row="9"
