@@ -272,12 +272,12 @@ namespace WolvenKit.Modkit.RED4
             // get all buffers and textures to recombine
             // if both buffers and textures is selected and a file has both buffers and textures
             // then the texture has priority
-            GetBuffers();
+            var collectedAllBuffers = GetBuffers();
 
             if (buffersDict.Count < 1)
             {
                 _loggerService.Info($"No buffers found to rebuild in {inDir.FullName}");
-                return true;
+                return collectedAllBuffers;
             }
 
             _loggerService.Info($"Found {buffersDict.Count} raw file(s) to rebuild");
@@ -312,9 +312,10 @@ namespace WolvenKit.Modkit.RED4
 
             _progressService.Completed();
             _loggerService.Info($"Rebuilt {buffersDict.Count - failsCount}/{buffersDict.Count} file(s)");
-            return true;
+            return collectedAllBuffers && failsCount == 0;
 
-            void GetBuffers()
+            // returns false when it gave up on a buffer, the buffers after it are not collected
+            bool GetBuffers()
             {
                 var allFiles = inDir.GetFiles("*", SearchOption.AllDirectories).ToList();
                 var buffersList = allFiles.Where(_ => _.Extension.ToLower() == ".buffer");
@@ -331,7 +332,7 @@ namespace WolvenKit.Modkit.RED4
                     {
                         // this means the redfile to be rebuilt has not been found in the output folder
                         _loggerService.Error($"Failed to find a file to rebuild for {path}");
-                        return;
+                        return false;
                     }
 
                     if (!File.Exists(redFilePath))
@@ -352,7 +353,7 @@ namespace WolvenKit.Modkit.RED4
                             {
                                 // this means the redfile to be rebuilt has not been found in the output folder
                                 _loggerService.Error($"Failed to find a file to rebuild for {path}");
-                                return;
+                                return false;
                             }
 
                             redFilePath = redRelative.FullName;
@@ -368,6 +369,8 @@ namespace WolvenKit.Modkit.RED4
 
                     buffersDict[redFilePath].Add(fileInfo);
                 }
+
+                return true;
             }
         }
 

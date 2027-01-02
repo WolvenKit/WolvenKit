@@ -275,9 +275,10 @@ namespace WolvenKit.Modkit.RED4
 
             // process buffers
             // buffers need an existing redengine file to rebuild/import
+            var buffersRebuilt = true;
             if (args.Get<CommonImportArgs>().Keep)
             {
-                RebuildFolder(inDir, outDir);
+                buffersRebuilt = RebuildFolder(inDir, outDir);
             }
 
             // process all other raw files
@@ -305,7 +306,7 @@ namespace WolvenKit.Modkit.RED4
 
             _loggerService.Info($"Imported {rawFilesList.Count - failsCount}/{rawFilesList.Count} file(s)");
 
-            return true;
+            return buffersRebuilt && failsCount == 0;
         }
 
         private bool ImportTtf(RedRelativePath rawRelative, DirectoryInfo outDir, CommonImportArgs args)
