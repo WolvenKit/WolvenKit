@@ -2,11 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Microsoft.Extensions.DependencyInjection;
 using WolvenKit.App;
 using WolvenKit.App.Helpers;
 using WolvenKit.App.Interaction;
 using WolvenKit.App.Models.ProjectManagement.Project;
 using WolvenKit.App.Services;
+using WolvenKit.App.ViewModels.Dialogs;
+using WolvenKit.Common.Services;
 using WolvenKit.IntegrationTests.Helpers;
 using WolvenKit.RED4.Archive.CR2W;
 using WolvenKit.RED4.Types;
@@ -207,6 +210,188 @@ public class ArchiveXlItemServiceIntegrationTests : IDisposable
         {
             Assert.Equal(changedText, File.ReadAllText(yamlFile));
         }
+    }
+
+    #endregion
+
+    #region project files
+
+    /// <summary>
+    /// Every selected file becomes a garment component, the meshes of the base item are gone.
+    /// </summary>
+    [Fact]
+    public void ProjectFiles_ReplaceTheMeshesOfTheBaseItem()
+    {
+        const string vest = @"tester\vest_pwa_body.mesh";
+        const string vestMasc = @"tester\vest_pma_body.mesh";
+        const string patch = @"tester\patch_wa.mesh";
+        const string patchMasc = @"tester\patch_ma.mesh";
+        const string strap = @"tester\strap.mesh";
+        const string femaleOnly = @"tester\belt_pwa.mesh";
+        foreach (var path in new[] { vest, vestMasc, patch, patchMasc, strap, femaleOnly })
+        {
+            WriteMesh(path, "red");
+        }
+
+        // The app creates this service on startup, it generates the component ids
+        _fixture.Services.GetRequiredService<CRUIDService>();
+
+        _fixture.ItemService.CreateEquipmentItem(new ArchiveXlClothingItem
+        {
+            ItemName = "mesh_item",
+            Slot = EquipmentItemSlot.Torso_Outer,
+            Variants = ["red"],
+            SecondaryVariants = ["cat", "dog"],
+            SecondaryAppearanceMesh = patch,
+            MeshesFromProject = [vest, vestMasc, patch, strap, femaleOnly]
+        });
+
+        var entity = ReadEntity(Assert.Single(Directory.GetFiles(_project.ModDirectory, "*_mesh_entity.ent",
+            SearchOption.AllDirectories)));
+        var components = entity.Components.OfType<IRedMeshComponent>().ToList();
+
+        Assert.Equal(
+            [@"*tester\vest_p{gender}a_body.mesh", @"*tester\patch_{gender}a.mesh", strap, femaleOnly],
+            components.Select(c => c.Mesh.DepotPath.GetResolvedText()!));
+        Assert.Equal(["*{variant.1}", "*{variant.2}", "*{variant.1}", "*{variant.1}"],
+            components.Select(c => c.MeshAppearance.GetResolvedText()!));
+        Assert.Equal(components.Count, components.Select(c => c.Name).Distinct().Count());
+
+        var rig = Assert.Single(entity.Components.OfType<entExternalComponent>());
+        Assert.All(components, c =>
+        {
+            var component = Assert.IsType<entGarmentSkinnedMeshComponent>(c);
+            Assert.Equal(rig.Name, component.ParentTransform.Chunk!.BindName);
+            Assert.Equal(rig.Name, component.Skinning.Chunk!.BindName);
+            Assert.NotEqual(0UL, (ulong)component.Id);
+        });
+
+        // No files of the base item are copied
+        Assert.Equal(6, _project.ModFiles.Count(f => f.EndsWith(".mesh")));
+    }
+
+    #endregion
+
+    #region variants from meshes
+
+    private static readonly string[] s_appearances =
+        ["-----", "Red", "===", "blue_01", "_", "----- merged_from_shirt", "=== cats ===", "Red", "_green"];
+
+    [Fact]
+    public void ReadingAppearancesSkipsPlaceholders()
+    {
+        WriteMesh(@"tester\shirt.mesh", s_appearances);
+        var tools = _fixture.Services.GetRequiredService<ProjectResourceTools>();
+
+        Assert.Equal(["Red", "blue_01", "_green"], tools.GetAppearanceNames(@"tester\shirt.mesh"));
+    }
+
+    [Fact]
+    public void DialogPassesSelectedFilesAndVariants()
+    {
+        WriteMesh(@"tester\shirt.mesh", s_appearances);
+        WriteMesh(@"tester\patch.mesh", "---", "cat", "dog");
+        var tools = _fixture.Services.GetRequiredService<ProjectResourceTools>();
+        var model = new AddArchiveXlFilesDialogViewModel(_project, tools.GetAppearanceNames)
+        {
+            ItemName = "Shirt",
+            IsUseExistingMeshes = true,
+            ExistingFiles = [@"tester\shirt.mesh", @"tester\patch.mesh"],
+            IsCollectMeshAppearances = true,
+            EnableSecondaryVariants = true
+        };
+
+        model.SelectPrimaryMesh(@"tester\shirt.mesh");
+        model.SelectSecondaryMesh(@"tester\patch.mesh");
+        Assert.Equal(["Red", "blue_01", "_green"], model.Variants!);
+
+        // the user removes an appearance
+        model.Variants = ["Red"];
+
+        var item = model.CollectItemInfo();
+        Assert.Equal(model.ExistingFiles, item.MeshesFromProject);
+        Assert.Equal(["Red"], item.Variants);
+        Assert.Equal(["cat", "dog"], item.SecondaryVariants);
+        Assert.Equal(@"tester\patch.mesh", item.SecondaryAppearanceMesh);
+
+        model.IsUseExistingMeshes = false;
+        Assert.Empty(model.CollectItemInfo().MeshesFromProject);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void VariantsAreOnlyReadFromTheMeshIfTheyAreEmpty(bool isEmpty)
+    {
+        WriteMesh(@"tester\shirt.mesh", s_appearances);
+        var item = new ArchiveXlClothingItem
+        {
+            ItemName = "variant_item",
+            Slot = EquipmentItemSlot.Torso_Outer,
+            Variants = isEmpty ? [] : ["Red"],
+            PrimaryAppearanceMesh = @"tester\shirt.mesh",
+            MeshesFromProject = [@"tester\shirt.mesh"]
+        };
+        _fixture.ItemService.CreateEquipmentItem(item);
+
+        Assert.Equal(isEmpty ? ["Red", "blue_01", "_green"] : ["Red"], item.Variants);
+    }
+
+    /// <summary>
+    /// The base meshes have fewer and more appearances than the item has variants.
+    /// </summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(40)]
+    public void CopiedMeshesHaveOneAppearancePerVariant(int variantCount)
+    {
+        var variants = Enumerable.Range(0, variantCount).Select(i => $"variant_{i:D2}").ToList();
+        _fixture.ItemService.CreateEquipmentItem(CreateItem(variants));
+        var meshes = AssertMeshes(variants);
+
+        // The user edits a mesh, then adds a variant
+        var file = _fixture.Cr2WTools.ReadCr2W(meshes[0]);
+        ((CMesh)file.RootChunk).Appearances[0].Chunk!.ChunkMaterials = ["edited"];
+        _fixture.Cr2WTools.WriteCr2W(file, meshes[0]);
+
+        _fixture.ItemService.CreateEquipmentItem(CreateItem([.. variants, "new_variant"]));
+        AssertMeshes([.. variants, "new_variant"]);
+        Assert.Equal("edited", Assert.Single(ReadMesh(meshes[0]).Appearances[0].Chunk!.ChunkMaterials).GetResolvedText());
+
+        return;
+
+        static ArchiveXlClothingItem CreateItem(List<string> names) => new()
+        {
+            ItemName = "variant_item", Slot = EquipmentItemSlot.Torso_Inner, Variants = names
+        };
+
+        string[] AssertMeshes(List<string> names)
+        {
+            var paths = Directory.GetFiles(_project.ModDirectory, "*.mesh", SearchOption.AllDirectories);
+            Assert.NotEmpty(paths);
+            Assert.All(paths, path =>
+            {
+                var mesh = ReadMesh(path);
+                Assert.Equal(names, mesh.Appearances.Select(a => a.Chunk!.Name.GetResolvedText()!));
+                Assert.All(mesh.Appearances, a => Assert.NotEmpty(a.Chunk!.ChunkMaterials));
+            });
+            return paths;
+        }
+    }
+
+    private CMesh ReadMesh(string absPath) => Assert.IsType<CMesh>(_fixture.Cr2WTools.ReadCr2W(absPath).RootChunk);
+
+    private void WriteMesh(string relativePath, params string[] appearances)
+    {
+        var mesh = new CMesh();
+        foreach (var name in appearances)
+        {
+            mesh.Appearances.Add(new CHandle<meshMeshAppearance>(new meshMeshAppearance { Name = name }));
+        }
+
+        var absolutePath = Path.Combine(_project.ModDirectory, relativePath);
+        Directory.CreateDirectory(Path.GetDirectoryName(absolutePath)!);
+        _fixture.Cr2WTools.WriteCr2W(new CR2WFile { RootChunk = mesh }, absolutePath);
     }
 
     #endregion

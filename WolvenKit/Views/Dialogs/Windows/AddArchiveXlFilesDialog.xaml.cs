@@ -5,12 +5,13 @@ using System.Linq;
 using System.Reactive.Disposables;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
 using ReactiveUI;
+using Splat;
 using Syncfusion.Windows.Controls.Input;
 using WolvenKit.App;
+using WolvenKit.App.Helpers;
 using WolvenKit.App.Models.ProjectManagement.Project;
 using WolvenKit.App.Services;
 using WolvenKit.App.ViewModels.Dialogs;
@@ -26,7 +27,8 @@ namespace WolvenKit.Views.Dialogs.Windows
         {
             InitializeComponent();
 
-            ViewModel = new AddArchiveXlFilesDialogViewModel(currentProject);
+            ViewModel = new AddArchiveXlFilesDialogViewModel(currentProject,
+                Locator.Current.GetService<ProjectResourceTools>()!.GetAppearanceNames);
             DataContext = ViewModel;
 
             Owner = Application.Current.MainWindow;
@@ -185,7 +187,7 @@ namespace WolvenKit.Views.Dialogs.Windows
 
         private void OnHelpButtonClicked(object sender, RoutedEventArgs e)
         {
-            var ps = new ProcessStartInfo(WikiLinks.AddingNewItems) { UseShellExecute = true, Verb = "open" };
+            var ps = new ProcessStartInfo(WikiLinks.ClothingGenerator) { UseShellExecute = true, Verb = "open" };
             Process.Start(ps);
         }
 
@@ -201,28 +203,6 @@ namespace WolvenKit.Views.Dialogs.Windows
                 [.. textBox.Text.Split(",", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
         }
 
-        private void ItemVariants_OnKeyUp(object sender, KeyEventArgs e)
-        {
-            if (e.Key == Key.Tab || ViewModel == null)
-            {
-                return;
-            }
-
-            ViewModel.PrimaryAppearanceMesh = "";
-            PrimaryMeshPathDropdown.ClearValue(Selector.SelectedItemProperty);
-        }
-
-        private void SecondaryItemVariants_OnKeyUp(object sender, KeyEventArgs e)
-        {
-            if (e.Key == Key.Tab || ViewModel == null)
-            {
-                return;
-            }
-
-            ViewModel.SecondaryAppearanceMesh = "";
-            SecondaryMeshPathDropdown.ClearValue(Selector.SelectedItemProperty);
-        }
-
         private void SecondaryItemVariants_FocusLost(object sender, RoutedEventArgs e)
         {
             if (sender is not SfTextBoxExt textBox || ViewModel is not AddArchiveXlFilesDialogViewModel model)
@@ -232,7 +212,6 @@ namespace WolvenKit.Views.Dialogs.Windows
 
             model.SecondaryVariants =
                 [.. textBox.Text.Split(",", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
-            model.SecondaryAppearanceMesh = "";
         }
 
         private void ExistingFiles_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -262,9 +241,8 @@ namespace WolvenKit.Views.Dialogs.Windows
                 return;
             }
 
-            ViewModel.PrimaryAppearanceMesh = meshPath;
-            ViewModel.Variants?.Clear();
-            ItemVariantsTextBox.Clear();
+            ViewModel.SelectPrimaryMesh(meshPath);
+            ItemVariantsTextBox.SetCurrentValue(TextBox.TextProperty, string.Join(", ", ViewModel.Variants ?? []));
         }
 
         private void SecondaryMeshPathDropdown_OnChanged(object sender, SelectionChangedEventArgs e)
@@ -275,9 +253,9 @@ namespace WolvenKit.Views.Dialogs.Windows
                 return;
             }
 
-            ViewModel.SecondaryAppearanceMesh = meshPath;
-            ViewModel.SecondaryVariants?.Clear();
-            SecondaryItemVariantsTextBox.Clear();
+            ViewModel.SelectSecondaryMesh(meshPath);
+            SecondaryItemVariantsTextBox.SetCurrentValue(TextBox.TextProperty,
+                string.Join(", ", ViewModel.SecondaryVariants ?? []));
         }
 
     }

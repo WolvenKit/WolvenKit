@@ -195,6 +195,17 @@ internal sealed record ArchiveXlYamlRecord(string Name, YamlMappingNode Content,
 
 public partial class ArchiveXlItemService
 {
+    /// <summary>
+    /// The component that the meshes of player equipment are attached to
+    /// </summary>
+    private const string PlayerRigComponent = "Component";
+
+    /// <summary>
+    /// Matches the w in _pwa_ and _wa_, and the m in _pma_ and _ma_
+    /// </summary>
+    [GeneratedRegex("(?<=_p?)[wm](?=a[_.])")]
+    private static partial Regex BodyGenderRegex();
+
     private readonly ISettingsManager _settingsManager;
     private readonly IProjectManager _projectManager;
     private readonly IAppArchiveManager _archiveManager;
@@ -295,7 +306,7 @@ public partial class ArchiveXlItemService
 
         var guide = item is ArchiveXLWeaponData
             ? WikiLinks.AddingNewItems_Weapons
-            : WikiLinks.AddingNewItems_CustomizeGeneratedItem;
+            : WikiLinks.ClothingGenerator;
         _logger.Success($"You can learn more about this process here:\n\t{guide}");
     }
 
@@ -485,21 +496,12 @@ public partial class ArchiveXlItemService
     }
 
     /// <summary>
-    /// If IsCollectMeshAppearances was checked in the dialog, read appearance name from mesh(es).
-    /// If it was not set, PrimaryAppearanceMesh will be empty.
+    /// Makes sure that the item has variants. The dialog fills them from the selected mesh(es), and the user can
+    /// edit them. If they are empty, reads them from the mesh(es).
     /// </summary>
     private void EnsureVariantValidity(ArchiveXlClothingItem clothingItemData, Cp77Project activeProject)
     {
-        if (!string.IsNullOrEmpty(clothingItemData.PrimaryAppearanceMesh) &&
-            activeProject.ModFiles.Contains(clothingItemData.PrimaryAppearanceMesh!))
-        {
-            var appearanceNames = _projectResourceTools.GetAppearanceNames(clothingItemData.PrimaryAppearanceMesh);
-            if (appearanceNames.Count > 0)
-            {
-                clothingItemData.Variants.Clear();
-                clothingItemData.Variants.AddRange(appearanceNames.Select(s => s.ToArchiveFileName()));
-            }
-        }
+        AddAppearancesIfEmpty(clothingItemData.Variants, clothingItemData.PrimaryAppearanceMesh);
 
         // make sure we always have at least one appearance
         if (clothingItemData.Variants.Count == 0)
@@ -508,23 +510,26 @@ public partial class ArchiveXlItemService
         }
 
         if (string.IsNullOrEmpty(clothingItemData.SecondaryAppearanceMesh) ||
-            !activeProject.ModFiles.Contains(clothingItemData.SecondaryAppearanceMesh!))
+            !activeProject.ModFiles.Contains(clothingItemData.SecondaryAppearanceMesh))
         {
             return;
         }
 
-        var secondaryAppearances =
-            _projectResourceTools.GetAppearanceNames(clothingItemData.SecondaryAppearanceMesh);
-
-        if (secondaryAppearances.Count > 0)
-        {
-            clothingItemData.SecondaryVariants.Clear();
-            clothingItemData.SecondaryVariants.AddRange(secondaryAppearances.Select(s => s.ToArchiveFileName()));
-        }
+        AddAppearancesIfEmpty(clothingItemData.SecondaryVariants, clothingItemData.SecondaryAppearanceMesh);
 
         if (clothingItemData.SecondaryVariants.Count == 0)
         {
             clothingItemData.SecondaryVariants.Add("default");
+        }
+
+        return;
+
+        void AddAppearancesIfEmpty(List<string> variants, string? meshPath)
+        {
+            if (variants.Count == 0 && !string.IsNullOrEmpty(meshPath))
+            {
+                variants.AddRange(_projectResourceTools.GetAppearanceNames(meshPath));
+            }
         }
     }
 
@@ -734,46 +739,52 @@ public partial class ArchiveXlItemService
                 entTemplate.Components.Add(comp);
             }
 
+            // The pwa and pma versions of a mesh share one component
+            var meshes = clothingItemData.MeshesFromProject.GroupBy(GetGenderedPath, StringComparer.OrdinalIgnoreCase);
+
             var componentIndex = 0;
-            foreach (var relativePath in clothingItemData.MeshesFromProject)
+            foreach (var mesh in meshes)
             {
-                var meshPath = relativePath;
-                var isSecondaryComponent = meshPath == clothingItemData.SecondaryAppearanceMesh;
-
-                // these will be "pwa" meshes, so we need to check for "pma" equivalents
-                if (activeProject.Files.Contains(meshPath.Replace("_pwa", "_pma")))
-                {
-                    meshPath = $"*{meshPath.Replace("_pwa", "{gender}")}";
-                }
-
-                if (activeProject.Files.Contains(meshPath.Replace("_wa_", "_ma_")))
-                {
-                    meshPath = $"*{meshPath.Replace("_wa_", "_{gender}_")}";
-                }
-
-                var isSoft = ArchiveXlHelper.HasSubstitution(meshPath);
-                var path = isSoft && !meshPath.StartsWith("*") ? $"*{meshPath}" : meshPath;
-                var flag = isSoft ? InternalEnums.EImportFlags.Soft : InternalEnums.EImportFlags.Default;
-                var appearance = "*{variant}";
                 var componentName = $"{slotPrefix}_{clothingItemData.ItemFileName}{componentIndex++:D2}";
-                if (isSecondaryComponent)
+                var appearance = clothingItemData.SecondaryVariants.Count > 0 ? "*{variant.1}" : "*{variant}";
+
+                if (clothingItemData.SecondaryVariants.Count > 0 &&
+                    !string.IsNullOrEmpty(clothingItemData.SecondaryAppearanceMesh) &&
+                    mesh.Key == GetGenderedPath(clothingItemData.SecondaryAppearanceMesh))
                 {
                     componentName = $"{componentName}_secondary";
                     appearance = "*{variant.2}";
                 }
-                else if (clothingItemData.SecondaryVariants.Count > 0)
-                {
-                    appearance = "*{variant.1}";
-                }
 
-                IRedMeshComponent component = new entGarmentSkinnedMeshComponent()
+                entTemplate.Components.Add(new entGarmentSkinnedMeshComponent
                 {
+                    Id = CRUIDService.GenerateRandomCRUID(),
                     Name = componentName,
-                    Mesh = new CResourceAsyncReference<CMesh>(path, flag),
-                    MeshAppearance = appearance
-                };
-                entTemplate.Components.Add(component);
+                    Mesh = new CResourceAsyncReference<CMesh>(mesh.Key,
+                        ArchiveXlHelper.HasSubstitution(mesh.Key)
+                            ? InternalEnums.EImportFlags.Soft
+                            : InternalEnums.EImportFlags.Default),
+                    MeshAppearance = appearance,
+                    // Without these, the mesh does not follow the player's body
+                    ParentTransform = new CHandle<entITransformBinding>(
+                        new entHardTransformBinding { BindName = PlayerRigComponent }),
+                    Skinning = new CHandle<entSkinningBinding>(
+                        new entSkinningBinding { BindName = PlayerRigComponent })
+                });
             }
+        }
+
+        // Turns _pwa_ and _wa_ (or _pma_ and _ma_) into a dynamic path if the project has the mesh for both body genders
+        string GetGenderedPath(string meshPath)
+        {
+            var femalePath = BodyGenderRegex().Replace(meshPath, "w");
+            var malePath = BodyGenderRegex().Replace(meshPath, "m");
+
+            return femalePath != malePath &&
+                   File.Exists(Path.Combine(activeProject.ModDirectory, femalePath)) &&
+                   File.Exists(Path.Combine(activeProject.ModDirectory, malePath))
+                ? $"*{BodyGenderRegex().Replace(meshPath, "{gender}")}"
+                : meshPath;
         }
 
         void AdjustExistingComponents()
@@ -837,7 +848,10 @@ public partial class ArchiveXlItemService
 
         string GetDestMeshPath(string originalPath, string componentPrefix, int idx, bool isSecondaryComponent = false)
         {
-            var bodyGender = originalPath.Contains("_wa_") || originalPath.Contains("_pwa_") ? "pwa" : "pma";
+            // The components of an existing mesh entity already have dynamic paths
+            var isFemale = originalPath.Contains("_wa_") || originalPath.Contains("_pwa_") ||
+                           originalPath.Contains("{gender}");
+            var bodyGender = isFemale ? "pwa" : "pma";
             var fileName = $"{componentPrefix}_{clothingItemData.ItemFileName}_{bodyGender}_base_body_{idx}.mesh";
 
             // if it's a secondary mesh, change file name (append that)
@@ -862,6 +876,7 @@ public partial class ArchiveXlItemService
             if (File.Exists(destPath))
             {
                 _logger.Info($"Mesh {pathInMod} exists, not overwriting.");
+                AddVariantsToExistingMesh(destPath, isSecondaryComponent);
             }
             else if (_archiveManager.GetCR2WFile(originalRelPath) is { RootChunk: CMesh mesh } componentMesh)
 
@@ -875,6 +890,7 @@ public partial class ArchiveXlItemService
             if (File.Exists(otherGenderDestPath))
             {
                 _logger.Info($"Mesh {otherGenderDestPath} exists, not overwriting.");
+                AddVariantsToExistingMesh(otherGenderDestPath, isSecondaryComponent);
                 return;
             }
 
@@ -889,28 +905,59 @@ public partial class ArchiveXlItemService
             _cr2WTools.WriteCr2W(otherGenderMesh, otherGenderDestPath);
         }
 
-        /*
-         * Mesh appearances will be renamed to match variants from generator, and created if they don't exist.
-         */
-        void AdjustMeshAppearances(CMesh mesh, bool isSecondaryComponent = false)
+        // Renames the mesh's appearances to the variants. Adds missing ones and removes the rest.
+        void AdjustMeshAppearances(CMesh mesh, bool isSecondaryComponent)
         {
-            var entries = isSecondaryComponent ? clothingItemData.SecondaryVariants : clothingItemData.Variants;
-            for (var idx = 0; idx < entries.Count; idx++)
+            var variants = GetMeshVariants(isSecondaryComponent);
+            var appearances = mesh.Appearances.Where(handle => handle.Chunk is not null).Take(variants.Count).ToList();
+            for (var idx = 0; idx < appearances.Count; idx++)
             {
-                CHandle<meshMeshAppearance> appHandle;
-                if (idx < mesh.Appearances.Count)
-                {
-                    appHandle = mesh.Appearances[idx];
-                }
-                else
-                {
-                    appHandle = new CHandle<meshMeshAppearance>();
-                }
+                appearances[idx].Chunk!.Name = variants[idx];
+            }
 
-                appHandle.Chunk ??= new meshMeshAppearance();
-                appHandle.Chunk.Name = entries[idx];
+            mesh.Appearances = [.. appearances];
+            AddMissingMeshAppearances(mesh, variants);
+        }
+
+        // The user can have edited the mesh, so this does not change its existing appearances
+        void AddVariantsToExistingMesh(string meshAbsPath, bool isSecondaryComponent)
+        {
+            if (_cr2WTools.ReadCr2W(meshAbsPath) is { RootChunk: CMesh mesh } file &&
+                AddMissingMeshAppearances(mesh, GetMeshVariants(isSecondaryComponent)))
+            {
+                _cr2WTools.WriteCr2W(file, meshAbsPath);
             }
         }
+
+        // Secondary components only use the secondary variants if the item has any
+        List<string> GetMeshVariants(bool isSecondaryComponent) =>
+            (isSecondaryComponent && clothingItemData.SecondaryVariants.Count > 0
+                ? clothingItemData.SecondaryVariants
+                : clothingItemData.Variants).Distinct().ToList();
+    }
+
+    /// <summary>
+    /// Adds a copy of the mesh's first appearance for each name that the mesh doesn't have
+    /// </summary>
+    /// <returns>True if the mesh was changed</returns>
+    private static bool AddMissingMeshAppearances(CMesh mesh, IEnumerable<string> names)
+    {
+        var template = mesh.Appearances.FirstOrDefault(handle => handle.Chunk is not null);
+        var missing = names.Where(name => mesh.Appearances.All(handle => handle.Chunk?.Name != name)).ToList();
+        foreach (var name in missing)
+        {
+            AddMeshAppearance(mesh, template, name);
+        }
+
+        return missing.Count > 0;
+    }
+
+    private static void AddMeshAppearance(CMesh mesh, CHandle<meshMeshAppearance>? template, CName name)
+    {
+        var copy = (CHandle<meshMeshAppearance>?)template?.DeepCopy() ??
+                   new CHandle<meshMeshAppearance>(new meshMeshAppearance());
+        copy.Chunk!.Name = name;
+        mesh.Appearances.Add(copy);
     }
 
     /// <summary>

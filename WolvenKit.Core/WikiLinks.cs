@@ -26,6 +26,9 @@ public static class WikiLinks
     public const string PropGenerator =
         "https://wiki.redmodding.org/wolvenkit/wolvenkit-app/editor/generators/prop-generator";
 
+    public const string ClothingGenerator =
+        "https://wiki.redmodding.org/wolvenkit/wolvenkit-app/editor/generators/clothing-item-archivexl";
+
     public const string AMM_NPCs =
         "https://wiki.redmodding.org/cyberpunk-2077-modding/modding-guides/npcs/amm-custom-npcs";
 

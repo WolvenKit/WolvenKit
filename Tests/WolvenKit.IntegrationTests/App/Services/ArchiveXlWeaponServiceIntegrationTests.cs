@@ -172,10 +172,10 @@ public class ArchiveXlWeaponServiceIntegrationTests : IDisposable
             var app = Assert.IsType<appearanceAppearanceResource>(_fixture.Cr2WTools.ReadCr2W(path).RootChunk);
             var source = app.Appearances.FirstOrDefault(handle => handle.Chunk!.VisualTags.Tags.Any(tag => tag.GetResolvedText() == "Default"))
                          ?? app.Appearances.First(handle => handle.Chunk?.Components is not null);
-            var sourceName = source.Chunk!.Name.GetResolvedText()!;
+            Assert.Equal("default", source.Chunk!.Name.GetResolvedText());
             foreach (var name in new[] { "red", "blue", "green" })
             {
-                var variant = Assert.Single(app.Appearances.Where(handle => handle.Chunk!.Name.GetResolvedText() == $"{sourceName}_{name}")).Chunk!;
+                var variant = Assert.Single(app.Appearances.Where(handle => handle.Chunk!.Name.GetResolvedText() == name)).Chunk!;
                 Assert.Contains(variant.VisualTags.Tags, tag => tag.GetResolvedText() == name);
                 Assert.DoesNotContain(variant.VisualTags.Tags, tag => tag.GetResolvedText() == "Default");
                 if (melee && path.EndsWith("weapon.app", StringComparison.Ordinal))
@@ -363,9 +363,9 @@ public class ArchiveXlWeaponServiceIntegrationTests : IDisposable
         var app = Assert.IsType<appearanceAppearanceResource>(_fixture.Cr2WTools.ReadCr2W(appPath).RootChunk);
         if (type == "ItemType.Wea_Katana")
         {
-            Assert.Equal(3, app.Appearances.Count);
-            Assert.All(app.Appearances, handle => Assert.Contains(handle.Chunk!.VisualTags.Tags,
-                tag => tag.GetResolvedText() == "Default"));
+            var appearance = Assert.Single(app.Appearances).Chunk!;
+            Assert.Equal("default", appearance.Name.GetResolvedText());
+            Assert.Contains(appearance.VisualTags.Tags, tag => tag.GetResolvedText() == "Default");
         }
         else
         {
@@ -751,7 +751,34 @@ public class ArchiveXlWeaponServiceIntegrationTests : IDisposable
         var path = Assert.Single(Directory.GetFiles(_project.ModDirectory, "rcv.app", SearchOption.AllDirectories));
         var app = Assert.IsType<appearanceAppearanceResource>(
             _fixture.Services.GetRequiredService<Cr2WTools>().ReadCr2W(path).RootChunk);
-        Assert.Equal(["default", "default_red", "default_blue"],
+        Assert.Equal(["default", "red", "blue"],
+            app.Appearances.Select(handle => handle.Chunk!.Name.GetResolvedText()));
+    }
+
+    /// <summary>
+    /// Older versions named the extra appearances default_red. They must not get a duplicate.
+    /// </summary>
+    [Fact]
+    public void RegenerationKeepsPrefixedAppearanceNames()
+    {
+        var item = new ArchiveXLWeaponData
+        {
+            WeaponBase = "Items.Preset_Katana_Cocktail",
+            ItemName = "Test Weapon",
+            IsMelee = true,
+            Appearances = ["default", "red"]
+        };
+        _fixture.ItemService.CreateEquipmentItem(item);
+        var path = Path.Combine(_project.ModDirectory, item.AppFilePath);
+        var file = _fixture.Cr2WTools.ReadCr2W(path);
+        ((appearanceAppearanceResource)file.RootChunk).Appearances.First(a => a.Chunk!.Name == "red").Chunk!.Name = "default_red";
+        Assert.True(_fixture.Cr2WTools.WriteCr2W(file, path));
+
+        item.Appearances.Add("blue");
+        _fixture.ItemService.CreateEquipmentItem(item);
+
+        var app = (appearanceAppearanceResource)_fixture.Cr2WTools.ReadCr2W(path).RootChunk;
+        Assert.Equal(["default", "default_red", "blue"],
             app.Appearances.Select(handle => handle.Chunk!.Name.GetResolvedText()));
     }
 
@@ -842,7 +869,8 @@ public class ArchiveXlWeaponServiceIntegrationTests : IDisposable
             var entity = Read<entEntityTemplate>(item.ProjectileEntityPath);
 
             var names = weaponApp.Appearances.Select(handle => handle.Chunk!.Name.GetResolvedText()).ToList();
-            Assert.All(item.Appearances.Skip(1), name => Assert.Contains(names, n => n!.EndsWith($"_{name}")));
+            Assert.All(item.Appearances.Skip(1), name => Assert.Contains(name, names));
+            Assert.Equal(item.Appearances[0], names[0]);
             Assert.Equal(names, app.Appearances.Select(handle => handle.Chunk!.Name.GetResolvedText()));
             Assert.Equal(names, entity.Appearances.Select(a => a.Name.GetResolvedText()));
             Assert.Equal(names, entity.Appearances.Select(a => a.AppearanceName.GetResolvedText()));
@@ -1045,6 +1073,120 @@ public class ArchiveXlWeaponServiceIntegrationTests : IDisposable
         Assert.Equal(expected, ArchiveXlItemService.GetWeaponResourceTarget(directory, source, "meshes", sources));
         Assert.Throws<InvalidOperationException>(() => ArchiveXlItemService.GetWeaponResourceTarget(
             directory, @"base\another\part.mesh", "meshes", sources));
+    }
+
+    /// <summary>
+    /// Every mesh has one appearance for each variant, in the same order. The first variant is the weapon itself.
+    /// They look like the appearance that the base weapon uses.
+    /// </summary>
+    [Theory]
+    [InlineData("Items.Preset_Katana_Cocktail", "default")]
+    [InlineData("Items.Preset_Katana_Cocktail", "white")]
+    [InlineData("Items.Preset_Overture_Default", "default")]
+    [InlineData("Items.Preset_Overture_Default", "white")]
+    [InlineData("Items.Preset_Knife_Stinger", "white")]
+    // Several base game appearances match
+    [InlineData("Items.Preset_Katana_Default", "white")]
+    // No base game appearance matches
+    [InlineData("Items.Preset_MA70_Pimp", "white")]
+    public void MeshesHaveOneAppearancePerVariant(string weaponBase, string first)
+    {
+        var weapon = CreateWeapon(first, "red");
+        _fixture.ItemService.CreateEquipmentItem(weapon);
+        AssertMeshAppearances("red");
+        AssertDefaultLook(weapon.AppearanceSource, weapon.AppFilePath);
+        Assert.All(weapon.Parts, part => AssertDefaultLook(part.AppearanceSource, part.AppearancePath));
+
+        // Adding a variant later also changes the existing meshes
+        _fixture.ItemService.CreateEquipmentItem(CreateWeapon(first, "red", "blue"));
+        AssertMeshAppearances("red", "blue");
+
+        // The first variant has no item of its own
+        var yaml = YamlHelper.ReadYamlAsNodes(Assert.Single(
+            Directory.GetFiles(_project.ResourcesDirectory, "*.yaml", SearchOption.AllDirectories)))!;
+        Assert.DoesNotContain($"Items.tester_test_weapon_{first}", yaml.Children.Keys.Select(key => key.ToString()));
+        Assert.Equal($"test_weapon_{first}",
+            YamlHelper.FindNestedMapping(yaml, "Items.tester_test_weapon", "icon")!.Children["atlasPartName"].ToString());
+        var inkatlas = (inkTextureAtlas)_fixture.Cr2WTools
+            .ReadCr2W(Path.Combine(_project.ModDirectory, weapon.InkatlasPath)).RootChunk;
+        Assert.Equal([$"test_weapon_{first}", "test_weapon_red"],
+            inkatlas.Slots[0].Parts.Select(part => part.PartName.GetResolvedText()!).OrderByDescending(name => name.EndsWith(first)));
+        return;
+
+        ArchiveXLWeaponData CreateWeapon(params string[] appearances) => new()
+        {
+            ItemName = "Test Weapon",
+            WeaponBase = weaponBase,
+            IsMelee = !weaponBase.Contains("Overture") && !weaponBase.Contains("MA70"),
+            Appearances = [.. appearances]
+        };
+
+        // Compares the materials with those of the base game's meshes
+        void AssertDefaultLook(string sourcePath, string appPath)
+        {
+            var source = (appearanceAppearanceResource)_fixture.ArchiveManager.GetCR2WFile(sourcePath)!.RootChunk;
+            var app = (appearanceAppearanceResource)_fixture.Cr2WTools
+                .ReadCr2W(Path.Combine(_project.ModDirectory, appPath)).RootChunk;
+            foreach (var appearance in app.Appearances.Select(a => a.Chunk!)
+                         .Where(a => a.Name != "red"))
+            {
+                var original = source.Appearances.Select(a => a.Chunk!).First(a =>
+                    a.VisualTags.Tags.Append("Default").ToHashSet().SetEquals(appearance.VisualTags.Tags));
+                foreach (var (oldMesh, newMesh) in (original.Components ?? []).OfType<IRedMeshComponent>()
+                             .Zip((appearance.Components ?? []).OfType<IRedMeshComponent>())
+                             .Where(pair => pair.First.Mesh.DepotPath != ResourcePath.Empty))
+                {
+                    var gameMesh = (CMesh)_fixture.ArchiveManager
+                        .GetCR2WFile(oldMesh.Mesh.DepotPath.GetResolvedText()!)!.RootChunk;
+                    var expected = gameMesh.Appearances.FirstOrDefault(a => a.Chunk!.Name == oldMesh.MeshAppearance) ??
+                                   gameMesh.Appearances.First(a => a.Chunk!.Name == "default");
+                    var mesh = (CMesh)_fixture.Cr2WTools.ReadCr2W(Path.Combine(_project.ModDirectory,
+                        newMesh.Mesh.DepotPath.GetResolvedText()!)).RootChunk;
+                    Assert.Equal(expected.Chunk!.ChunkMaterials, mesh.Appearances[0].Chunk!.ChunkMaterials);
+                }
+            }
+        }
+
+        void AssertMeshAppearances(params string[] variants)
+        {
+            var used = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+            foreach (var path in Directory.GetFiles(_project.ModDirectory, "*.app", SearchOption.AllDirectories))
+            {
+                var app = Assert.IsType<appearanceAppearanceResource>(_fixture.Cr2WTools.ReadCr2W(path).RootChunk);
+                Assert.Equal([first, .. variants], app.Appearances.Select(a => a.Chunk!.Name.GetResolvedText()!));
+                if (!path.EndsWith("projectile.app"))
+                {
+                    var tagged = Assert.Single(app.Appearances, a => a.Chunk!.VisualTags.Tags.Contains("Default"));
+                    Assert.Equal(first, tagged.Chunk!.Name.GetResolvedText());
+                }
+
+                foreach (var appearance in app.Appearances.Select(a => a.Chunk!))
+                {
+                    var variant = variants.FirstOrDefault(v => appearance.Name == v);
+                    foreach (var component in (appearance.Components ?? []).OfType<IRedMeshComponent>()
+                                 .Where(c => c.Mesh.DepotPath != ResourcePath.Empty))
+                    {
+                        var name = component.MeshAppearance.GetResolvedText()!;
+                        Assert.Equal(variant ?? first, name);
+
+                        var meshPath = component.Mesh.DepotPath.GetResolvedText()!;
+                        used.TryAdd(meshPath, []);
+                        used[meshPath].Add(name);
+                    }
+                }
+            }
+
+            Assert.NotEmpty(used);
+            Assert.All(used, pair =>
+            {
+                var mesh = Assert.IsType<CMesh>(
+                    _fixture.Cr2WTools.ReadCr2W(Path.Combine(_project.ModDirectory, pair.Key)).RootChunk);
+                var names = mesh.Appearances.Select(a => a.Chunk!.Name.GetResolvedText()!).ToList();
+                Assert.Equal([first, .. variants], names);
+                Assert.All(mesh.Appearances.Skip(1),
+                    a => Assert.Equal(mesh.Appearances[0].Chunk!.ChunkMaterials, a.Chunk!.ChunkMaterials));
+            });
+        }
     }
 
     private void AssertMeshPath(string meshPath)
